@@ -67,6 +67,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Every API response is JSON, and a broken body is rejected before authentication.
         $middleware->api(prepend: [ForceJsonResponse::class, RejectMalformedJson::class]);
+
+        // Outside local and testing, only APP_URL's host and its subdomains are trusted
+        // (SD-27): a request with any other Host header, /up included, is refused with
+        // a 400 (the 4xx fallback page, or the API's http_error envelope), and no link,
+        // redirect or Location header is ever built from that host.
+        $middleware->trustHosts();
+
+        // While php artisan down is on, every page gets the S8 503 page and every API
+        // call the 503 service_unavailable envelope, both with the correlation ID;
+        // the health check keeps answering.
+        $middleware->preventRequestsDuringMaintenance(except: ['/up']);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($rejectionContext): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => ApiErrorResponse::wanted($request));

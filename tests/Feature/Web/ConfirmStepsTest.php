@@ -206,6 +206,118 @@ test('T-155 a confirm step that is no longer available redirects with its inform
     ],
 ])->group('f4', 'f5');
 
+// T-155 | Should | M4 | R4.4, R5.1
+// The same steps as dialogs (07 Post-Must Queue, item 2). Each trigger names its
+// dialog, and the detail page carries it after <main>, in a template that
+// confirm-dialog.js clones: the confirm page's heading (an H2 that takes focus),
+// body, form, fields and copy, and a Go Back that closes the dialog. The trigger
+// still opens the page without JavaScript, and the dialog's form posts as the
+// page's does: a note over 2,000 characters returns to the confirm page, and a
+// valid one makes the change.
+test('T-155 the detail page carries each confirm step as a dialog with the confirm page form', function (string $viewer, string $trigger, string $dialogId, string $success) {
+    $holder = $viewer === 'other agent' ? $this->alex : $this->avery;
+    $serviceRequest = DetailPage::arrange('resolved', true, $this->riley, $holder);
+    $this->actingAs($viewer === 'requester' ? $this->riley : $this->avery);
+    $detailUrl = route('requests.show', $serviceRequest);
+    $stepUrl = $trigger === 'Take Over'
+        ? route('requests.assignee.confirm', $serviceRequest)
+        : route('requests.transitions.confirm', [$serviceRequest, 'closed']);
+
+    $page = html($this->get($detailUrl)->assertOk());
+    $step = html($this->get($stepUrl)->assertOk());
+    $opener = $page->filter("main form[data-confirm-dialog=\"{$dialogId}\"]");
+    $template = $page->filter("body > template#{$dialogId}-template");
+    $dialog = $template->filter("dialog#{$dialogId}");
+    $form = $dialog->filter('form');
+    $stepForm = $step->filter('main form');
+    $noteId = (string) $stepForm->filter('textarea')->attr('id');
+    $yes = $stepForm->filter('button')->text();
+
+    // The trigger still opens the confirm page, and the dialog and script come with it.
+    expect($opener)->toHaveCount(1)
+        ->and($opener->attr('method'))->toBe('GET')
+        ->and($opener->attr('action'))->toBe($stepUrl)
+        ->and($opener->filter('button')->text())->toBe($trigger)
+        ->and($page->filter('main template, main dialog'))->toHaveCount(0)
+        ->and($template)->toHaveCount(1)
+        ->and($page->filter('script[src="'.asset('js/confirm-dialog.js').'"]'))->toHaveCount(1)
+        // The dialog is named by its H2, which takes initial focus.
+        ->and($dialog)->toHaveCount(1)
+        ->and($dialog->attr('aria-labelledby'))->toBe("{$dialogId}-title")
+        ->and($dialog->filter("h2#{$dialogId}-title")->text())->toBe($step->filter('main h1')->text())
+        ->and($dialog->filter('h2')->attr('tabindex'))->toBe('-1')
+        ->and($dialog->filter('h2')->attr('autofocus'))->not->toBeNull()
+        ->and($dialog->filter('h1'))->toHaveCount(0)
+        ->and($dialog->filter('.confirm-step__body')->text())->toBe($step->filter('main .confirm-step__body')->text())
+        // Its form is the confirm page's form: target, method, token, fields and copy.
+        ->and($form)->toHaveCount(1)
+        ->and($form->attr('method'))->toBe('POST')
+        ->and($form->attr('action'))->toBe($stepForm->attr('action'))
+        ->and($form->filter('input[name="_token"]')->attr('value'))->toBe($stepForm->filter('input[name="_token"]')->attr('value'))
+        ->and(DetailPage::hiddenFields($form))->toBe(DetailPage::hiddenFields($stepForm))
+        ->and($form->filter('textarea')->attr('id'))->toBe($noteId)
+        ->and($form->filter('textarea')->attr('name'))->toBe('note')
+        ->and($dialog->filter("label[for=\"{$noteId}\"]")->text())->toBe($step->filter("label[for=\"{$noteId}\"]")->text())
+        ->and($dialog->filter("#{$noteId}-hint")->text())->toBe($step->filter("#{$noteId}-hint")->text())
+        // Yes first, in the danger style; Go Back closes the dialog and sends nothing.
+        ->and($form->filter('.button-group > *')->each(fn (Crawler $control): array => [$control->nodeName(), $control->text(), (string) $control->attr('class'), $control->attr('formmethod')]))->toBe([
+            ['button', $yes, 'button button--danger', null],
+            ['button', 'Go Back', 'button button--secondary', 'dialog'],
+        ]);
+
+    // The dialog as confirm-dialog.js places it in the page, cloned out of its
+    // template (a form inside a template has no fields until then).
+    $placed = new Crawler('<!DOCTYPE html><html><body>'.$dialog->outerHtml().'</body></html>', 'http://localhost');
+    $post = function (string $note) use ($placed, $yes) {
+        $submitted = $placed->selectButton($yes)->form(['note' => $note]);
+
+        return $this->call($submitted->getMethod(), $submitted->getUri(), $submitted->getPhpValues());
+    };
+    $before = snapshot($serviceRequest);
+    $this->travel(5)->minutes();
+
+    $post(str_repeat('a', 2001))->assertRedirect($stepUrl);
+
+    expect(snapshot($serviceRequest))->toBe($before)
+        ->and(visibleText(html($this->get($stepUrl)->assertOk())->filter("#{$noteId}-error")))->toBe('Note must be 2,000 characters or fewer.');
+
+    // Positive control: a valid note goes through, with the step's success message.
+    $post('Done, thank you.')->assertRedirect($detailUrl);
+
+    expect(visibleText(html($this->get($detailUrl)->assertOk())->filter('main > .message--success')))->toBe(str_replace(':number', $serviceRequest->number, $success))
+        ->and(snapshot($serviceRequest)['history_count'])->toBe($before['history_count'] + 1);
+})->with([
+    'close request, assigned agent' => ['assigned agent', 'Close Request', 'confirm-closed-dialog', ':number is now closed.'],
+    'confirm resolution, requester' => ['requester', 'Confirm Resolution', 'confirm-closed-dialog', 'Thanks for confirming. :number is now closed.'],
+    'take over, another agent' => ['other agent', 'Take Over', 'take-over-dialog', ':number is now assigned to you instead of Alex Agent.'],
+])->group('f4', 'f5');
+
+// T-155 | Should | M4 | R4.4, R5.1
+// The dialogs and confirm-dialog.js come only with a confirm-step trigger.
+// Positive control: the assigned agent's page for a Resolved request has both.
+test('T-155 a page without a confirm step trigger has no confirm dialog or its script', function (string $state, bool $assigned, string $viewer, string $page) {
+    $serviceRequest = DetailPage::arrange('resolved', true, $this->riley, $this->avery);
+    $this->actingAs($this->avery);
+
+    expect(html($this->get(route('requests.show', $serviceRequest))->assertOk())->filter('body > template#confirm-closed-dialog-template, script[src$="/js/confirm-dialog.js"]'))->toHaveCount(2);
+
+    $serviceRequest = DetailPage::arrange($state, $assigned, $this->riley, $this->avery);
+    $this->actingAs($viewer === 'requester' ? $this->riley : $this->avery);
+    $url = $page === 'confirm step'
+        ? route('requests.transitions.confirm', [$serviceRequest, 'closed'])
+        : route('requests.show', $serviceRequest);
+    $html = html($this->get($url)->assertOk());
+
+    expect($html->filter('template, dialog:not(#session-timeout), script[src$="/js/confirm-dialog.js"]'))->toHaveCount(0)
+        ->and($html->filter('dialog#session-timeout'))->toHaveCount(1);
+})->with([
+    'new, unassigned, an agent: Start Work and Assign to Me' => ['new', false, 'agent', 'detail'],
+    'in progress, the assigned agent: changes on the page only' => ['in_progress', true, 'agent', 'detail'],
+    'in progress, the requester: no actions' => ['in_progress', true, 'requester', 'detail'],
+    'closed, the assigned agent: the final-state notice' => ['closed', true, 'agent', 'detail'],
+    'the confirm step itself' => ['resolved', true, 'requester', 'confirm step'],
+])->group('f4', 'f5');
+
 // T-158 | Should | M4 | R4.4
 test('T-158 take over through the confirm step reassigns the request with the success message', function () {
     $this->travelTo('2026-12-01 14:00:00');

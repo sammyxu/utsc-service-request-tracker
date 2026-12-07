@@ -24,7 +24,9 @@
       when demo features are on).
     - showMessages: false to leave out the message block (error pages).
     The message block is @section('messages') when the page defines it,
-    otherwise <x-messages />.
+    otherwise <x-messages />. The "dialogs" stack, after the footer, holds
+    what components push there: the confirm-step dialog templates and
+    confirm-dialog.js, on detail pages with a confirm-step trigger (S7).
 --}}
 @php
     $appName = (string) config('app.name');
@@ -86,6 +88,7 @@
         </main>
     </div>
     @include('layouts.partials.footer', ['appName' => $appName])
+    @stack('dialogs')
     @if ($viewer !== null)
         <x-session-timeout />
     @endif

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Enums\ServiceRequestState;
 use App\Models\User;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
+use Illuminate\Foundation\ArrayMaintenanceMode;
+use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -19,7 +22,7 @@ beforeEach(function () {
 */
 
 // T-114 | Must | M3 | R7.11, R7.7
-test('T-114 400, 401, 403, 404, 405, 409, 422 and 429 share one envelope of message, code and correlation_id', function (TestResponse $response, int $status, string $code, string $message, array $members) {
+test('T-114 400, 401, 403, 404, 405, 409, 413, 422, 429 and 503 share one envelope of message, code and correlation_id', function (TestResponse $response, int $status, string $code, string $message, array $members) {
     expect($response)->toBeApiError($status, $code, $message);
 
     $json = $response->json();
@@ -212,6 +215,42 @@ test('T-114 400, 401, 403, 404, 405, 409, 422 and 429 share one envelope of mess
             ['current_state'],
         ];
     },
+    '413 payload_too_large' => function () {
+        $riley = User::factory()->requester()->create();
+        $body = json_encode([
+            'title' => 'Request a docking station for my laptop',
+            'description' => 'I need a docking station so I can use two monitors at my desk.',
+            'category' => 'hardware',
+            'priority' => 'low',
+        ], JSON_THROW_ON_ERROR);
+        $limit = ini_parse_quantity((string) ini_get('post_max_size'));
+
+        expect($limit)->toBeGreaterThan(0);
+
+        // A Content-Length one byte over PHP's post_max_size: Laravel's ValidatePostSize
+        // refuses it before the body is read, so nothing is written.
+        $response = apiAs($riley)->call('POST', '/api/v1/requests', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'CONTENT_LENGTH' => (string) ($limit + 1),
+        ], content: $body);
+
+        expect($response->json())->toBe([
+            'message' => 'The request body is too large.',
+            'code' => 'payload_too_large',
+            'correlation_id' => $response->headers->get('X-Correlation-ID'),
+        ])
+            ->and(DB::table('service_requests')->count())->toBe(0);
+
+        // Positive control: the same body, sent with its own length, is accepted.
+        apiAs($riley)->call('POST', '/api/v1/requests', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'CONTENT_LENGTH' => (string) strlen($body),
+        ], content: $body)->assertCreated();
+
+        return [$response, 413, 'payload_too_large', 'The request body is too large.', []];
+    },
     '422 validation_failed' => function () {
         $riley = User::factory()->requester()->create();
 
@@ -245,6 +284,43 @@ test('T-114 400, 401, 403, 404, 405, 409, 422 and 429 share one envelope of mess
             ->and($response->headers->get('Retry-After'))->toBe('60');
 
         return [$response, 429, 'rate_limited', 'Too many sign-in attempts. Try again in 60 seconds.', ['retry_after']];
+    },
+    '503 service_unavailable' => function () {
+        $riley = User::factory()->requester()->create();
+
+        // php artisan down with no options, kept in memory rather than in
+        // storage/framework/down, which every other test process would also see.
+        $maintenance = new ArrayMaintenanceMode;
+        $this->app->instance(MaintenanceMode::class, $maintenance);
+        $maintenance->activate([
+            'except' => app(PreventRequestsDuringMaintenance::class)->getExcludedPaths(),
+            'redirect' => null,
+            'retry' => null,
+            'refresh' => null,
+            'secret' => null,
+            'status' => 503,
+            'template' => null,
+        ]);
+
+        $response = apiAs($riley)->getJson('/api/v1/requests');
+
+        expect($response->json())->toBe([
+            'message' => 'The tracker is down for maintenance. Try again in a few minutes.',
+            'code' => 'service_unavailable',
+            'correlation_id' => $response->headers->get('X-Correlation-ID'),
+        ]);
+
+        // The health check alone keeps answering while the tracker is down.
+        expect(app(PreventRequestsDuringMaintenance::class)->getExcludedPaths())->toBe(['/up']);
+
+        $this->getJson('/up')->assertOk()->assertExactJson(['status' => 'up']);
+
+        // Positive control: once the tracker is back up, the same call succeeds.
+        $maintenance->deactivate();
+
+        apiAs($riley)->getJson('/api/v1/requests')->assertOk();
+
+        return [$response, 503, 'service_unavailable', 'The tracker is down for maintenance. Try again in a few minutes.', []];
     },
 ])->group('f7');
 

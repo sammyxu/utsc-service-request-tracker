@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
+use Illuminate\Foundation\ArrayMaintenanceMode;
+use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Route;
@@ -126,6 +129,80 @@ test('T-152 the other error pages show their own copy', function (string $uri, i
     'a 401' => ['/test-only/unauthorized', 401, 'Request Not Completed', 'Error 401', 'We Could Not Complete That Action', 'Go back and try again. If it keeps happening, contact IT support and quote the reference below.', 'Go to Sign In'],
     'a 402' => ['/test-only/payment-required', 402, 'Request Not Completed', 'Error 402', 'We Could Not Complete That Action', 'Go back and try again. If it keeps happening, contact IT support and quote the reference below.', 'Go to Sign In'],
 ])->group('f7');
+
+// T-152 | Should | M4 | RC.5, RC.6, SD-20
+// php artisan down (S8): every address gets the 503 page on the minimal layout,
+// with the Reference the X-Correlation-ID header carries and no link. The guard
+// runs before the web group, so no session starts and a guest on a protected
+// page is not sent to Sign In. The health check keeps answering.
+test('T-152 in maintenance mode every page gets the 503 page with the reference and no link', function () {
+    $this->travelTo('2026-12-07 03:15:00');
+
+    // php artisan down with no options, kept in memory rather than in
+    // storage/framework/down, which every other test process would also see.
+    $maintenance = new ArrayMaintenanceMode;
+    $this->app->instance(MaintenanceMode::class, $maintenance);
+    $maintenance->activate([
+        'except' => app(PreventRequestsDuringMaintenance::class)->getExcludedPaths(),
+        'redirect' => null,
+        'retry' => null,
+        'refresh' => null,
+        'secret' => null,
+        'status' => 503,
+        'template' => null,
+    ]);
+
+    foreach (['/sign-in', '/requests', '/no-such-page'] as $uri) {
+        $response = $this->get($uri)->assertStatus(503)->assertCookieMissing((string) config('session.cookie'));
+        $page = html($response);
+
+        expect($page->filter('title')->text())->toBe('Temporarily Unavailable | Campus IT Service Request Tracker')
+            ->and($page->filter('main .eyebrow')->text())->toBe('Error 503')
+            ->and($page->filter('h1')->text())->toBe('The Tracker Is Temporarily Unavailable')
+            ->and($page->filter('main > p')->eq(1)->text())->toBe('It is being updated. Try again in a few minutes.')
+            ->and(visibleText($page->filter('main .reference')))->toBe('Reference: '.$response->headers->get('X-Correlation-ID').' | 6 Dec 2026, 10:15 p.m.')
+            ->and($page->filter('main a'))->toHaveCount(0)
+            ->and($page->filter('header .site-header__who, header nav'))->toHaveCount(0);
+    }
+
+    $this->get('/up')->assertOk()->assertExactJson(['status' => 'up']);
+
+    // Positive control: once the tracker is back up, the same addresses answer as usual.
+    $maintenance->deactivate();
+
+    $this->get('/sign-in')->assertOk();
+    $this->get('/requests')->assertRedirect('/sign-in');
+    $this->get('/no-such-page')->assertNotFound();
+})->group('f7');
+
+// T-152 | Should | M4 | RC.5, RC.6
+// A form post larger than the server accepts (PHP's post_max_size) gets the 4xx
+// fallback with its own status, 413, before anything reads the body.
+test('T-152 a form post larger than the server accepts gets the fallback page with its 413', function () {
+    $limit = ini_parse_quantity((string) ini_get('post_max_size'));
+    $fields = ['email' => 'riley.requester@example.com', 'password' => 'not-the-password'];
+
+    expect($limit)->toBeGreaterThan(0);
+
+    $response = $this->call('POST', '/sign-in', $fields, server: ['CONTENT_LENGTH' => (string) ($limit + 1)]);
+
+    $response->assertStatus(413);
+
+    $page = html($response);
+
+    expect($page->filter('title')->text())->toBe('Request Not Completed | Campus IT Service Request Tracker')
+        ->and($page->filter('main .eyebrow')->text())->toBe('Error 413')
+        ->and($page->filter('h1')->text())->toBe('We Could Not Complete That Action')
+        ->and($page->filter('main > p')->eq(1)->text())->toBe('Go back and try again. If it keeps happening, contact IT support and quote the reference below.')
+        ->and($page->filter('main .reference code')->text())->toBe($response->headers->get('X-Correlation-ID'))
+        ->and($page->filter('main a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Go to Sign In']);
+
+    $response->assertDontSee('The POST data is too large.')
+        ->assertDontSee('PostTooLargeException');
+
+    // Positive control: the same post within the limit gets Sign In's own answer.
+    $this->from('/sign-in')->post('/sign-in', $fields)->assertRedirect('/sign-in')->assertSessionHasErrors('email');
+})->group('f7');
 
 // T-152 | Should | M4 | RC.5, R1.4
 // The 4xx pages keep the shared header, so a signed-in viewer still sees their

@@ -17,6 +17,12 @@
     buttons keep the same row at every width. The confirm-step triggers are
     GET forms, so they carry no CSRF token, which would only leak into the URL.
 
+    Each trigger's data-confirm-dialog names its dialog (":form_id-dialog").
+    The dialogs (<x-confirm-dialog>, inert templates) and confirm-dialog.js
+    go onto the layout's "dialogs" stack, outside <main>, only when a trigger
+    is on the page; the script upgrades each trigger to its dialog, and
+    without it the trigger opens the confirm page (S7).
+
     :note-fields maps each form_id on the page to its note field's id
     ("change" => "note", "reopen" => "reopen-note"), as the page's message
     block and unsaved note read it.
@@ -68,6 +74,11 @@
     };
 
     $expectedState = $serviceRequest->state->value;
+
+    // The dialog a confirm-step trigger opens with JavaScript, named after the
+    // confirm step's form_id (S7).
+    $dialogId = fn ($rule): string => 'confirm-'.$rule->to->value.'-dialog';
+    $takeOver = $isAgent && $actions->takeOver;
 @endphp
 <section {{ $attributes->class(['section', 'request-actions']) }}>
     <h2>{{ __('requests.detail.sections.actions') }}</h2>
@@ -76,7 +87,7 @@
         @if ($actions->takeOver)
             <p>{{ __('actions.other_agent_notice') }}</p>
             <div class="button-group button-group--stack-narrow">
-                <form method="GET" action="{{ route('requests.assignee.confirm', $serviceRequest) }}" data-confirm-dialog>
+                <form method="GET" action="{{ route('requests.assignee.confirm', $serviceRequest) }}" data-confirm-dialog="take-over-dialog">
                     <x-button>{{ __('actions.take_over') }}</x-button>
                 </form>
             </div>
@@ -104,7 +115,7 @@
         @foreach ($confirmRules as $rule)
             <p class="action-hint" id="confirm-{{ $rule->to->value }}-hint">{{ $confirmHint($rule) }}</p>
             <div class="button-group button-group--stack-narrow">
-                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog>
+                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog="{{ $dialogId($rule) }}">
                     <x-button :variant="$variant($rule)" aria-describedby="confirm-{{ $rule->to->value }}-hint">{{ $rule->label }}</x-button>
                 </form>
             </div>
@@ -131,7 +142,7 @@
     @else
         @foreach ($confirmRules as $rule)
             <div class="button-group">
-                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog>
+                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog="{{ $dialogId($rule) }}">
                     <x-button :variant="$variant($rule)" aria-describedby="confirm-{{ $rule->to->value }}-hint">{{ $rule->label }}</x-button>
                 </form>
                 <p class="action-hint" id="confirm-{{ $rule->to->value }}-hint">{{ $confirmHint($rule) }}</p>
@@ -151,3 +162,14 @@
         @endforeach
     @endif
 </section>
+@if ($takeOver || $confirmRules !== [])
+    @push('dialogs')
+        @if ($takeOver)
+            <x-confirm-dialog id="take-over-dialog" :service-request="$serviceRequest" :assigned-agent="$serviceRequest->assignedAgent" />
+        @endif
+        @foreach ($confirmRules as $rule)
+            <x-confirm-dialog :id="$dialogId($rule)" :service-request="$serviceRequest" :rule="$rule" />
+        @endforeach
+        <script type="module" src="{{ asset('js/confirm-dialog.js') }}"></script>
+    @endpush
+@endif

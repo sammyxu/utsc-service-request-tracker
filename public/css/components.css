@@ -762,7 +762,8 @@ fieldset.field {
     user-select: all;
 }
 
-/* Dialogs: the session time-out warning (and, later, the confirm steps).
+/* Dialogs: the session time-out warning and the confirm steps (S7,
+ * confirm-dialog.js), which need nothing beyond these rules.
  * Only dialogs animate, and only when the reader allows motion. */
 
 .dialog {

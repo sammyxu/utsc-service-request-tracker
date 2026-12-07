@@ -149,10 +149,10 @@ jobs:
 
       # Pest runs directly, not through php artisan test: artisan does not know
       # --ci, stops reading its own options there and silently drops --coverage
-      # and --min. Until M5 this step reports coverage; M5 appends --min=85.
-      - name: Run the test suite with coverage
+      # and --min. From M5 the step fails when line coverage of app/ is below 85%.
+      - name: Run the test suite with coverage (85% minimum)
         if: matrix.php == '8.3'
-        run: vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml
+        run: vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml --min=85
 
       # Random order finds tests that depend on one another. Pest prints the
       # "Random Order Seed"; add --random-order-seed=<seed> to replay a failure.
@@ -305,3 +305,187 @@ jobs:
           echo "::group::storage/logs"
           tail -n 200 storage/logs/*.log || true
           echo "::endgroup::"
+
+  # The README's Docker Quick Start on a fresh runner: build and start with
+  # docker compose, sign in with the README's own demo credentials, check the
+  # container user and the absent X-Powered-By header, then run the suite in the
+  # container. No step uses the runner's own PHP.
+  docker-smoke:
+    name: docker-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SMOKE_URL: http://localhost:8000
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and start the app with docker compose
+        run: docker compose up --detach --build
+
+      # The first start generates the key, migrates and seeds before it serves.
+      - name: Wait for /up
+        run: |
+          for attempt in $(seq 1 90); do
+            if curl -fs -o /dev/null "$SMOKE_URL/up"; then
+              echo "The app answered /up after $attempt attempt(s)."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::The app did not answer /up within 90 seconds"
+          exit 1
+
+      - name: Load Sign In
+        run: curl -fsS -o /dev/null "$SMOKE_URL/sign-in"
+
+      # The README's Demo Accounts notice relies on it: other computers cannot
+      # reach the demo and its published passwords.
+      - name: Check that the port is published on 127.0.0.1 only
+        run: |
+          published=$(docker compose port app 8000)
+          if [ "$published" != 127.0.0.1:8000 ]; then
+            echo "::error::Port 8000 is published on $published, not on 127.0.0.1:8000 only"
+            exit 1
+          fi
+          echo "Port 8000 is published on 127.0.0.1 only."
+
+      # Every process in the container, the server included, and every one of
+      # its user ids (real, effective, saved and file system).
+      - name: Check that the app runs as uid 10001
+        run: |
+          docker compose top app || true
+          exec_user=$(docker compose exec -T app id -u)
+          if [ "$exec_user" != 10001 ]; then
+            echo "::error::The container user is uid $exec_user, not 10001"
+            exit 1
+          fi
+          # shellcheck disable=SC2016 # The single quotes hold PHP code, not shell.
+          uids=$(docker compose exec -T app php -r '
+            foreach (glob("/proc/[0-9]*/status") ?: [] as $file) {
+                if (preg_match("/^Uid:\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/m", (string) @file_get_contents($file), $match) === 1) {
+                    echo implode(PHP_EOL, array_slice($match, 1)), PHP_EOL;
+                }
+            }
+          ' | sort -u | tr '\n' ' ')
+          if [ "$uids" != "10001 " ]; then
+            echo "::error::Processes in the container run with uids $uids, not only 10001"
+            exit 1
+          fi
+          echo "Every process in the container runs as uid 10001."
+
+      # The entrypoint generated the key on first start; it must never print it.
+      - name: Check that the container log never shows the app key
+        run: |
+          docker compose logs --no-color app > "$RUNNER_TEMP/app.log"
+          grep_status=0
+          grep -cE 'base64:[A-Za-z0-9+/]{43}=' "$RUNNER_TEMP/app.log" || grep_status=$?
+          if [ "$grep_status" -ne 1 ]; then
+            echo "::error::The container log shows an app key, or it could not be read"
+            exit 1
+          fi
+          if ! grep -qF 'Application key set successfully' "$RUNNER_TEMP/app.log"; then
+            echo "::error::The container log does not show that the entrypoint generated an app key"
+            exit 1
+          fi
+          echo "The entrypoint generated an app key and the log does not show it."
+
+      # The first Requester row between the demo-accounts markers, found by column
+      # name, so the workflow never repeats the README's credentials.
+      - name: Read the first demo requester from the README
+        run: |
+          row=$(awk -F'|' '
+            function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+            /<!-- demo-accounts:start -->/ { inside = 1; next }
+            /<!-- demo-accounts:end -->/ { exit }
+            !inside || substr($0, 1, 1) != "|" { next }
+            !header { for (i = 2; i < NF; i++) column[trim($i)] = i; header = 1; next }
+            trim($column["Role"]) == "Requester" { print trim($column["Name"]) "\t" trim($column["Email"]) "\t" trim($column["Password"]); exit }
+          ' README.md)
+          IFS=$'\t' read -r name email password <<< "$row"
+          if [ -z "$name" ] || [ -z "$email" ] || [ -z "$password" ]; then
+            echo "::error::README.md has no Requester row with a name, an email and a password between the demo-accounts markers"
+            exit 1
+          fi
+          {
+            echo "SMOKE_NAME=$name"
+            echo "SMOKE_EMAIL=$email"
+            echo "SMOKE_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+          echo "First demo requester: $email"
+
+      # As a browser does: the session cookie and the CSRF token from the Sign In
+      # page, then the form post, which redirects to My Requests.
+      - name: Sign in as the first demo requester
+        run: |
+          jar="$RUNNER_TEMP/cookies.txt"
+          status=$(curl -sS -c "$jar" -o "$RUNNER_TEMP/sign-in.html" -w '%{http_code}' "$SMOKE_URL/sign-in")
+          if [ "$status" != 200 ]; then
+            echo "::error::GET /sign-in answered $status, not 200"
+            exit 1
+          fi
+          csrf=$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' "$RUNNER_TEMP/sign-in.html" | head -n 1)
+          if [ -z "$csrf" ]; then
+            echo "::error::The Sign In page has no _token field"
+            exit 1
+          fi
+
+          status=$(curl -sS -b "$jar" -c "$jar" -o /dev/null -D "$RUNNER_TEMP/sign-in-post.headers" -w '%{http_code}' \
+            --data-urlencode "_token=$csrf" \
+            --data-urlencode "email=$SMOKE_EMAIL" \
+            --data-urlencode "password=$SMOKE_PASSWORD" \
+            "$SMOKE_URL/sign-in")
+          location=$(tr -d '\r' < "$RUNNER_TEMP/sign-in-post.headers" | awk 'tolower($1) == "location:" { print $2 }')
+          if [ "$status" != 302 ] || [ "${location%/requests}" = "$location" ]; then
+            echo "::error::POST /sign-in answered $status with Location '$location', not a redirect to /requests"
+            exit 1
+          fi
+
+          status=$(curl -sS -b "$jar" -o "$RUNNER_TEMP/requests.html" -w '%{http_code}' "$SMOKE_URL/requests")
+          if [ "$status" != 200 ]; then
+            echo "::error::GET /requests after Sign In answered $status, not 200"
+            exit 1
+          fi
+          if ! grep -qF "$SMOKE_NAME" "$RUNNER_TEMP/requests.html"; then
+            echo "::error::My Requests does not show $SMOKE_NAME as signed in"
+            exit 1
+          fi
+          rm "$jar"
+          echo "Signed in as $SMOKE_EMAIL: POST /sign-in redirected to /requests, which answered 200."
+
+      # Checks the GET response and the HEAD response (curl -I) for the header.
+      - name: Check the absent X-Powered-By header
+        run: |
+          url="$SMOKE_URL/sign-in"
+          curl -fsS -o /dev/null -D "$RUNNER_TEMP/sign-in-get.headers" "$url"
+          curl -fsSI "$url" > "$RUNNER_TEMP/sign-in-head.headers"
+
+          # grep exits 1 for no match; a match (0) or an error (2) fails the step.
+          grep_status=0
+          grep -i '^x-powered-by:' "$RUNNER_TEMP/sign-in-get.headers" "$RUNNER_TEMP/sign-in-head.headers" || grep_status=$?
+          if [ "$grep_status" -ne 1 ]; then
+            echo "::error::/sign-in sends an X-Powered-By header, or its headers could not be read"
+            exit 1
+          fi
+          echo "Neither GET nor HEAD /sign-in sent X-Powered-By."
+
+      # The README's command, with -T because the runner has no terminal. The
+      # suite uses in-memory SQLite, never the app's database on the volume.
+      - name: Run the test suite in the container
+        run: docker compose run --rm -T app php artisan test
+
+      - name: Show the container and Laravel logs
+        if: failure()
+        run: |
+          echo "::group::docker compose logs"
+          docker compose logs --no-color app || true
+          echo "::endgroup::"
+          echo "::group::storage/logs"
+          docker compose exec -T app sh -c 'tail -n 200 storage/logs/*.log' || true
+          echo "::endgroup::"
+
+      - name: Tear down
+        if: always()
+        run: docker compose down --volumes --remove-orphans

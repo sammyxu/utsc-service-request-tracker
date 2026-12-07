@@ -1,7 +1,7 @@
 version: 2
 
 # Weekly updates, with minor and patch releases grouped into one pull request
-# per ecosystem. The Docker entry joins when the Docker path ships (post-Must queue).
+# per ecosystem. The Docker entry covers the Dockerfile's two pinned base images.
 updates:
   - package-ecosystem: composer
     directory: /
@@ -18,3 +18,18 @@ updates:
     groups:
       github-actions-minor-and-patch:
         update-types: [minor, patch]
+
+  # New digests for php:8.3-cli-bookworm and composer:2. The image stays on
+  # PHP 8.3, the version composer.json pins, so no newer PHP version is offered.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: php
+        update-types:
+          - 'version-update:semver-major'
+          - 'version-update:semver-minor'

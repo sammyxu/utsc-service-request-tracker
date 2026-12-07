@@ -1,0 +1,32 @@
+# The Docker quick start, for reviewers without PHP 8.3 (a local demo, not a
+# production setup):
+#
+#   docker compose up --build                          then open http://localhost:8000
+#   docker compose run --rm app php artisan test       runs the test suite
+#   docker compose down -v, then docker compose up     starts again from fresh demo data
+#
+# There is no environment section on purpose. The app's settings, its key
+# included, live in the .env on the app-data volume (docker/entrypoint.sh), and
+# a container variable would beat the ones phpunit.xml sets for the tests.
+
+services:
+    app:
+        build: .
+        # The demo accounts have published passwords, so only this computer can
+        # reach the app: the port is published on 127.0.0.1, never on 0.0.0.0.
+        ports:
+            - "127.0.0.1:8000:8000"
+        volumes:
+            - app-data:/data
+        # A small init process stops php artisan serve promptly on Ctrl+C and
+        # on docker compose down.
+        init: true
+        # The app needs no Linux capabilities and never gains privileges: it
+        # runs as uid 10001 and listens on a port above 1024.
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+
+volumes:
+    app-data:
