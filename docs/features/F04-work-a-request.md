@@ -122,7 +122,7 @@ Writes go only through `AssignServiceRequest` and `TransitionServiceRequest` ([0
 
 ## Validation and Errors
 
-Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` is one class for the API and one in `App\Http\Requests\Web`, with the same messages and `authorize()` (the web rules have no `bail` and no `numeric`, neither visible in a browser; see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)); its `authorize()` denial carries "Only agents can assign requests."
+Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` is the shared class the API uses, and the one in `App\Http\Requests\Web` extends it, inheriting its rules, messages and `authorize()` and adding only its redirect (see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)); its `authorize()` denial carries "Only agents can assign requests."
 
 | Field | Rules | Messages |
 |---|---|---|

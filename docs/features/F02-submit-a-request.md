@@ -120,7 +120,7 @@ Full copy: [S3 New Request](../wireframes/S3-new-request.md) | [Wireframes](../w
 
 ## Validation and Errors
 
-`StoreServiceRequestRequest`, one class for the API and one in `App\Http\Requests\Web`, with these rules and messages (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request); the two differences, neither visible in a browser, are under [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)):
+`StoreServiceRequestRequest`, the shared class the API uses and the one in `App\Http\Requests\Web` extends, with these rules and messages (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request); the web class adds only its redirect, see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)):
 
 | Field | Rules (in This Order) | Messages |
 |---|---|---|

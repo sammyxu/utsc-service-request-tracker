@@ -11,7 +11,7 @@
 - A versioned JSON API under `/api/v1` lets a client get a token, list, view and create requests, assign one to themselves, change its state, read its history and revoke the token. Every response is JSON.
 - Authentication is Sanctum bearer tokens only (8-hour expiry, `srt_` prefix, revocable); a browser session never authenticates the API.
 - 404 if you cannot see the request, 403 if you may not do that, 409 if its state forbids it; 422 for invalid fields, 400 for malformed input. One error envelope; a 500 is always generic.
-- API and web share the same validation rules and messages, policy and actions (R7.10); each channel has its own Form Request classes ([Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)). The README API Reference is the Must documentation; `/meta` and the OpenAPI file, both post-Must queue items, were built on 2026-12-07.
+- API and web share the same validation rules and messages, policy and actions (R7.10); the web Form Requests extend the API's and add only their redirects, and `App\Support\AvailableActions` gives both channels their `actions` ([Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)). The README API Reference is the Must documentation; `/meta` and the OpenAPI file, both post-Must queue items, were built on 2026-12-07.
 - The full contract lives in [API Design](../plans-and-milestones/04-api-design.md).
 
 ## The Brief Says
@@ -52,7 +52,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 | R7.7 | "status codes (for example 200, 201, 400, 401, 403, 404)" | E | Each of the six example codes appears in at least one documented, tested case; 204, 405, 409, 413, 422, 429, 500 and 503 are documented where used. | T-030, T-062, T-073, T-088, T-112, T-114 |
 | R7.8 | "Document the endpoints in your README (or include an OpenAPI file or Postman collection)" | E | README API Reference (authentication, endpoint table with who and codes, codes and labels, status-code table, curl walkthrough). `docs/api/openapi.yaml` (OpenAPI 3.1) is S, in the post-Must queue. | T-167 |
 | R7.9 | "assign ... to themselves" (feature 4) | I | `PUT /api/v1/requests/{id}/assignee` assigns the caller: 200 (also when already theirs, with no change); 401; 403 for requesters; 404; 409 `already_assigned` or `request_in_final_state`. | T-040 |
-| R7.10 | (parity) | I | API authorization and rules equal the UI's, because both call the same policy and actions, through Form Requests with the same rules and messages (one class for each channel; the two web-only differences are in 04). | T-173 |
+| R7.10 | (parity) | I | API authorization and rules equal the UI's, because both call the same policy and actions, through Form Requests with the same rules and messages (the web classes extend the shared ones and add only their redirects; see 04). | T-173 |
 | R7.11 | (error format) | I | All API errors share one JSON envelope (`message`, `code`, `correlation_id`; `errors` for validation; extensions for conflicts); 500 responses are generic. | T-062, T-114, T-115, T-117, T-122 |
 | R7.12 | (tokens) | I | `POST /api/v1/tokens` issues an 8-hour token (201); `DELETE /api/v1/tokens/current` revokes it (204); both documented. | T-070, T-075, T-078 |
 | R7.13 | (convenience) | S | `GET /api/v1/me` returns the current user and role; `GET /api/v1/meta` returns states, lifecycle rules, categories, priorities and roles. | T-076, T-079 |

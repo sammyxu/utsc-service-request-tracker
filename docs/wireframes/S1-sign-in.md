@@ -126,7 +126,7 @@ The four accounts and the demo password policy are in [Demo Accounts](../plans-a
 
 ## Behaviour and Interactions
 
-- The view (`auth/sign-in`) extends `layouts/minimal` and supplies its own message block (M4; whether it stays on that layout is [DP-10](../plans-and-milestones/01-requirements-review.md#design-points-to-settle-during-the-build)). The environment banner reaches it through the same view composer as `layouts.app`.
+- The view (`auth/sign-in`) extends `layouts/minimal` and supplies its own message block (M4; Sam confirmed that layout on 2026-12-07, [DP-10](../plans-and-milestones/01-requirements-review.md#design-points-to-settle-during-the-build)). The environment banner reaches it through the same view composer as `layouts.app`.
 - The form posts to `POST /sign-in` (`login.store`; `guest` and `throttle:sign-in` middleware) with `<x-csrf />`, `email` and `password`. It has `novalidate` while the inputs keep `required`, so every message comes from the server (D-30).
 - `Auth\SignInRequest` validates; the password is never trimmed or logged. `SessionController` calls `Auth::attempt($credentials, false)`, so there is never a remember cookie, then `session()->regenerate()` (SD-03).
 - **Success:** redirect to the intended URL, else `/requests`, which renders My Requests for requesters and Request Queue for agents. The header then shows ":name | :role" (R1.4).

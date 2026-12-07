@@ -129,7 +129,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 - [x] `routes/auth.php`, `SessionController` and `SignInRequest`.
 - [x] The `sign-in` rate limiter (`LimiterKey`; a non-string email counts as empty).
 - [x] `lang/en/auth.php` overrides; guest and user redirects.
-- [x] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)). **Done 2026-12-07** as a self-contained view, with its own markup and on neither layout. M4 moved it onto `layouts/minimal` and the shared components; which layout it should use is still DP-10 ([Design Points](01-requirements-review.md#design-points-to-settle-during-the-build)), open for Sam.
+- [x] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)). **Done 2026-12-07** as a self-contained view, with its own markup and on neither layout. M4 moved it onto `layouts/minimal` and the shared components, which Sam confirmed on 2026-12-07 (DP-10, [Design Points](01-requirements-review.md#design-points-to-settle-during-the-build)).
 - [x] `DatabaseSeeder` and `DemoSeeder` (with `DemoSeeder::PASSWORD` and `DemoSeeder::ACCOUNTS`) with the environment guard; the seed data in the [Domain and Data Design](03-domain-and-data-design.md) lists the four accounts and the 20 sample requests. The sample requests' story paths follow the official lifecycle.
 - [x] The README Demo Accounts table between its markers (`<!-- demo-accounts:start -->` and `<!-- demo-accounts:end -->`).
 - [x] **Should:** the Demo Accounts panel and `config/demo.php` (D-24; Q-10, answered 2026-12-06).

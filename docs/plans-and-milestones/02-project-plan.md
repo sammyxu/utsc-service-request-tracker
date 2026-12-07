@@ -121,7 +121,7 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 |---|---|---|---|
 | D-01 | Framework and Language: Laravel 13 on PHP 8.3+ | `laravel/framework` ^13.45 on PHP ^8.3; platform pinned to `8.3.0` | Confirmed by Sam (2026-12-06) |
 | D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
-| D-03 | One Domain Core Shared by Web and API | Shared Form Request rules and messages, policy, list query and actions; the UI never calls the API. As built, each Form Request is two classes, the API's and a web one in `App\Http\Requests\Web` ([Validation Rules and Messages](04-api-design.md#validation-rules-and-messages)) | Decided |
+| D-03 | One Domain Core Shared by Web and API | Shared Form Request rules and messages, policy, list query and actions; the UI never calls the API. As built, each Form Request is the shared class, which the API uses, and a web class in `App\Http\Requests\Web` that extends it and adds only the redirect ([Validation Rules and Messages](04-api-design.md#validation-rules-and-messages)); `App\Support\AvailableActions` is the one source of the actions a viewer may take, for the web pages and the API's `actions` member alike | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
 | D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed independently: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
 | D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the independently transcribed `tests/Fixtures/lifecycle.php` | Decided |
@@ -302,7 +302,7 @@ utsc-service-request-tracker/
 │   │                  view composers for the layouts' viewer and environment banner)
 │   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters
 │   │                  | ListHistoryEntries (a request's History with the people it names loaded)
-│   ├── Support/       AvailableActions (what a viewer may do now, from Lifecycle::availableTo() and the policy; web)
+│   ├── Support/       AvailableActions (what a viewer may do now, from Lifecycle::availableTo() and the policy; web and API)
 │   │                  | CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
 │   │                  | EnumCodes (an enum's codes, listed for messages) | LimiterKey (HMAC-SHA-256 limiter keys)
 │   └── View/          Components/Time.php (<x-time :at="$date" />)
@@ -329,7 +329,7 @@ The test layout is in [Test Strategy](06-test-strategy.md); views and components
 
 | Rule (Feature) | Defined Once In | Enforced At | Drives |
 |---|---|---|---|
-| Fields (F2) | `StoreServiceRequestRequest` (the rules and messages in [04](04-api-design.md#submit-a-request)) | The API's Form Request and its `Web\` twin | Error summary, field errors, API `errors` |
+| Fields (F2) | `StoreServiceRequestRequest` (the rules and messages in [04](04-api-design.md#submit-a-request)) | The shared Form Request, and the `Web\` class that extends it | Error summary, field errors, API `errors` |
 | Own vs all (F3) | `ServiceRequest::scopeVisibleTo()` | Route binding and `ListServiceRequests` | 404 for invisible requests; scoped lists |
 | Filter by state (F3) | `ServiceRequestFilters` | List query | Filter options from `ServiceRequestState::cases()` |
 | Who may act at all (F1) | `ServiceRequestPolicy` | Form Request `authorize()`, `can:` middleware | 403 pages and `forbidden` |

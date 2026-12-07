@@ -88,8 +88,8 @@ Sam answered all three on 2026-12-06: these parts are missing from Sam's copy of
 
 The document reviews found 17 smaller gaps and contradictions inside the design, and applying the official table added two more. None blocks M1. They are collected in one place, each with a proposed resolution and the milestone to settle it by, in [Design Points to Settle During the Build](01-requirements-review.md#design-points-to-settle-during-the-build) (DP-01 to DP-19). The official table settled DP-01 and DP-14 on 2026-12-07, and DP-17 was withdrawn with the Minimal Fallback. The ones to look at first:
 
-- **DP-02 and DP-04:** M1 built both as proposed (notes trimmed, blank notes treated as missing; creation and assignment entries always written), and M3's Form Requests added the line-break normalization of notes, which M4's web Form Requests repeat. M3 also built DP-03 (`bail` on the text fields) and DP-07 (04's precedence chain) as proposed.
-- **DP-10:** which layout Sign In uses. M2 shipped a self-contained view; the M4 foundation's layouts are written for Sign In on `layouts/minimal`, the opposite of the proposed resolution, and M4 moved the view onto that layout, so Sam confirms it or chooses the proposal.
+- **DP-02 and DP-04:** M1 built both as proposed (notes trimmed, blank notes treated as missing; creation and assignment entries always written), and M3's Form Requests added the line-break normalization of notes, which M4's web Form Requests inherit. M3 also built DP-03 (`bail` on the text fields) and DP-07 (04's precedence chain) as proposed.
+- **DP-10:** settled 2026-12-07. Sign In stays on `layouts/minimal`, where M4 put it: Sam chose the layout as built over the proposed resolution.
 - **DP-09:** on a Closed request an agent reads "No further changes can be made." twice, in the status line and as the Actions section's notice; Sam decides which to keep.
 - **DP-19:** whether row 5's rule, "Requester confirms the issue is fixed", also limits an agent's Close Request (proposed: yes, the agent closes once the requester has confirmed outside the tracker; the tracker does not check it, and the closing note stays optional).
 
