@@ -20,7 +20,9 @@ test('T-157 the Demo Accounts panel is hidden unless the flag is on and the envi
     expect($page->filter('h2')->each(fn (Crawler $heading): string => $heading->text()))->not->toContain('Demo Accounts')
         ->and($page->filter('.demo-accounts')->count())->toBe(0)
         ->and((string) $this->get('/sign-in')->getContent())->not->toContain('demo-password')
-        ->and($page->filter('form')->count())->toBe(1);
+        ->and($page->filter('form')->count())->toBe(1)
+        // The environment banner follows the same two guards.
+        ->and($page->filter('header .environment-banner'))->toHaveCount(0);
 })->with([
     'flag off, local' => [false, 'local'],
     'flag on, testing' => [true, 'testing'],
@@ -38,6 +40,7 @@ test('T-157 locally with the flag on, the panel lists the four accounts in seed 
     $panel = $page->filter('.demo-accounts');
 
     expect($panel->filter('h2')->text())->toBe('Demo Accounts')
+        ->and($panel->attr('aria-labelledby'))->toBe($panel->filter('h2')->attr('id'))
         ->and($panel->filter('p')->first()->text())->toBe('Shown only in local environments. All accounts and data are fictional.')
         ->and($panel->filter('h3')->each(fn (Crawler $heading): string => visibleText($heading)))->toBe([
             'Riley Requester | Requester',

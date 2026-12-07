@@ -6,7 +6,7 @@
 --}}
 @props(['name', 'note'])
 <div {{ $attributes->class(['panel', 'latest-note']) }}>
-    <p class="panel__label">Latest Note</p>
+    <p class="panel__label">{{ __('requests.detail.latest_note') }}</p>
     <p class="panel__meta"><x-meta :items="[$name]">{{ $time ?? '' }}</x-meta></p>
     <p class="note-text">{{ $note }}</p>
 </div>

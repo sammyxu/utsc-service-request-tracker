@@ -9,8 +9,8 @@
 @php
     $role = $viewer['role'] ?? null;
     $candidates = match ($role) {
-        'requester' => ['requests.index' => 'My Requests', 'requests.create' => 'New Request'],
-        'agent' => ['requests.index' => 'Request Queue'],
+        'requester' => ['requests.index' => __('app.nav.my_requests'), 'requests.create' => __('app.nav.new_request')],
+        'agent' => ['requests.index' => __('app.nav.request_queue')],
         default => [],
     };
     $navItems = [];
@@ -36,7 +36,7 @@
         <a class="site-header__name" href="{{ $home }}">{{ $appName }}</a>
         @if ($viewer !== null)
             @if ($navItems !== [])
-                <nav class="site-nav" aria-label="Main">
+                <nav class="site-nav" aria-label="{{ __('app.nav.label') }}">
                     <ul>
                         @foreach ($navItems as $item)
                             <li><a href="{{ $item['href'] }}" @class(['is-current' => $item['current'] && ! $navCurrentIsPage]) @if ($item['current'] && $navCurrentIsPage) aria-current="page" @endif>{{ $item['label'] }}</a></li>
@@ -49,7 +49,7 @@
                 @if ($signOut !== null)
                     <form class="site-header__sign-out-form" method="POST" action="{{ $signOut }}">
                         <x-csrf />
-                        <button type="submit" class="site-header__sign-out">Sign Out</button>
+                        <button type="submit" class="site-header__sign-out">{{ __('app.sign_out') }}</button>
                     </form>
                 @endif
             </div>

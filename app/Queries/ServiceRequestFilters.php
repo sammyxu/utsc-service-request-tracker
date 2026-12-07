@@ -76,6 +76,25 @@ final readonly class ServiceRequestFilters
     }
 
     /**
+     * Whether any filter is applied (the page and page size do not count).
+     */
+    public function isFiltered(): bool
+    {
+        return $this->state !== null || $this->assigned !== null;
+    }
+
+    /**
+     * The applied filters as query parameters, for links that keep them (the web
+     * Request Queue's back link and Go to Page).
+     *
+     * @return array<string, string>
+     */
+    public function query(): array
+    {
+        return array_filter($this->toArray(), fn (?string $value): bool => $value !== null);
+    }
+
+    /**
      * @param  array<array-key, mixed>  $query
      */
     private static function parse(array $query): self

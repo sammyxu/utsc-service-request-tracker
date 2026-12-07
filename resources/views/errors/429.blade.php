@@ -7,13 +7,14 @@
     $retryAfter = $retryAfter ?? (isset($exception) && method_exists($exception, 'getHeaders') ? ($exception->getHeaders()['Retry-After'] ?? null) : null);
     $seconds = is_numeric($retryAfter) ? max(1, (int) $retryAfter) : null;
     $wait = $seconds === null
-        ? 'Wait a minute, then try again.'
-        : trans_choice('Wait :seconds second, then try again.|Wait :seconds seconds, then try again.', $seconds, ['seconds' => $seconds]);
+        ? __('app.error_pages.too_many_attempts.wait_unknown')
+        : trans_choice('app.error_pages.too_many_attempts.wait', $seconds, ['seconds' => (string) $seconds]);
 @endphp
-@extends('layouts.app', ['title' => 'Too Many Attempts', 'showMessages' => false])
+@extends('layouts.app', ['title' => __('app.error_pages.too_many_attempts.title'), 'showMessages' => false, 'navCurrent' => false])
 
 @section('content')
-    <x-error-page code="429" heading="Too Many Attempts" link="home" :viewer="$viewer ?? null" :reference="$reference ?? null">
-        You have tried this too many times in a short period. {{ $wait }}
+    <x-error-page code="429" :heading="__('app.error_pages.too_many_attempts.heading')" link="home" :viewer="$viewer ?? null" :reference="$reference ?? null">
+        <x-slot:time><x-time :at="now()" /></x-slot:time>
+        {{ __('app.error_pages.too_many_attempts.body', ['wait' => $wait]) }}
     </x-error-page>
 @endsection

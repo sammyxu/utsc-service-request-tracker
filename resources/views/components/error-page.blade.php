@@ -15,19 +15,19 @@
     $role = is_array($viewer) ? ($viewer['role'] ?? null) : null;
     $route = static fn (string $name): string => \Illuminate\Support\Facades\Route::has($name) ? route($name) : url('/');
     [$linkLabel, $linkHref] = match (true) {
-        $link === 'home' => ['Go to the Home Page', url('/')],
+        $link === 'home' => [__('app.error_pages.links.home'), url('/')],
         $link !== 'role' => [null, null],
-        $role === 'requester' => ['Go to My Requests', $route('requests.index')],
-        $role === 'agent' => ['Go to Request Queue', $route('requests.index')],
-        default => ['Go to Sign In', $route('login')],
+        $role === 'requester' => [__('app.error_pages.links.requester'), $route('requests.index')],
+        $role === 'agent' => [__('app.error_pages.links.agent'), $route('requests.index')],
+        default => [__('app.error_pages.links.guest'), $route('login')],
     };
     $hasTime = isset($time) && $time->hasActualContent();
 @endphp
-<x-eyebrow>Error {{ $code }}</x-eyebrow>
+<x-eyebrow>{{ __('app.error_pages.eyebrow', ['code' => (string) $code]) }}</x-eyebrow>
 <h1>{{ $heading }}</h1>
 <p>{{ $slot }}</p>
 @if ($reference !== null)
-    <p class="reference"><span>Reference: <code>{{ $reference }}</code></span>@if ($hasTime)<x-meta.sep /><span>{{ $time }}</span>@endif</p>
+    <p class="reference"><span>{{ __('app.error_pages.reference') }} <code>{{ $reference }}</code></span>@if ($hasTime)<x-meta.sep /><span>{{ $time }}</span>@endif</p>
 @endif
 @if ($linkLabel !== null)
     <p><a href="{{ $linkHref }}">{{ $linkLabel }}</a></p>

@@ -10,6 +10,8 @@ use App\Http\Middleware\RejectApiOptions;
 use App\Http\Middleware\RejectMalformedJson;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiErrorResponse;
+use App\Http\Responses\DomainRejectionRedirect;
+use App\Http\Responses\ServerErrorPage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\CorrelationId;
@@ -112,7 +114,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 : __('auth.session_ended');
 
             return redirect()->guest($exception->redirectTo($request) ?? route('login'))
-                ->with('info', $message);
+                ->with('information', $message);
         });
 
         // Web Sign In: a throttled attempt goes back to Sign In with the wait on Email
@@ -128,6 +130,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->withErrors(['email' => trans_choice('auth.throttle', $seconds, ['seconds' => $seconds])])
                 ->withInput($request->only('email'));
         });
+
+        // Web: a change the lifecycle or the assignment rules refused goes back to the
+        // request's detail page, with the message in the error summary and the typed
+        // input kept (logged above). JSON callers get null here, so the API's envelope applies.
+        $exceptions->render(
+            fn (DomainRuleException $exception, Request $request): ?RedirectResponse => DomainRejectionRedirect::render($exception, $request),
+        );
+
+        // Web: any other unexpected failure gets the generic 500 page with the Reference,
+        // whatever APP_DEBUG says (SD-20). JSON callers, HTTP exceptions and the redirects
+        // above get null here, so their own rendering applies.
+        $exceptions->render(
+            fn (Throwable $exception, Request $request): ?Response => ServerErrorPage::render($exception, $request),
+        );
 
         // The API's envelope, for every status. Requests that do not want JSON are
         // left for the web error pages.

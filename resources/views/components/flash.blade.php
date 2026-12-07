@@ -14,5 +14,5 @@
     @else
         <x-icon.information-circle />
     @endif
-    <p class="message__text"><span class="visually-hidden">{{ $type === 'success' ? 'Success:' : 'Information:' }} </span>{{ $slot }}</p>
+    <p class="message__text"><span class="visually-hidden">{{ __('app.messages.'.$type) }} </span>{{ $slot }}</p>
 </div>

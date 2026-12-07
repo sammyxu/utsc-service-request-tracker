@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\Support\LayoutPages;
+use Tests\Support\PageShell;
 
 beforeEach(function () {
     LayoutPages::register([
@@ -28,76 +29,27 @@ beforeEach(function () {
 });
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
-// The shell every page shares. The screens add their own pages to this
-// dataset as they are built (S1 to S7); these are the pages that exist so far.
-test('T-151 the page shell is in place on each page', function (string $uri, int $status, string $title) {
-    $response = $this->get($uri);
-
-    $response->assertStatus($status);
-
-    $page = new Crawler((string) $response->getContent());
-
-    // Language, title pattern and one H1.
-    expect($page->filter('html')->attr('lang'))->toBe('en-CA')
-        ->and($page->filter('title')->text())->toBe($title.' | Campus IT Service Request Tracker')
-        ->and($page->filter('h1'))->toHaveCount(1);
-
-    // The skip link is the first element in <body> and targets <main>.
-    $first = $page->filter('body > *')->first();
-
-    expect($first->nodeName())->toBe('a')
-        ->and($first->attr('href'))->toBe('#main')
-        ->and($first->text())->toBe('Skip to Main Content')
-        ->and($page->filter('main'))->toHaveCount(1)
-        ->and($page->filter('main')->attr('id'))->toBe('main')
-        ->and($page->filter('main')->attr('tabindex'))->toBe('-1');
-
-    // Every control is labelled, and every button names itself.
-    $page->filter('input:not([type="hidden"]), select, textarea')->each(function (Crawler $control) use ($page): void {
-        $id = (string) $control->attr('id');
-
-        expect($id)->not->toBe('')
-            ->and($page->filter('label[for="'.$id.'"]')->count())->toBe(1, "No label for #{$id}");
-    });
-
-    $page->filter('button')->each(fn (Crawler $button) => expect(trim($button->text()))->not->toBe(''));
-
-    // Table headers carry their scope.
-    $page->filter('th')->each(fn (Crawler $th) => expect($th->attr('scope'))->toBeIn(['col', 'row']));
-
-    // Ids are unique, so labels, hints and summary links point at one element.
-    $ids = $page->filter('[id]')->each(fn (Crawler $element): string => (string) $element->attr('id'));
-
-    expect($ids)->toBe(array_values(array_unique($ids)));
-
-    // Inline items render through <x-meta>: a visible " | " hidden from screen
-    // readers, and a visually hidden comma they read as a pause.
-    $separators = $page->filter('.sep');
-
-    expect($separators->count())->toBeGreaterThan(0);
-
-    $separators->each(function (Crawler $separator): void {
-        expect($separator->filter('[aria-hidden="true"]')->html())->toBe(' | ')
-            ->and($separator->filter('.visually-hidden')->html())->toBe(', ');
-    });
-
-    expect($page->filter('footer')->text())->toBe('Campus IT Service Request Tracker | , All times are Eastern Time (Toronto)');
+// The shell every page shares (Tests\Support\PageShell): the error pages and
+// the two layouts. Each screen's own test file checks its pages the same way,
+// under its own T-151 test.
+test('T-151 the page shell is in place on each page', function (string $uri, int $status, string $title, ?array $viewer) {
+    PageShell::assert($this->get($uri), $status, $title, $viewer);
 })->with([
-    '403' => ['/test-only/denied', 403, 'Access Denied'],
-    '404' => ['/no-such-page', 404, 'Page Not Found'],
-    '419' => ['/test-only/page-expired', 419, 'Page Expired'],
-    '429' => ['/test-only/throttled', 429, 'Too Many Attempts'],
-    'other 4xx' => ['/test-only/post-only', 405, 'Request Not Completed'],
-    '401' => ['/test-only/unauthorized', 401, 'Request Not Completed'],
-    '402' => ['/test-only/payment-required', 402, 'Request Not Completed'],
-    '500' => ['/test-only/server-error', 500, 'Something Went Wrong'],
-    '503' => ['/test-only/unavailable', 503, 'Temporarily Unavailable'],
-    'app layout, signed out' => ['/test-only/page/guest', 200, 'Example Page'],
-    'app layout, requester' => ['/test-only/page/requester', 200, 'Example Page'],
-    'app layout, agent' => ['/test-only/page/agent', 200, 'Example Page'],
-    'minimal layout' => ['/test-only/page/minimal', 200, 'Example Page'],
-    'every kind of control' => ['/test-only/page/form', 200, 'Example Page'],
-])->group('f3');
+    '403' => ['/test-only/denied', 403, 'Access Denied', null],
+    '404' => ['/no-such-page', 404, 'Page Not Found', null],
+    '419' => ['/test-only/page-expired', 419, 'Page Expired', null],
+    '429' => ['/test-only/throttled', 429, 'Too Many Attempts', null],
+    'other 4xx' => ['/test-only/post-only', 405, 'Request Not Completed', null],
+    '401' => ['/test-only/unauthorized', 401, 'Request Not Completed', null],
+    '402' => ['/test-only/payment-required', 402, 'Request Not Completed', null],
+    '500' => ['/test-only/server-error', 500, 'Something Went Wrong', null],
+    '503' => ['/test-only/unavailable', 503, 'Temporarily Unavailable', null],
+    'app layout, signed out' => ['/test-only/page/guest', 200, 'Example Page', null],
+    'app layout, requester' => ['/test-only/page/requester', 200, 'Example Page', LayoutPages::REQUESTER],
+    'app layout, agent' => ['/test-only/page/agent', 200, 'Example Page', LayoutPages::AGENT],
+    'minimal layout' => ['/test-only/page/minimal', 200, 'Example Page', null],
+    'every kind of control' => ['/test-only/page/form', 200, 'Example Page', LayoutPages::REQUESTER],
+])->group('f1', 'f3');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 the header shows the role navigation, the current item and the user block', function (string $page, array $items, ?string $current, bool $currentIsPage, string $user) {
@@ -120,7 +72,7 @@ test('T-151 the header shows the role navigation, the current item and the user 
 })->with([
     'requester on My Requests' => ['requester', ['My Requests', 'New Request'], 'My Requests', true, 'Riley Requester | , Requester'],
     'agent below Request Queue' => ['agent', ['Request Queue'], 'Request Queue', false, 'Avery Agent | , Agent'],
-])->group('f3');
+])->group('f1', 'f3');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 signed-out pages show the product name and no navigation or user block', function (string $uri) {
@@ -133,7 +85,7 @@ test('T-151 signed-out pages show the product name and no navigation or user blo
     'app layout' => ['/test-only/page/guest'],
     'minimal layout' => ['/test-only/page/minimal'],
     'an error page' => ['/no-such-page'],
-])->group('f3');
+])->group('f1', 'f3');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4, R2.6
 // While an error summary shows, the title starts with "Error: ", the summary
@@ -188,4 +140,31 @@ test('T-151 the title, error summary and controls show the errors', function () 
         ->and($fieldset->filter('#category-error')->text())->toBe('Error: Select a category.')
         ->and($fieldset->filter('input[type="radio"]')->each(fn (Crawler $radio): string => (string) $radio->attr('id')))->toBe(['category-hardware', 'category-account-access'])
         ->and($fieldset->filter('input[checked]'))->toHaveCount(0);
-})->group('f3');
+})->group('f1', 'f3');
+
+// T-151 | Should | M4 | RC.11, RG.10, R1.4
+// The environment banner (Should): first in the header on both layouts, error
+// pages included, and only when demo features are on and the environment is
+// local, the same two guards as the Demo Accounts panel (D-24).
+test('T-151 the environment banner shows first in the header only locally with demo features on', function (bool $flag, string $environment, bool $shown) {
+    config(['demo.show_accounts' => $flag]);
+    $this->app->detectEnvironment(fn (): string => $environment);
+
+    foreach (['/test-only/page/requester', '/test-only/page/minimal', '/test-only/denied', '/no-such-page', '/test-only/server-error'] as $uri) {
+        $header = (new Crawler((string) $this->get($uri)->getContent()))->filter('header');
+        $banner = $header->filter('.environment-banner');
+
+        expect($banner)->toHaveCount($shown ? 1 : 0, "Banner on {$uri}");
+
+        if ($shown) {
+            expect(visibleText($banner))->toBe('Demo environment | All people and requests are fictional')
+                ->and($header->children()->first()->attr('class'))->toBe('environment-banner')
+                ->and($banner->filter('a, button, [tabindex]'))->toHaveCount(0);
+        }
+    }
+})->with([
+    'local with the flag on' => [true, 'local', true],
+    'local with the flag off' => [false, 'local', false],
+    'testing with the flag on' => [true, 'testing', false],
+    'production with the flag on' => [true, 'production', false],
+])->group('f1', 'f3');

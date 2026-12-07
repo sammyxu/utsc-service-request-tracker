@@ -24,7 +24,7 @@
         {{ $slot }}
         <div class="button-group">
             <x-button variant="danger">{{ $confirmLabel }}</x-button>
-            <a class="button-group__link" href="{{ $backHref }}">Go Back</a>
+            <a class="button-group__link" href="{{ $backHref }}">{{ __('requests.detail.go_back') }}</a>
         </div>
     </form>
 </div>

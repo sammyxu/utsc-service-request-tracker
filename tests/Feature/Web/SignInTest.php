@@ -8,6 +8,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route as Router;
 use Symfony\Component\DomCrawler\Crawler;
+use Tests\Support\PageShell;
 
 /*
 | Sign In and Sign Out in the browser (F01, S1). Users come from the factory,
@@ -284,7 +285,7 @@ test('T-134 Sign Out is a POST only, ends the session and shows "You have signed
     $tokenAfter = session()->token();
 
     $response->assertRedirect('/sign-in')
-        ->assertSessionHas('info', 'You have signed out.');
+        ->assertSessionHas('information', 'You have signed out.');
 
     $this->assertGuest();
 
@@ -391,7 +392,7 @@ test('T-135 guests are sent to Sign In from every protected page with "Sign in t
     foreach ($pages as $page) {
         $this->get($page)
             ->assertRedirect('/sign-in')
-            ->assertSessionHas('info', 'Sign in to continue.');
+            ->assertSessionHas('information', 'Sign in to continue.');
 
         $this->assertGuest();
     }
@@ -417,8 +418,43 @@ test('T-135 a form posted after the session ended goes to Sign In with the sessi
     // A page other than /requests itself, the default after Sign In.
     $this->from('/requests?state=new')->post('/sign-out')
         ->assertRedirect('/sign-in')
-        ->assertSessionHas('info', 'Your session ended, so your last change was not saved. Sign in, then try again.');
+        ->assertSessionHas('information', 'Your session ended, so your last change was not saved. Sign in, then try again.');
 
     $this->post('/sign-in', ['email' => $user->email, 'password' => 'password'])
         ->assertRedirect('/requests?state=new');
 })->group('f1');
+
+// T-151 | Should | M4 | RC.11, RG.10, R1.4
+// Sign In is on the minimal layout (Tests\Support\PageShell checks the shell):
+// signed out, so no navigation, user block, CSRF meta tag or time-out dialog,
+// and submit-once.js and focus-on-load.js load as on every page. The one
+// message block comes first in <main>, before the H1.
+test('T-151 the sign in page shell is in place, with the Demo Accounts panel, an error summary or an information message', function (bool $panel, ?string $arrival, string $title, ?string $firstInMain) {
+    // Arrive first: outside the testing environment the CSRF check would refuse these posts.
+    if ($arrival === 'failed') {
+        $this->from('/sign-in')->post('/sign-in', ['email' => '', 'password' => '']);
+    } elseif ($arrival === 'signed out') {
+        $this->actingAs(User::factory()->requester()->create())->post('/sign-out');
+    }
+
+    config(['demo.show_accounts' => $panel]);
+    $this->app->detectEnvironment(fn (): string => 'local');
+
+    $response = $this->get('/sign-in');
+
+    PageShell::assert($response, 200, $title, null);
+
+    $page = html($response);
+
+    expect($page->filter('header nav, header form, meta[name="csrf-token"], #session-timeout'))->toHaveCount(0)
+        ->and($page->filter('script[type="module"]')->each(fn (Crawler $script): string => (string) $script->attr('src')))->toBe([asset('js/submit-once.js'), asset('js/focus-on-load.js')])
+        ->and($page->filter('main')->attr('class'))->toBe('main main--sign-in')
+        ->and($page->filter('main > *')->first()->attr('class'))->toBe($firstInMain ?? null)
+        ->and($page->filter('main .demo-accounts'))->toHaveCount($panel ? 1 : 0)
+        ->and($page->filter('main .message, main .error-summary'))->toHaveCount($firstInMain === null ? 0 : 1);
+})->with([
+    'without the panel' => [false, null, 'Sign In', null],
+    'with the panel' => [true, null, 'Sign In', null],
+    'with an error summary' => [true, 'failed', 'Error: Sign In', 'error-summary'],
+    'with an information message' => [true, 'signed out', 'Sign In', 'message message--information'],
+])->group('f1', 'f3');

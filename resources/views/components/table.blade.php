@@ -7,8 +7,9 @@
     :columns are the Title Case headers (<th scope="col">); :sorted-by names
     the column the rows are sorted by, newest first (aria-sort="descending").
     Each row in the slot puts its Title cell in <th scope="row">. The first
-    column (Number) is sticky. Below 40rem the hint "Scroll sideways to see
-    more columns." shows under the region.
+    column (Number) is sticky, and table-scroll.js keeps a focused link clear
+    of it. Below 40rem the hint "Scroll sideways to see more columns." shows
+    under the region.
 --}}
 @props(['caption', 'captionId' => 'requests-caption', 'summaryId' => 'requests-summary', 'columns' => [], 'sortedBy' => null])
 @php
@@ -34,5 +35,6 @@
             </tbody>
         </table>
     </div>
-    <p class="table-scroll__hint">Scroll sideways to see more columns.</p>
+    <p class="table-scroll__hint">{{ __('requests.list.scroll_hint') }}</p>
+    <script type="module" src="{{ asset('js/table-scroll.js') }}"></script>
 </div>

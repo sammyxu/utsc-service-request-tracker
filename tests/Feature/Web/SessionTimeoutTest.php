@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\Support\LayoutPages;
@@ -44,8 +46,44 @@ test('T-183 signed-in pages render the session time-out warning with the configu
         ->and($dialog->filter('form[data-session-timeout-dismiss] button')->attr('type'))->toBe('submit')
         ->and($page->filter('meta[name="csrf-token"]')->attr('content'))->toBe(session()->token())
         ->and($page->filter('script[type="module"]')->each(fn (Crawler $script): string => (string) $script->attr('src')))
-        ->toBe([asset('js/submit-once.js'), asset('js/session-timeout.js')]);
+        ->toBe([asset('js/submit-once.js'), asset('js/focus-on-load.js'), asset('js/session-timeout.js')]);
 })->group('f3');
+
+// T-183 | Must | M4 | RC.11, D-32
+// The same on the real screens, signed in as each role, the error pages
+// included: the warning with the configured lifetime and the keep-alive URL,
+// the CSRF meta tag holding the session's token, and session-timeout.js.
+test('T-183 every signed-in screen renders the session time-out warning and the CSRF meta tag', function (string $email, string $uri, int $status) {
+    config(['session.lifetime' => 45]);
+    $this->seed(DatabaseSeeder::class);
+
+    $response = $this->actingAs(User::query()->where('email', $email)->sole())->get($uri);
+
+    $response->assertStatus($status);
+
+    $page = new Crawler((string) $response->getContent());
+    $dialog = $page->filter('dialog#session-timeout');
+
+    expect($dialog)->toHaveCount(1)
+        ->and($dialog->attr('data-lifetime-minutes'))->toBe('45')
+        ->and($dialog->attr('data-keep-alive-url'))->toBe(route('session.keep-alive'))
+        ->and($page->filter('meta[name="csrf-token"]'))->toHaveCount(1)
+        ->and($page->filter('meta[name="csrf-token"]')->attr('content'))->toBe(session()->token())
+        ->and($page->filter('script[type="module"]')->each(fn (Crawler $script): string => (string) $script->attr('src')))->toContain(asset('js/session-timeout.js'));
+})->with([
+    'requester, My Requests' => ['riley.requester@example.com', '/requests', 200],
+    'requester, New Request' => ['riley.requester@example.com', '/requests/new', 200],
+    'requester, a request' => ['riley.requester@example.com', '/requests/13', 200],
+    'requester, Confirm Resolution' => ['riley.requester@example.com', '/requests/13/transitions/closed', 200],
+    'requester, the 403 page' => ['riley.requester@example.com', '/requests/15/assignee/take-over', 403],
+    'requester, the 404 page' => ['riley.requester@example.com', '/requests/2', 404],
+    'agent, Request Queue' => ['avery.agent@example.com', '/requests', 200],
+    'agent, a request' => ['avery.agent@example.com', '/requests/16', 200],
+    'agent, Close Request' => ['avery.agent@example.com', '/requests/10/transitions/closed', 200],
+    'agent, Take Over' => ['avery.agent@example.com', '/requests/15/assignee/take-over', 200],
+    'agent, the 403 page' => ['avery.agent@example.com', '/requests/new', 403],
+    'agent, the 404 page' => ['avery.agent@example.com', '/no-such-page', 404],
+])->group('f3');
 
 // T-183 | Must | M4 | RC.11, D-32
 test('T-183 the time-out warning names the keep-alive URL only once its route exists', function () {
@@ -69,9 +107,33 @@ test('T-183 signed-out pages get neither the time-out warning nor the CSRF meta 
     expect($page->filter('#session-timeout'))->toHaveCount(0)
         ->and($page->filter('meta[name="csrf-token"]'))->toHaveCount(0)
         ->and($page->filter('script[type="module"]')->each(fn (Crawler $script): string => (string) $script->attr('src')))
-        ->toBe([asset('js/submit-once.js')]);
+        ->toBe([asset('js/submit-once.js'), asset('js/focus-on-load.js')]);
 })->with([
     'app layout, signed out' => ['/test-only/page/guest'],
     'minimal layout' => ['/test-only/page/minimal'],
     'an error page' => ['/no-such-page'],
 ])->group('f3');
+
+// T-183 | Must | M4 | RC.11, D-32
+// The keep-alive half: Stay Signed In posts to POST /session/keep-alive, which
+// answers 204 with nothing to cache while the session is alive. A guest never
+// gets a 204, so the script shows its failure text instead of pretending the
+// session was extended: the script's JSON request gets 401, a plain post goes
+// to Sign In, and a GET is not a route.
+test('T-183 POST /session/keep-alive returns 204 with Cache-Control no-store when signed in, and never 204 when signed out', function () {
+    $user = User::factory()->requester()->create();
+
+    $response = $this->actingAs($user)->post('/session/keep-alive');
+
+    $response->assertNoContent();
+
+    expect($response->getContent())->toBe('')
+        ->and(explode(', ', (string) $response->headers->get('Cache-Control')))->toContain('no-store');
+
+    // Signed out, the same calls never get a 204.
+    auth()->logout();
+
+    $this->postJson('/session/keep-alive', [], ['X-CSRF-TOKEN' => 'any'])->assertUnauthorized();
+    $this->post('/session/keep-alive')->assertRedirect('/sign-in');
+    $this->actingAs($user)->get('/session/keep-alive')->assertMethodNotAllowed();
+})->group('f3');

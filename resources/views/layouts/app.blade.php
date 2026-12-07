@@ -18,7 +18,8 @@
     - navCurrent: the route name of the nav item this page belongs to, and
       navCurrentIsPage: false on pages below it (detail and confirm pages
       keep the parent's bar without aria-current). Both default from the
-      current route name.
+      current route name; navCurrent false marks no item (the error pages,
+      which belong to no item, so a 404 reads the same on every URL).
     - showEnvironmentBanner: true to show the environment banner (local only,
       when demo features are on).
     - showMessages: false to leave out the message block (error pages).
@@ -29,7 +30,7 @@
     $appName = (string) config('app.name');
     $title = isset($title) && is_string($title) ? trim($title) : '';
     $hasErrors = isset($errors) && ($errors instanceof \Illuminate\Support\ViewErrorBag || $errors instanceof \Illuminate\Support\MessageBag) && $errors->any();
-    $pageTitle = ($hasErrors && $title !== '' ? 'Error: ' : '').($title !== '' ? $title.' | ' : '').$appName;
+    $pageTitle = $title === '' ? $appName : __($hasErrors ? 'app.page_title_with_errors' : 'app.page_title', ['page' => $title, 'app' => $appName]);
     $width = in_array($width ?? null, ['queue', 'detail', 'form', 'sign-in'], true) ? $width : 'form';
     $viewer = isset($viewer) && is_array($viewer) && is_string($viewer['name'] ?? null) && trim($viewer['name']) !== ''
         ? [
@@ -45,7 +46,11 @@
         'requests.show', 'requests.transitions.confirm', 'requests.assignee.confirm' => ['requests.index', false],
         default => [null, true],
     };
-    $navCurrent = isset($navCurrent) && is_string($navCurrent) ? $navCurrent : $derivedNav[0];
+    $navCurrent = match (true) {
+        isset($navCurrent) && is_string($navCurrent) => $navCurrent,
+        isset($navCurrent) && $navCurrent === false => null,
+        default => $derivedNav[0],
+    };
     $navCurrentIsPage = isset($navCurrentIsPage) ? (bool) $navCurrentIsPage : $derivedNav[1];
     $showEnvironmentBanner = (bool) ($showEnvironmentBanner ?? false);
     $showMessages = (bool) ($showMessages ?? true);
@@ -60,7 +65,7 @@
     @endif
 </head>
 <body>
-    <a class="skip-link" href="#main">Skip to Main Content</a>
+    <a class="skip-link" href="#main">{{ __('app.skip_link') }}</a>
     @include('layouts.partials.header', [
         'appName' => $appName,
         'viewer' => $viewer,

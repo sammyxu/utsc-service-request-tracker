@@ -73,6 +73,6 @@ final class SessionController extends Controller
 
         Log::info('auth.signed_out', ['user_id' => $userId]);
 
-        return redirect()->route('login')->with('info', __('auth.signed_out'));
+        return redirect()->route('login')->with('information', __('auth.signed_out'));
     }
 }

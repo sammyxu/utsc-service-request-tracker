@@ -65,7 +65,28 @@ _Written in M5: each brief feature, where to see it in the app, and the tests th
 
 ## Guided Tour
 
-_Written in M4: a short walk through every feature on fixed seeded requests._
+I built this tour on seeded requests whose numbers never change, so you can see the brief's features working in about ten minutes. Every step in the browser works with the keyboard alone: Tab, Shift+Tab, Enter and Space, plus typing into the fields.
+
+Start from fresh demo data: `composer demo:reset` (Docker: `docker compose exec app php artisan migrate:fresh --seed`). These steps change seeded requests, so a second run gives different results.
+
+Sign in with the Demo Accounts panel on the Sign In page (one button per account), or with an email and password from [Demo Accounts](#demo-accounts). Sign Out is in the header. A request's page uses its plain id, so SR-0015 is `http://localhost:8000/requests/15`.
+
+1. **Sign in as Riley Requester.** My Requests lists Riley's 10 requests, newest activity first. Open **SR-0013** (Resolved): the status line asks whether the problem is fixed, with Alex Agent's resolution note below it. Choose Confirm Resolution: a confirm step asks "Confirm the Resolution?", and Yes, Confirm Resolution closes the request ("Thanks for confirming. SR-0013 is now closed."). Or, instead, type what is still not working and choose Reopen Request: SR-0013 goes back to In Progress. Either way, History gains Riley's entry, with any note you typed.
+2. **Submit a request.** Choose New Request and submit the empty form: the page comes back from the server with an error summary at the top and a message beside each field ("Enter a title." | "Enter a description." | "Select a category." | "Select a priority."), and each summary link moves to its field. Fill in all four fields and submit again: the request becomes **SR-0021** in state New ("Request SR-0021 has been submitted. You can follow its progress on this page.").
+3. **Try another requester's request.** Open **SR-0020** from My Requests and copy its address (`/requests/20`). Sign out, sign in as **Robin Requester** and open that address: Page Not Found (404), the same page as for a number that does not exist, with nothing from Riley's request on it.
+4. **Sign in as Avery Agent.** The Request Queue shows 21 requests on two pages (the 20 seeded plus SR-0021 from step 2). Set State to New and Assigned To to Unassigned, then choose Apply Filters: SR-0021, SR-0020 and SR-0019. Open **SR-0019** and choose Assign to Me: it is yours and still New. Back to Request Queue keeps the filters. Open **SR-0020** and choose Start Work: it becomes yours and moves to In Progress in one step ("SR-0020 is now assigned to you and in progress."), and History records both, the assignment first. Then choose Resolve Request without a note: the server asks for one ("Enter a note explaining what was done to resolve the request."). Type a note and choose Resolve Request again: SR-0020 is Resolved, with the note in History.
+5. **Take over another agent's request.** Back in the queue, choose Clear Filters and open **SR-0015** (In Progress, assigned to Alex Agent, on the first page): there are no state buttons, only Take Over, because only the assigned agent can change the state. Choose Take Over, add a note if you like, and choose Yes, Take Over: "SR-0015 is now assigned to you instead of Alex Agent.", and History records the handoff ("Took over the request from Alex Agent."). The state buttons now appear.
+6. **Look at a finished request.** Open **SR-0001** (Closed, on the queue's second page): there are no actions, only "No further changes can be made." History shows the whole path, oldest first: Riley submits it, Alex assigns it and starts work, Alex resolves it with a note, and Riley confirms the resolution ("Works now, thank you.").
+7. **Ask the API for a change the lifecycle refuses.** Get a token for avery.agent@example.com, list the New requests (SR-0017 is one of them, assigned to Avery Agent), then send `{"to_state": "closed"}` for **SR-0017**: 409 `invalid_transition` naming the only allowed next state, "In Progress". The [Curl Walkthrough](#curl-walkthrough) explains each command.
+
+```bash
+BASE=http://localhost:8000/api/v1
+TOKEN=$(curl -s -X POST "$BASE/tokens" -H 'Content-Type: application/json' -d '{"email":"avery.agent@example.com","password":"demo-password"}' | php -r 'echo json_decode(stream_get_contents(STDIN))->data->token;')
+curl -s "$BASE/requests?state=new" -H "Authorization: Bearer $TOKEN"
+curl -s -i -X POST "$BASE/requests/17/transitions" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"to_state":"closed"}'
+```
+
+The last command answers `HTTP/1.1 409 Conflict` with the message "SR-0017 cannot move from New to Closed. Allowed next states: In Progress." Nothing changes: SR-0017 stays New.
 
 ## Running the Tests
 

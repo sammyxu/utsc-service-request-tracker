@@ -9,7 +9,7 @@
         default => 'question-mark-circle',
     };
 @endphp
-<span {{ $attributes->class('badge') }} data-priority="{{ $code }}"><x-dynamic-component :component="'icon.'.$icon" class="badge__icon" />@if ($prefix)<span class="visually-hidden">Priority: </span>@endif<span class="badge__text">{{ $text }}</span></span>{{--
+<span {{ $attributes->class('badge') }} data-priority="{{ $code }}"><x-dynamic-component :component="'icon.'.$icon" class="badge__icon" />@if ($prefix)<span class="visually-hidden">{{ __('app.badges.priority') }} </span>@endif<span class="badge__text">{{ $text }}</span></span>{{--
     Priority badge: text plus a decorative icon. :priority is the priority
     enum (its value and label() are used) or a priority code; :label
     overrides the text. components.css maps data-priority to a tone pair

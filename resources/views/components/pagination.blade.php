@@ -3,25 +3,26 @@
     "Previous" is plain text on page 1 and "Next" on the last page; the
     current page reads "Page :current of :last" with aria-current="page".
     :paginator is a LengthAwarePaginator; call ->withQueryString() on it so
-    the links keep the filters.
+    the links keep the filters. Copy: requests.list.* (lang/en/requests.php),
+    shared with the list page titles ("My Requests | Page 2 of 3").
 --}}
 @props(['paginator'])
 @if ($paginator->hasPages())
-<nav {{ $attributes->class('pagination') }} aria-label="Pagination">
+<nav {{ $attributes->class('pagination') }} aria-label="{{ __('requests.list.pagination') }}">
     <ul>
         <li>
             @if ($paginator->onFirstPage())
-                <span class="pagination__inactive">Previous</span>
+                <span class="pagination__inactive">{{ __('requests.list.previous') }}</span>
             @else
-                <a href="{{ $paginator->previousPageUrl() }}" rel="prev">Previous</a>
+                <a href="{{ $paginator->previousPageUrl() }}" rel="prev">{{ __('requests.list.previous') }}</a>
             @endif
         </li>
-        <li><span class="pagination__current" aria-current="page">Page {{ $paginator->currentPage() }} of {{ $paginator->lastPage() }}</span></li>
+        <li><span class="pagination__current" aria-current="page">{{ __('requests.list.page', ['current' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span></li>
         <li>
             @if ($paginator->hasMorePages())
-                <a href="{{ $paginator->nextPageUrl() }}" rel="next">Next</a>
+                <a href="{{ $paginator->nextPageUrl() }}" rel="next">{{ __('requests.list.next') }}</a>
             @else
-                <span class="pagination__inactive">Next</span>
+                <span class="pagination__inactive">{{ __('requests.list.next') }}</span>
             @endif
         </li>
     </ul>

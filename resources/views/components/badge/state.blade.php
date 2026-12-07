@@ -11,7 +11,7 @@
         default => 'question-mark-circle',
     };
 @endphp
-<span {{ $attributes->class('badge') }} data-state="{{ $code }}"><x-dynamic-component :component="'icon.'.$icon" class="badge__icon" />@if ($prefix)<span class="visually-hidden">State: </span>@endif<span class="badge__text">{{ $text }}</span></span>{{--
+<span {{ $attributes->class('badge') }} data-state="{{ $code }}"><x-dynamic-component :component="'icon.'.$icon" class="badge__icon" />@if ($prefix)<span class="visually-hidden">{{ __('app.badges.state') }} </span>@endif<span class="badge__text">{{ $text }}</span></span>{{--
     State badge: text plus a decorative icon. :state is the state enum (its
     value and label() are used) or a state code; :label overrides the text.
     components.css maps data-state to a tone pair (Badge Colours in the
