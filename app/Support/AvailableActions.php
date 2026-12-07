@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Gate;
  * may Assign to Me while the request is unassigned and Take Over while another
  * agent holds it, never once it is in a final state. It is a hint computed in
  * memory; the actions re-check every submission.
+ *
+ * The one source of these answers: the web's detail pages and confirm steps
+ * read it directly, and the API's ServiceRequestResource turns it into the
+ * actions member.
  */
 final readonly class AvailableActions
 {

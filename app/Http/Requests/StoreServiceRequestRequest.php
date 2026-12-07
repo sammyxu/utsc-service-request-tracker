@@ -22,8 +22,11 @@ use Illuminate\Validation\Rule;
  *
  * Each text rule list bails at its first failure (DP-03), so a title sent as an
  * array reads "Title must be text." and nothing more.
+ *
+ * The one source of these rules: the web's Web\StoreServiceRequestRequest
+ * extends this class and adds only where a rejected form goes back to.
  */
-final class StoreServiceRequestRequest extends FormRequest
+class StoreServiceRequestRequest extends FormRequest
 {
     use NormalizesLineBreaks;
 
