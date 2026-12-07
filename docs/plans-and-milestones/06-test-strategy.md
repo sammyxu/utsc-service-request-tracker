@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Milestones](07-milestones.md) | [F09 Automated Tests](../features/F09-automated-tests.md)
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | D-07 (assigned agent only) | D-15 and D-16 (422 and 404) | D-24 (Demo Accounts panel) | D-01 and D-02 (stack and test style) | Q-02 (the brief's section 5 on AI use) | Q-03 (time box and cut line). What each one changes in the suite: [How Pending Decisions Affect the Tests](#how-pending-decisions-affect-the-tests).
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | D-07 (assigned agent only) | D-15 and D-16 (422 and 404) | D-24 (Demo Accounts panel) | D-01 and D-02 (stack and test style) | Q-02 (the brief's section 5 on AI use) | Q-03 (time box and cut line). What each one changes in the suite: [How the Decisions Affect the Tests](#how-the-decisions-affect-the-tests).
 
 ## In Short
 
@@ -11,7 +11,7 @@
 - Lifecycle behaviour is checked against `tests/Fixtures/lifecycle.php`, a fixture transcribed by hand and never generated from application code, so a wrong rule cannot pass its own test.
 - The catalogue holds 152 default-suite test IDs (78 Must, 65 Should, 9 Could; about 335 cases once datasets expand) plus 5 opt-in browser tests. The Must tier alone proves every brief feature.
 - CI requires `quality` and the PHP 8.3 `tests` leg from M0. The 85% line-coverage gate is enforced from M5. The PHP 8.4 and 8.5 legs, `readme-smoke` and `docker-smoke` join with the post-Must queue.
-- Tests that depend on the lifecycle are marked PROVISIONAL and change when the official table arrives.
+- Tests that depend on the lifecycle are marked PROVISIONAL; they would change only if the official table ever turned up (Q-01).
 
 ## Principles
 
@@ -97,7 +97,7 @@ All in `tests/Pest.php`.
 
 ### Test Oracle
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 `tests/Fixtures/lifecycle.php` is transcribed by hand and never generated from application code. Tests read it through `Tests\Support\LifecycleFixture`, which provides two datasets: `'state pairs'` (36 cases) and `'allowed rules'` (14 cases). Each allowed row is `[from, to, actor, note_required]`, and the actor column (`requester`, `assigned_agent` or `any_agent`) lets the oracle express either answer to Q-05.
 
@@ -105,7 +105,8 @@ All in `tests/Pest.php`.
 <?php
 
 // TEST ORACLE: transcribed by hand from the lifecycle table. Never generated from application code.
-// PROVISIONAL until the official table is supplied (README > Lifecycle > How to Replace the Lifecycle).
+// PROVISIONAL: the copy of the brief I received had no lifecycle table (README > Assumptions, A-01).
+// To replace it, see README > Lifecycle > How to Replace the Lifecycle.
 return [
     'states' => ['new', 'in_progress', 'on_hold', 'resolved', 'closed', 'cancelled'],
     'initial' => 'new',
@@ -136,7 +137,7 @@ Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests 
 
 ## The Three Brief Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The example pairs and copy in T-001, T-002, T-004 and T-005 come from the provisional lifecycle and are re-picked from the official table. T-003 and T-006 do not depend on the lifecycle.
 
@@ -204,7 +205,7 @@ API | groups `brief`, `f3`, `f9`
 
 ## Test Catalogue
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Every test has a stable ID: new tests are added at the end of their sequence, and nothing is renumbered. Requirement IDs are defined in the [Requirements Review](01-requirements-review.md); each feature's acceptance criteria are in its spec ([F01](../features/F01-sign-in-and-roles.md) to [F10](../features/F10-readme.md)).
 
@@ -465,7 +466,7 @@ Stretch only, never part of `composer test`. Until it exists, the manual accessi
 
 ### Provisional Rows and the Official Table
 
-A row carries the PROVISIONAL prefix when its expectations come from the fixture, or when its arrangement or expected copy names provisional states, rules or labels. When the official table arrives:
+A row carries the PROVISIONAL prefix when its expectations come from the fixture, or when its arrangement or expected copy names provisional states, rules or labels. If the official table ever turns up:
 
 1. Sam transcribes it by hand into `tests/Fixtures/lifecycle.php` and runs `composer test -- --group=f5`; the failures show every place production differs. The production, seed, copy and documentation edits that follow are listed in [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 2. The procedure names these test edits: re-pick the example pairs and expected copy in T-001, T-002, T-023 and T-029, and in the web twins T-004 and T-005; update T-016's action-key list. T-166 then compares the updated README Lifecycle table with the fixture.
@@ -473,18 +474,20 @@ A row carries the PROVISIONAL prefix when its expectations come from the fixture
 4. The other marked rows name provisional states, rules or labels in their arrangement or copy (for example T-025's rule numbers and T-037's requester rules), so review them in the same pass.
 5. If requesters lose the right to cancel, confirm a resolution and reopen (Q-04), the tests that use those five rules are deleted with them (D-05).
 
-### How Pending Decisions Affect the Tests
+### How the Decisions Affect the Tests
 
-| Item | Default the Suite Assumes | Tests That Depend on It | Notes |
+Sam confirmed every item below on 2026-12-06. The table records what each one fixes in the suite, in case one is ever revisited.
+
+| Item | What the Suite Follows | Tests That Depend on It | Notes |
 |---|---|---|---|
-| D-05, Q-01 | The provisional six-state lifecycle with 14 rules | Every row marked PROVISIONAL | Transcribe the official table into the fixture, then follow [Provisional Rows and the Official Table](#provisional-rows-and-the-official-table) |
+| D-05, Q-01 | The provisional six-state lifecycle with 14 rules | Every row marked PROVISIONAL | Only if the official table ever turns up: transcribe it into the fixture, then follow [Provisional Rows and the Official Table](#provisional-rows-and-the-official-table) |
 | D-07 (Q-05) | Only the assigned agent makes agent changes | T-013, T-014, T-017, T-021, T-022, T-145 | The fixture's actor column can say `any_agent`; T-017 already covers a synthetic any-agent rule |
 | D-15 (Q-06) | 422 `validation_failed` for invalid fields; 400 for malformed JSON and query parameters | Field-validation rows such as T-025, T-028, T-053, T-055, T-056 and T-111 | One constant, `ApiErrorResponse::VALIDATION_STATUS = 422`, switches field validation to 400 |
 | D-16 (Q-06) | 404, identical to a missing id, for another requester's request | T-003, T-006, T-024, T-044 | A one-line switch (Q-06); the brief test T-003 and its twin assert the chosen status |
 | D-24 (Q-10) | A local-only Demo Accounts panel behind two guards | T-157 | Without the panel, T-157 goes and the README table (T-165) remains |
 | D-01, D-02 (Q-03, Q-07) | Laravel 13 on PHP 8.3+; server-rendered Blade with no Node build | The tooling; every WEB row | Pest 4 follows from the PHP 8.3 floor; WEB rows read server-rendered HTML with DomCrawler, so one test style covers web and API |
-| Q-02 | An AI-assisted build, fully disclosed; fixture and brief tests hand-written | `tests/Fixtures/lifecycle.php`, T-001 to T-003 | If the brief's section 5 restricts AI, restricted areas are marked "Hand-written (section 5)" in the log |
-| Q-03 | About 30 to 36 hours of focused work | Should and Could rows | A shorter time box triggers the cut line (next section) |
+| Q-02 | An AI-assisted build, fully disclosed; fixture and brief tests hand-written | `tests/Fixtures/lifecycle.php`, T-001 to T-003 | Section 5 cannot be obtained, so this default stands |
+| Q-03 | About 30 hours or more of focused work, as Sam confirmed | Should and Could rows | The cut line (next section) still applies if M3 has not exited by hour 20 |
 
 Q-06 puts the assertions affected by the two status-code switches at about 60.
 

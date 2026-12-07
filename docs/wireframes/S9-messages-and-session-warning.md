@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** Every page (messages); signed-in pages (session warning) | **Seen By:** Both
 
-> **Waiting on Sam:** D-05 (provisional lifecycle, for the per-change messages) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle, for the per-change messages) | Q-01 (official lifecycle table)
 
 ## In Short
 
@@ -17,7 +17,7 @@ One predictable place and pattern for feedback, so every user, including screen-
 
 ## Wireframe (Desktop)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in [S4](S4-request-detail-requester.md#wireframe-desktop). Riley Requester has just confirmed the resolution of SR-0013 ([S7](S7-confirm-steps.md)).
 
@@ -81,7 +81,7 @@ The session time-out warning, on any signed-in page:
 
 ## Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Element | Exact Copy | Case Rule |
 |---|---|---|
@@ -131,7 +131,7 @@ Success and information messages (sentence case; `:number` is "SR-0042"):
 
 - Messages arrive with a page load and take focus; apart from the error summary's `role="alert"`, there are no live regions. Text works without the icon or colour.
 - WCAG 2.2.1 (Level A): warned 5 minutes ahead and extendable with one button, any number of times; `session-timeout.js` is the one script conformance relies on.
-- The dialog is modal and named by its H2; it fades in only inside `prefers-reduced-motion: no-preference`.
+- The dialog is modal and named by its H2; it fades in and rises into place only inside `prefers-reduced-motion: no-preference`.
 
 ## Requirements and Tests
 

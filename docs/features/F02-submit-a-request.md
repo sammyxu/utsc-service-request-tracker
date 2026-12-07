@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1, M3, M4 | **Requirements:** R2.1 to R2.11 (plus RG.4)
 
-> **Waiting on Sam:** D-15 (422 for invalid fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle: the initial state) | Q-01 (official lifecycle table) | Q-03 (a stack mandate in the missing brief sections)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle: the initial state) | Q-01 (official lifecycle table) | Q-03 (a stack mandate in the missing brief sections)
 
 ## In Short
 
@@ -38,7 +38,7 @@
 
 Types: E explicit | I implicit | A assumption (documented in the README). E and I are Must.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Only R2.7 and R2.8 depend on it: they name the initial state, New (`Lifecycle::initialState()`).
 
@@ -151,7 +151,7 @@ Web: back to New Request with the summary and inline messages, string input refi
 
 Run: `composer test -- --group=f2`; catalogue: [Test Strategy](../plans-and-milestones/06-test-strategy.md#submitting-viewing-and-listing-requests-t-050-to-t-064-t-085-to-t-096). None of the brief's three mandatory tests (T-001 to T-003) belongs to F02.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 T-050 and T-100 assert the initial state, New.
 
@@ -180,9 +180,9 @@ Owned elsewhere: T-004 (with T-139, proves RG.4) | T-051 | T-062 | T-123 | T-150
 
 ## Open Questions and Assumptions
 
-- **Q-06 (D-15):** 422 or 400 for invalid fields? Default 422; `ApiErrorResponse::VALIDATION_STATUS = 422` switches it, and the field-validation tests follow Sam's choice. The web form is unaffected.
-- **Q-01 (D-05):** the official table may rename the initial state ("Open" renames `new`); R2.7, R2.8, T-050 and T-100 then follow.
-- **Q-07 (D-01, D-02) | Q-03:** server-rendered Blade on Laravel 13, unless the missing brief sections set a stack. **Q-11:** the 403 page names "IT support".
+- **Q-06 (D-15):** 422 or 400 for invalid fields? Answered 2026-12-06: 422; `ApiErrorResponse::VALIDATION_STATUS = 422` would switch it, and the field-validation tests follow. The web form is unaffected.
+- **Q-01 (D-05):** the official table cannot be obtained (answered 2026-12-06), so the initial state stays `new`; if the table ever turns up and renames it ("Open" for `new`), R2.7, R2.8, T-050 and T-100 follow.
+- **Q-07 (D-01, D-02) | Q-03:** server-rendered Blade on Laravel 13, confirmed 2026-12-06; the missing brief sections cannot be obtained. **Q-11:** the 403 page names "IT support".
 - **Assumptions:** A-04 | A-05 | A-14 | A-22. Home: [Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
 
 ## Definition of Done
@@ -193,5 +193,5 @@ Owned elsewhere: T-004 (with T-139, proves RG.4) | T-051 | T-062 | T-123 | T-150
 - [ ] Probe list items 1, 2, 3 and 13 pass ([Milestones](../plans-and-milestones/07-milestones.md#probe-list)).
 - [ ] New Request passes the manual keyboard and screen-reader checks.
 - [ ] The README lists `POST /api/v1/requests` (T-167) and the category and priority codes beside their labels.
-- [ ] D-15 confirmed, or switched to 400 with the tests updated.
+- [x] D-15 confirmed (2026-12-06).
 - [ ] `composer ci` is green at the M1, M3 and M4 commits.

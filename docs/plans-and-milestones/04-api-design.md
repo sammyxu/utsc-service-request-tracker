@@ -2,15 +2,15 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table)
 
 ## In Short
 
 - One versioned JSON API at `/api/v1` lists, shows, creates, assigns and changes the state of requests (R7.1 to R7.13). It shares the web UI's Form Requests, policy and actions, so every rule is enforced once (D-03).
 - Clients use Sanctum bearer tokens from `POST /api/v1/tokens`: 8 hours, revocable with `DELETE /api/v1/tokens/current`. The API never reads session cookies.
-- Rule of thumb: 404 if you cannot see the request, 403 if you can see it but may not do that, 409 if its state forbids it. Invalid fields get 422; malformed JSON and bad query parameters get 400. D-15 and D-16 wait on Sam (Q-06); each is a one-line switch.
+- Rule of thumb: 404 if you cannot see the request, 403 if you can see it but may not do that, 409 if its state forbids it. Invalid fields get 422; malformed JSON and bad query parameters get 400. Sam confirmed D-15 and D-16 on 2026-12-06 (Q-06); each is a one-line switch.
 - Every error uses one JSON envelope (`message`, `code`, `correlation_id`, plus `errors` or conflict extensions); a 500 is always generic.
-- This document also owns the validation rules and messages shared by web and API. Lifecycle-dependent parts (state codes, rejection examples, the Curl Walkthrough) are PROVISIONAL until the official table arrives (Q-01).
+- This document also owns the validation rules and messages shared by web and API. Lifecycle-dependent parts (state codes, rejection examples, the Curl Walkthrough) are PROVISIONAL: they follow the provisional lifecycle (D-05), because the official table cannot be obtained (Q-01).
 - Elsewhere: lifecycle, assignment, history and seeds in [Domain and Data Design](03-domain-and-data-design.md); throttling keys, token storage and the correlation ID in [Security and Privacy Design](05-security-and-privacy-design.md); test IDs in [Test Strategy](06-test-strategy.md); acceptance criteria in [F07 REST API](../features/F07-rest-api.md).
 
 ## Conventions
@@ -36,7 +36,7 @@ These rules apply to every `/api/v1` endpoint (D-14).
 
 ### Codes and Labels
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Only the `state` and `action` rows come from the provisional lifecycle. The API accepts codes only, so a label such as "Account & Access" in a request body is rejected with 422.
 
@@ -179,7 +179,7 @@ For `PUT` and `PATCH` on `/requests/{id}`, the message adds "To change a request
 
 Any other `HttpException` (another 4xx) uses code `http_error` with a generic message for its status. Not used: 406, 412, 415, 428 and 419 (419 is web-only; see [S8 Error Pages](../wireframes/S8-error-pages.md)).
 
-Two choices here are waiting on Sam (Q-06): 422 rather than 400 for invalid fields (D-15) and 404 rather than 403 for another requester's request (D-16). Each is a one-line switch; for D-15 it is the constant `ApiErrorResponse::VALIDATION_STATUS = 422`.
+Sam confirmed two choices here on 2026-12-06 (Q-06): 422 rather than 400 for invalid fields (D-15) and 404 rather than 403 for another requester's request (D-16). Each is a one-line switch; for D-15 it is the constant `ApiErrorResponse::VALIDATION_STATUS = 422`.
 
 ### Rule of Thumb for the README
 
@@ -198,7 +198,7 @@ The README's Status Codes subsection answers four questions. Only the last answe
 
 ## Precedence (First Failure Wins)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The order holds for any lifecycle table; only the example states are provisional.
 
@@ -247,7 +247,7 @@ Never in an error body: exception class names, SQL, file paths, stack traces, `d
 
 ### Examples
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Provisional parts: the state codes in the 400 `invalid_query_parameter` example and the requests, states and agents in the 403 `not_assignee` and 409 examples.
 
@@ -367,7 +367,7 @@ Other endpoints say "Too many requests. Try again in 42 seconds." Both are plura
 
 ## Request Representation
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The example's state, `actions.transitions` and history path come from the provisional lifecycle and the seeded story of SR-0012.
 
@@ -489,7 +489,7 @@ The README is the primary API document; the OpenAPI file is a Should in the [pos
 
 If it ships, the README also points to `docs/api/openapi.yaml`.
 
-**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "PROVISIONAL codes until the official lifecycle table is supplied."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
+**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Provisional codes: the copy of the brief received had no lifecycle table (README, assumption A-01)."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
 
 ## Validation Rules and Messages
 
@@ -524,7 +524,7 @@ Lengths count characters, not bytes (`mb_strlen`). Angle brackets are accepted, 
 
 ### Change State
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The provisional parts are the state codes in the `to_state` and `expected_state` messages and the rule numbers in the note-required row. `StoreTransitionRequest`, web and API:
 
@@ -550,7 +550,7 @@ The provisional parts are the state codes in the `to_state` and `expected_state`
 
 ### List Query
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 API only; the web ignores invalid values. The provisional part is the list of state codes in the `state` message.
 
@@ -565,9 +565,9 @@ Top-level `message`: "1 query parameter is invalid: :list." or ":count query par
 
 ### Lifecycle Rejections
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
-The example states come from the provisional lifecycle; the message patterns stay when the official table is applied. Domain exceptions raise these:
+The example states come from the provisional lifecycle; the message patterns would stay even if the official table were applied. Domain exceptions raise these:
 
 | Code (Status) | Situation | Message |
 |---|---|---|
@@ -580,11 +580,11 @@ The example states come from the provisional lifecycle; the message patterns sta
 | `not_assignee` (403) | Agent rule; another agent holds it | "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." |
 | `validation_failed` (422) | Required note missing | The rule's message ([Change State](#change-state)) |
 
-The two `not_assignee` messages exist because only the assigned agent makes agent changes (D-07, waiting on Sam's confirmation through Q-05).
+The two `not_assignee` messages exist because only the assigned agent makes agent changes (D-07, confirmed by Sam on 2026-12-06 through Q-05).
 
 ### Assignment Rejections
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The provisional part is which states are final (Closed and Cancelled).
 
@@ -615,7 +615,7 @@ The provisional part is which states are final (Closed and Cancelled).
 
 ### Where Messages Appear
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The provisional parts are the confirm-step and reopen-form paths and their `form_id` values. Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes/S6-request-detail-agent.md) | [S7](../wireframes/S7-confirm-steps.md).
 
@@ -632,7 +632,7 @@ Every state-change and assignment form posts a hidden `form_id`: `change` (the S
 
 ## Curl Walkthrough
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 This is the README walkthrough, labelled "macOS, Linux, Git Bash or WSL". Its 13 steps cover the core path (token, state filter, Assign to Me, a valid and an invalid change, another requester's request, create, revoke) plus the 401, 400 and 403 cases. Seed numbers follow [Seed Data](03-domain-and-data-design.md#seed-data). M6 runs it once on fresh seeds.
 

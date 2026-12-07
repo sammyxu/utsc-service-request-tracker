@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1, M3, M4 | **Requirements:** R5.1 to R5.8, RG.7, RC.6
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table)
 
 ## In Short
 
@@ -23,7 +23,7 @@
 ## What It Means
 
 - **Who may act is part of each rule:** one rule per (from, to, role). The assigned agent holds every pair (D-07, A-07); the owning requester can cancel, confirm a resolution and reopen (A-08).
-- **The missing table:** Q-01 is an M0 exit gate, and M1 builds the official table once Sam pastes it. The provisional lifecycle ships only if Sam's copy genuinely lacks the table (M6 gate, A-01).
+- **The missing table:** Sam's copy of the brief lacks it, and it cannot be obtained (Q-01, answered 2026-12-06), so M1 builds the provisional lifecycle (D-05), which ships with assumption A-01 (the M6 gate's genuine-gap case).
 - **Not included:** reopening a Closed request (A-11), comments (A-23), auto-close and a configurable workflow engine (both Out). A four-state minimal lifecycle applies only under a time box of less than 10 hours (03).
 
 ## User Stories
@@ -35,7 +35,7 @@
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Types: E explicit | I implicit | Constraint (a project constraint, not required by the brief but binding on the design).
 
@@ -48,7 +48,7 @@ Types: E explicit | I implicit | Constraint (a project constraint, not required 
 | R5.5 | (single source) | I | Rules are defined once (`ServiceRequestState` plus `Lifecycle`); buttons, API `actions`, filter options and enforcement derive from them; no controller or view keeps a copy. |
 | R5.6 | (out-of-date requests) | I | A change based on a stale state (`expected_state` mismatch or a lost compare-and-swap) returns 409 `stale_state`; no double change; no duplicate history. |
 | R5.7 | (who may act) | I | An allowed pair attempted by the wrong actor returns 403 (`forbidden` or `not_assignee`), distinct from the 409 for a disallowed pair. |
-| R5.8 | (documentation) | I | The README Lifecycle section shows a table (from, to, who, note rule) and a Mermaid diagram, marked PROVISIONAL until the official table is applied. |
+| R5.8 | (documentation) | I | The README Lifecycle section shows a table (from, to, who, note rule) and a Mermaid diagram, marked provisional, with A-01 explaining that the brief's table was not in the copy received and How to Replace the Lifecycle explaining the swap. |
 | RG.7 | "work those requests through to completion" | I | At least one final state (Closed) is reachable from New through allowed transitions. |
 | RC.6 | "Expected, safe errors (validation, invalid transition, forbidden) must be clear and specific" | Constraint | Validation, lifecycle and authorization errors use the exact copy in the validation rules and messages ([04 API Design](../plans-and-milestones/04-api-design.md); this feature's subset is under [Validation and Errors](#validation-and-errors)). |
 
@@ -59,7 +59,7 @@ Types: E explicit | I implicit | Constraint (a project constraint, not required 
 
 ## Rules and Behaviour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 ### States and Rules at a Glance
 
@@ -85,7 +85,7 @@ Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name 
 
 `tests/Fixtures/lifecycle.php` is transcribed by hand, never generated from application code, so a wrong rule cannot pass its own test. Its `allowed` rows are `[from, to, actor, note_required]` with actor `requester`, `assigned_agent` or `any_agent`, so it can express an any-agent answer to Q-05. Listing and datasets: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md).
 
-### When the Official Table Arrives
+### If the Official Table Ever Turns Up
 
 No controller, policy, route, view logic or migration changes (about two hours). Steps, home: [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
@@ -93,7 +93,7 @@ No controller, policy, route, view logic or migration changes (about two hours).
 2. Run `composer test -- --group=f5` to list every difference.
 3. Edit `ServiceRequestState` and `Lifecycle`.
 4. Update the `DemoSeeder` story paths, then `composer demo:reset`.
-5. Update the README table and diagram (T-166), the OpenAPI `State` schema, `lang/en/requests.php`, `lang/en/transitions.php` and the badge colours.
+5. Update the README table and diagram (T-166), the OpenAPI `State` schema, `lang/en/requests.php`, `lang/en/transitions.php` and the badge tone mapping and icons (a new state needs a mapping and an icon, not a new token).
 6. Re-pick the example pairs and copy in T-001, T-002, T-023 and T-029.
 7. Delete A-01 and every PROVISIONAL marker, these specs included.
 
@@ -101,7 +101,7 @@ An official "Assigned" state adds a six-line branch in `AssignServiceRequest`; i
 
 ## Screens and Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - [S4 Request Detail, Requester View](../wireframes/S4-request-detail-requester.md): Cancel Request in New, In Progress and On Hold; Confirm Resolution and the Reopen Request form ("What Is Still Not Working?") in Resolved.
 - [S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md): the assigned agent's non-final changes from `Lifecycle::availableTo()` share one form and Note field; Cancel Request and Close Request sit below a divider and open confirm steps; another agent sees "Only the assigned agent can change the state of this request." and Take Over.
@@ -118,9 +118,9 @@ An official "Assigned" state adds a six-line branch in `AssignServiceRequest`; i
 
 ## Validation and Errors
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
-Home: [04 API Design](../plans-and-milestones/04-api-design.md). Message patterns stay when the official table arrives; examples and the note list may change.
+Home: [04 API Design](../plans-and-milestones/04-api-design.md). Message patterns would stay if the official table ever turned up; examples and the note list might change.
 
 `to_state` (`required`, `Rule::enum(ServiceRequestState::class)`): "Choose the state to move this request to." when missing, otherwise "Choose a valid state: new | in_progress | on_hold | resolved | closed | cancelled." `expected_state` (`nullable`, same enum): "Choose a valid expected state: new | in_progress | on_hold | resolved | closed | cancelled." Note length and characters: [F06 History](F06-history.md#validation-and-errors).
 
@@ -155,7 +155,7 @@ Home: [04 API Design](../plans-and-milestones/04-api-design.md). Message pattern
 
 ## Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 `composer test -- --group=f5` runs this feature's tests; the catalogue and test principles are in [06 Test Strategy](../plans-and-milestones/06-test-strategy.md).
 
@@ -186,11 +186,11 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 
 ## Open Questions and Assumptions
 
-- **Q-01** (blocking, M0 exit): the official lifecycle table; meanwhile the provisional lifecycle (D-05).
-- **Q-04:** may requesters cancel, confirm and reopen if the table is silent on actors? Default yes (rules 6, 8 and 12 to 14).
-- **Q-05:** only the assigned agent makes agent changes, with explicit Take Over (D-07).
-- **Q-06:** 422 for invalid fields (D-15) and 404 for another requester's request (D-16), each a one-line switch.
-- **Assumptions:** A-01 (ships only if the table never arrives), A-07, A-08, A-09 and A-11 (provisional), A-23; README wording in [01 Requirements Review](../plans-and-milestones/01-requirements-review.md).
+- **Q-01** (answered 2026-12-06): the official lifecycle table cannot be obtained, so the provisional lifecycle (D-05) stands.
+- **Q-04** (answered 2026-12-06): requesters may cancel, confirm and reopen (rules 6, 8 and 12 to 14).
+- **Q-05** (answered 2026-12-06): only the assigned agent makes agent changes, with explicit Take Over (D-07).
+- **Q-06** (answered 2026-12-06): 422 for invalid fields (D-15) and 404 for another requester's request (D-16), each a one-line switch.
+- **Assumptions:** A-01 (ships, because the table cannot be obtained), A-07, A-08, A-09 and A-11 (provisional), A-23; README wording in [01 Requirements Review](../plans-and-milestones/01-requirements-review.md).
 
 ## Definition of Done
 
@@ -198,5 +198,5 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 - [ ] T-001, T-002, T-020, T-021, T-023, T-025 and T-028 green; rejections write nothing (M3).
 - [ ] T-004, T-005 and T-144 green; rejections reach the error summary with typed notes kept (M4).
 - [ ] Messages match [Validation and Errors](#validation-and-errors) word for word; error bodies carry no debug keys.
-- [ ] README Lifecycle section (state table, rule table between `<!-- lifecycle-table:start -->` and `<!-- lifecycle-table:end -->`, Mermaid diagram, How to Replace the Lifecycle) marked provisional until the official table is applied; T-166 green.
-- [ ] M6 gate: official lifecycle implemented, or the genuine-gap case documented (A-01).
+- [ ] README Lifecycle section (state table, rule table between `<!-- lifecycle-table:start -->` and `<!-- lifecycle-table:end -->`, Mermaid diagram, How to Replace the Lifecycle) marked provisional (A-01); T-166 green.
+- [ ] M6 gate: the genuine-gap case documented (A-01), since the official table cannot be obtained.

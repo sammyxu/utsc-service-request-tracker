@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests/{id} | **Seen By:** Requester
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | Q-04 (requester cancel, confirm and reopen) | D-16 (404 for another requester's request)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | Q-04 (requester cancel, confirm and reopen) | D-16 (404 for another requester's request)
 
 ## In Short
 
@@ -17,7 +17,7 @@ Lets a requester follow their request, close the loop without comments (confirm 
 
 ## Wireframe (Desktop)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend: `[ Button ]` | `{State badge}` | `_link_` | `[____]` field | `[1]` callout. Riley Requester on SR-0013 (Guided Tour step 1), seeded 6 Dec 2026. Max width 52rem.
 
@@ -98,7 +98,7 @@ Rejected change: Alex Agent closed SR-0013 while Riley typed a reopen note (samp
 
 ## Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Element | Exact Copy | Case Rule |
 |---|---|---|
@@ -135,7 +135,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 
 ## States
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **No Latest Note:** the entry that set the state has no note (SR-0004, SR-0007).
 - **Validation error:** Reopen Request without a note shows "Enter a note explaining what is still not working." on the field, the error summary linking to `#reopen-note`, the text kept and "Error: " in the title (messages: [API Design](../plans-and-milestones/04-api-design.md)).
@@ -157,7 +157,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 
 ## Requirements and Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Requirements:** R3.2 | R3.5 | R3.6 | R4.6 | R5.1 | R5.3 | R5.6 | R6.2 | R6.3 | R6.4 | R6.7 | R9.3 | RC.7 | RC.11 | A-08 | A-16 | A-23
 - **Tests:** T-006 | T-141 | T-144 | T-148 | T-149 | T-150 | T-151 | T-156 | T-159 | T-181 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))

@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
 
-> **Waiting on Sam:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | Q-03 (hosting or stack in the missing brief sections)
+> **Settled 2026-12-06:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | Q-03 (hosting or stack in the missing brief sections)
 
 ## In Short
 
@@ -84,7 +84,7 @@ And these project constraints, not required by the brief but binding on the desi
 - `auth` or `auth:sanctum` guards every route except `home`, `login`, `login.store`, token issuance and `health` (T-173). An invisible request is a 404 before any role check ([F03 View Requests](F03-view-requests.md), D-16).
 - `ServiceRequestPolicy` decides roles through Form Request `authorize()` (returning `Gate::inspect()`, never `can()`, so its message survives) and `can:` middleware; the current role is read on every request, tokens included. Matrix: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The `transition` row and the state-change rejection depend on the roles the lifecycle puts on each edge.
 
@@ -100,7 +100,7 @@ Denials: API 403 `forbidden` with the message | web 403 page with the message (f
 
 - Riley Requester and Robin Requester (Requester), Avery Agent and Alex Agent (Agent), ids 1 to 4, at `first.last@example.com`, share `demo-password` (`DemoSeeder::PASSWORD`, hashed with Argon2id at seed time). It appears only in the README, the panel and tests. Table: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 - **Guard (SD-24):** `DatabaseSeeder` calls `DemoSeeder` only when `app()->environment(['local', 'testing'])`, and `DemoSeeder::run()` checks again and throws otherwise, so `--force` cannot bypass it.
-- **Panel (D-24, Should):** "Sign In as Riley Requester" posts email and password to the normal `POST /sign-in`, so there is no second authentication path. It shows only when `config('demo.show_accounts')` is true **and** `app()->environment('local')`. It is on the cut line, and dropped if Sam declines it (Q-10).
+- **Panel (D-24, Should):** "Sign In as Riley Requester" posts email and password to the normal `POST /sign-in`, so there is no second authentication path. It shows only when `config('demo.show_accounts')` is true **and** `app()->environment('local')`. Sam accepted it on 2026-12-06 (Q-10); it is still on the cut line.
 
 ### Production Sign-In (Named, Not Built)
 
@@ -158,7 +158,7 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 
 Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-milestones/06-test-strategy.md#test-catalogue). None of the brief's three mandatory tests (T-001 to T-003) belongs to F01.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 T-023 and T-141 depend on the lifecycle.
 
@@ -195,9 +195,9 @@ RG.5 and RG.6 are proven by T-136, T-139, T-142 and T-146, owned by F02 to F04.
 
 ## Open Questions and Assumptions
 
-- **Q-10:** is the panel acceptable, given it puts the demo passwords in the Sign In page HTML? Default: yes, behind two guards (D-24).
-- **Q-03:** sections 1, 3 and 4 may set hosting or a stack, which changes the panel's risk (GAP-3).
-- **Q-06** (422 by default, D-15) | **Q-07** (Laravel 13 and Blade, D-01, D-02) | **Q-01** (the requester's `transition` ability and T-023) | **Q-11** (the 403 page says "IT support").
+- **Q-10:** is the panel acceptable, given it puts the demo passwords in the Sign In page HTML? Answered 2026-12-06: yes, behind two guards (D-24).
+- **Q-03:** sections 1, 3 and 4 might have set hosting or a stack, which would change the panel's risk (GAP-3). Answered 2026-12-06: they cannot be obtained, and the defaults stand (local review, no hosting).
+- Answered 2026-12-06: **Q-06** (422, D-15) | **Q-07** (Laravel 13 and Blade, D-01, D-02) | **Q-01** (the provisional lifecycle stands, so the requester's `transition` ability and T-023 stay). Still on its default: **Q-11** (the 403 page says "IT support").
 - **Assumptions:** A-02 (one role per user) | A-03 (seeded accounts; SSO in production) | A-18 (local review, no secrets) | A-20 (token digests). Home: [Requirements Review](../plans-and-milestones/01-requirements-review.md).
 
 ## Definition of Done

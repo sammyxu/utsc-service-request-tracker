@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** Any URL (rendered on error) | **Seen By:** Both
 
-> **Waiting on Sam:** D-16 (404, not 403, for another requester's request) | Q-11 (how error pages name IITS support; default "IT support")
+> **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request). **Still open, on its default:** Q-11 (how error pages name IITS support; default "IT support")
 
 ## In Short
 

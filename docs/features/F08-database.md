@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 (configuration) | M1 (schema) | M2 (seeders) | M5 (README Data Model) | **Requirements:** R8.1 to R8.7 | RG.2 | RG.12 | RC.3 | RC.4 | RC.10
 
-> **Waiting on Sam:** D-05 (provisional lifecycle behind the seed stories) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle behind the seed stories) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
 
 ## In Short
 
@@ -55,7 +55,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. The R8 row
 
 R8.5, R8.6 and RG.12 depend on the seed stories:
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Given, When, Then:**
 
@@ -100,7 +100,7 @@ Columns, types, defaults, indexes and the ERD: [Data Model](../plans-and-milesto
 | `personal_access_tokens` | API tokens | From `php artisan install:api`; `token` string(64) unique (SHA-256 digest) |
 | `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Sessions; rate limiter | Skeleton tables; the `jobs` tables are kept, unused |
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Seeded | Coverage |
 |---|---|
@@ -144,7 +144,7 @@ Requesters and agents never see these; a database failure shows only the generic
 
 Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seeders-and-readme-t-160-to-t-169). None of the brief's three mandatory tests belongs here; they build their data through the actions, not the seeds ([F09](F09-automated-tests.md)).
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | ID | Layer | Intent | Tier | Milestone |
 |---|---|---|---|---|
@@ -162,13 +162,13 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seede
 
 ## Open Questions and Assumptions
 
-Sam settles the blocking questions at the M0 exit; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md#open-questions).
+Sam settled these questions on 2026-12-06; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md#open-questions).
 
 | ID | Effect on F08 |
 |---|---|
-| Q-01 (blocking) | The official table re-derives the `DemoSeeder` story paths (SR-0001, SR-0002, SR-0004, SR-0006, SR-0007 and SR-0009 use requester rules), then `composer demo:reset`; no migration changes |
-| Q-03 (blocking) | The cut line drops the Docker path first and `readme-smoke` last from the queue, then Should tests not yet written; under 10 hours the [minimal lifecycle](../plans-and-milestones/03-domain-and-data-design.md#minimal-fallback) changes the seed paths (this plan does not yet say how the On Hold, Closed and requester paths are re-derived), and T-160 and T-162 stay |
-| Q-04 | Without requester rights, the six seeds that use requester rules change (D-05) |
+| Q-01 (answered 2026-12-06: cannot be obtained) | Only if the official table ever turns up: it re-derives the `DemoSeeder` story paths (SR-0001, SR-0002, SR-0004, SR-0006, SR-0007 and SR-0009 use requester rules), then `composer demo:reset`; no migration changes |
+| Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops the Docker path first and `readme-smoke` last from the queue, then Should tests not yet written. The under-10-hours [minimal lifecycle](../plans-and-milestones/03-domain-and-data-design.md#minimal-fallback) does not apply, so the seed paths stay |
+| Q-04 (answered 2026-12-06: requester rights stay) | The six seeds that use requester rules stay as planned (D-05) |
 | A-05 | No delete paths; every foreign key restricts deletion |
 | A-12 | The number is derived from the id and never stored |
 | A-13 | Timestamps are stored in UTC and shown in Toronto time |
@@ -187,4 +187,4 @@ Sam settles the blocking questions at the M0 exit; details are in the [Requireme
 - [ ] The README shows the ERD, and its Demo Accounts table and notice match the seeder.
 - [ ] `git log -p` shows no `.env` or database files (M6).
 - [ ] `composer ci` is green; M2 closes with `feat: add session sign-in and demo seeders`.
-- [ ] After the official table arrives: the seed paths are re-derived and replay cleanly, and T-164 passes.
+- [ ] If the official table ever turns up: the seed paths are re-derived and replay cleanly, and T-164 passes.

@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1 to M4 | **Requirements:** R6.1 to R6.9
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table) | Q-03 (time box)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table) | Q-03 (time box)
 
 ## In Short
 
@@ -36,7 +36,7 @@
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Types: E explicit | I implicit | A assumption (in the README's Assumptions list as A-10).
 
@@ -60,7 +60,7 @@ Types: E explicit | I implicit | A assumption (in the README's Assumptions list 
 
 ## Rules and Behaviour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 ### What Writes an Entry
 
@@ -97,13 +97,13 @@ Anyone who can view the request sees every entry and note (no internal notes; ag
 
 Notes are plain text, trimmed but otherwise as typed, up to 2,000 characters, line breaks kept, escaped on output with `white-space: pre-wrap` (SD-14). `TransitionServiceRequest` enforces required notes (422 on `note`). Labels resolve through `ServiceRequestState::tryFrom($code)?->label() ?? $code`, so retired codes still render.
 
-### When the Official Table Arrives
+### If the Official Table Ever Turns Up
 
 Event types, fields and guarantees stay; the recorded states, the `created` initial state, the note rules and the seeded paths follow the table. An official "Assigned" state would record Assign to Me as one `state_changed` entry with the agent columns filled ([open point](#open-questions-and-assumptions)).
 
 ## Screens and Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 History closes both detail pages, [S4](../wireframes/S4-request-detail-requester.md) (its wireframe shows SR-0013) and [S6](../wireframes/S6-request-detail-agent.md). Copy home: [Display Copy (Web)](../plans-and-milestones/03-domain-and-data-design.md#display-copy-web).
 
@@ -163,7 +163,7 @@ A failing history insert rolls the change back and returns the generic 500 with 
 
 ## Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 `composer test -- --group=f6` runs this feature's tests. Catalogue: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#history-t-100-to-t-107).
 
@@ -185,9 +185,9 @@ The other brief tests check that History stays unchanged: T-002 after each rejec
 
 ## Open Questions and Assumptions
 
-- **Q-01** (blocking, M0 exit): the official table sets the states recorded in `state_changed` entries, the initial state in `created`, the required notes and the seeded paths.
-- **Q-03** (blocking, M0 exit): under a 10-hour time box, `/history` is dropped and T-003 skips its `/history` call ([Under 10 Hours](../plans-and-milestones/02-project-plan.md#under-10-hours)).
-- **Q-06:** 422 for invalid notes (D-15) and 404 for another requester's history (D-16), each a one-line switch.
+- **Q-01** (answered 2026-12-06): the official table cannot be obtained, so the provisional lifecycle sets the states recorded in `state_changed` entries, the initial state in `created`, the required notes and the seeded paths.
+- **Q-03** (answered 2026-12-06): Sam has about 30 hours or more, so `/history` stays; only under a 10-hour time box would it be dropped and T-003 skip its `/history` call ([Under 10 Hours](../plans-and-milestones/02-project-plan.md#under-10-hours)).
+- **Q-06** (answered 2026-12-06): 422 for invalid notes (D-15) and 404 for another requester's history (D-16), each a one-line switch.
 - **Assumptions:** A-05, A-09 (provisional), A-10 and A-23; related: A-13, A-14 and A-16. Wording: [01 Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
 - **Not yet settled (no ID), for Sam:**
   - **Line breaks in notes:** only the description normalizes CRLF to LF; browsers submit textarea line breaks as CRLF, so a web note counts each one twice against `max:2000` and differs from an API note.
@@ -205,4 +205,4 @@ The other brief tests check that History stays unchanged: T-002 after each rejec
 - [ ] History section and Latest Note on S4 and S6; T-004 and T-149 green (M4).
 - [ ] Copy matches [Screens and Copy](#screens-and-copy) word for word; notes escaped (T-150); no `email` on history users; no notes in logs.
 - [ ] README production note on `SELECT` and `INSERT` grants for `history_entries`.
-- [ ] Provisional markers removed once the official table and re-derived seeds are in.
+- [ ] If the official table ever turns up: provisional markers removed once it and the re-derived seeds are in.

@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 to M5 | **Requirements:** R9.1 to R9.7, RC.8
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table) | Q-02 (section 5, AI use) | Q-03 (time box)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table) | Q-02 (section 5, AI use) | Q-03 (time box)
 
 ## In Short
 
@@ -18,7 +18,7 @@
 > |---|---|---|
 > | 9 | Automated tests | At minimum, test: a valid transition succeeds; an invalid transition is rejected; a requester cannot view another requester's request. |
 
-The transition tests depend on the lifecycle table that features 4 and 5 call "the table below", which was not in the pasted brief; their example pairs are provisional (D-05) until Q-01 is answered.
+The transition tests depend on the lifecycle table that features 4 and 5 call "the table below", which was not in the pasted brief; their example pairs are provisional (D-05), because the table cannot be obtained (Q-01).
 
 ## What It Means
 
@@ -41,7 +41,7 @@ The transition tests depend on the lifecycle table that features 4 and 5 call "t
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Types: E explicit | I implicit | S suggested | Constraint (Not Required by the Brief, binding on the design).
 
@@ -91,7 +91,7 @@ The full arrangement of each brief test is in [Test Strategy](../plans-and-miles
 
 ## Rules and Behaviour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **What the Brief Tests Prove:** an allowed change saves the state and appends one history entry in the same transaction (T-001, T-004); a pair outside the lifecycle is rejected with 409 before anything is written (T-002, T-005); an invisible request is a 404 everywhere (T-003, T-006). The rules live in [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 - **Positive Controls:** every denial test also shows the permitted actor succeeding on the same data.
@@ -102,7 +102,7 @@ The full arrangement of each brief test is in [Test Strategy](../plans-and-miles
 
 ## Screens and Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Feature 9 has no screen of its own. The web twins cover:
 
@@ -135,9 +135,9 @@ The brief's example codes each appear in a passing test before M3 exits: 200 (T-
 
 ## Validation and Errors
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
-The messages the brief tests assert, from [API Design](../plans-and-milestones/04-api-design.md) (the patterns stay when the official table arrives; only the example states change):
+The messages the brief tests assert, from [API Design](../plans-and-milestones/04-api-design.md) (the patterns would stay if the official table ever turned up; only the example states would change):
 
 | Code (Status) | Situation | Message |
 |---|---|---|
@@ -149,7 +149,7 @@ Error bodies always carry `message`, `code` and `correlation_id` and never debug
 
 ## Edge Cases
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - A padded note is trimmed before saving (T-001).
 - Same state is rejected, not ignored: "SR-000N is already In Progress." (T-029).
@@ -161,7 +161,7 @@ Error bodies always carry `message`, `code` and `correlation_id` and never debug
 
 ## Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 ### The Brief's Mandatory Tests
 
@@ -203,22 +203,22 @@ GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs P
 
 | ID | Effect on Feature 9 |
 |---|---|
-| Q-01 | Fixture transcribed by hand from the official table; `--group=f5` shows each difference; re-pick the pairs in T-001, T-002, T-023 and T-029 if their states disappear |
-| Q-02 | Default: the fixture and the brief tests are hand-written; if section 5 restricts AI further, those areas are logged "Hand-written (section 5)" in the [AI Usage Log](../ai-usage-log.md) |
-| Q-03 | A time box sets how far down the cut line the suite goes |
-| Q-04, Q-05 (D-07) | Requester rules and `not_assignee` tests (T-037, T-159, T-021, T-022) change with the answers |
-| Q-06 (D-15, D-16) | About 60 assertions; T-003 and T-006 assert 404 |
-| A-01 | Genuine-gap case: the suite ships on the provisional fixture |
+| Q-01 (answered 2026-12-06: cannot be obtained) | Only if the official table ever turns up: fixture transcribed by hand from it; `--group=f5` shows each difference; re-pick the pairs in T-001, T-002, T-023 and T-029 if their states disappear |
+| Q-02 (answered 2026-12-06: cannot be obtained) | The default stands: the fixture and the brief tests are hand-written and logged as such in the [AI Usage Log](../ai-usage-log.md) |
+| Q-03 (answered 2026-12-06: about 30 hours or more) | The full suite is planned; the cut line applies only if the build runs late |
+| Q-04, Q-05 (D-07; answered 2026-12-06) | Requester rules and `not_assignee` tests (T-037, T-159, T-021, T-022) stay as planned |
+| Q-06 (D-15, D-16; answered 2026-12-06: 422 and 404) | About 60 assertions; T-003 and T-006 assert 404 |
+| A-01 | Genuine-gap case (applies, 2026-12-06): the suite ships on the provisional fixture |
 
 ## Definition of Done
 
 - [ ] T-001 to T-006 pass in `tests/Feature/Brief/BriefMinimumTest.php`, named exactly as above.
 - [ ] `composer test -- --group=brief` runs seven cases, all green.
 - [ ] `composer test` passes on a bare clone after `composer install`: offline, no `.env`, in seconds.
-- [ ] The fixture is hand-transcribed (from the official table once Q-01 is answered) with its "TEST ORACLE" header.
+- [ ] The fixture is hand-transcribed from the provisional lifecycle (D-05; the official table cannot be obtained) with its "TEST ORACLE" header.
 - [ ] All 78 Must tests are green; every Should or Could test that was built is green.
 - [ ] 200, 201, 400, 401, 403 and 404 each appear in a passing test (M3 exit).
 - [ ] CI `quality` and the 8.3 `tests` leg are required from M0; coverage of `app/` is at least 85% from M5.
 - [ ] The TLS guard grep passes and `TestCase` calls `Http::preventStrayRequests()` (RC.8).
 - [ ] README Running the Tests names the three required tests (R9.6).
-- [ ] Once the official table is applied, the pairs are re-picked and PROVISIONAL markers removed.
+- [ ] If the official table ever turns up: the pairs are re-picked and PROVISIONAL markers removed.

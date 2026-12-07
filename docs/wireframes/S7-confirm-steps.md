@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests/{id}/transitions/{state} and /requests/{id}/assignee/take-over | **Seen By:** Both
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | Q-01 (official lifecycle table) | Q-04 (requester cancel and confirm)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | Q-01 (official lifecycle table) | Q-04 (requester cancel and confirm)
 
 ## In Short
 
@@ -17,7 +17,7 @@ Irreversible changes and handovers get a deliberate second step with room for a 
 
 ## Wireframe (Desktop)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in [S4](S4-request-detail-requester.md#wireframe-desktop). Page version: Riley Requester cancels SR-0005 (On Hold); page title "Cancel SR-0005? | Campus IT Service Request Tracker".
 
@@ -62,13 +62,13 @@ Dialog version: Avery Agent takes over SR-0015 from Alex Agent (Guided Tour step
 2. Eyebrow `<p>` ":number | :title" names the request.
 3. H1, the step's heading.
 4. The first control. The page version does not autofocus, so the heading and body (including "You cannot undo this.") are read first.
-5. The "Yes" button comes first, filled red (the one place a danger button is filled); "Go Back" is a link to the detail page.
+5. The "Yes" button comes first, filled in the danger style (the one place a danger button is filled); "Go Back" is a link to the detail page.
 6. Named by its heading, which takes initial focus (`tabindex="-1"` plus `autofocus`), never a field or the danger button.
 7. "Go Back" is a `formmethod="dialog"` button; Esc does the same.
 
 ## Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Element | Exact Copy | Case Rule |
 |---|---|---|
@@ -88,7 +88,7 @@ Dialog version: Avery Agent takes over SR-0015 from Alex Agent (Guided Tour step
 
 ## States
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Validation or required-note error (422):** back to this page with the error summary linking to the note field, the message under the hint, `aria-invalid="true"`, the text kept and "Error: " in the title. An agent's cancel without a reason gets "Enter a reason for cancelling the request." on Reason for Cancelling (messages: [API Design](../plans-and-milestones/04-api-design.md)).
 - **Domain rejection (409 or domain 403):** to the detail page, error summary linked to `#request-status`; the typed note appears below the status line, because its form is not on that page.
@@ -106,11 +106,11 @@ Dialog version: Avery Agent takes over SR-0015 from Alex Agent (Guided Tour step
 
 - The dialog is modal: the background is inert, and closing it returns focus to the trigger.
 - Optional fields say "(Optional)"; the agent's cancel hint starts with "Required."
-- The dialog fades in only inside `prefers-reduced-motion: no-preference`.
+- The dialog fades in and rises into place only inside `prefers-reduced-motion: no-preference`.
 
 ## Requirements and Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Requirements:** R3.9 | R4.4 | R5.1 | R6.3 | A-06 | A-08 | A-09
 - **Tests:** T-141 | T-155 | T-158 | T-159 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))

@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Test Strategy](06-test-strategy.md)
 
-> **Waiting on Sam:** D-01 (Laravel 13 stack) | D-02 (server-rendered Blade, no Node build, no Alpine, Livewire or Filament) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-24 (local-only Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (stack and hosting)
+> **Settled 2026-12-06:** D-01 (Laravel 13 stack) | D-02 (server-rendered Blade, no Node build, no Alpine, Livewire or Filament) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-24 (local-only Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (stack and hosting)
 
 ## In Short
 
@@ -169,7 +169,7 @@ Field-level encryption | hash-chained history (HMAC-SHA-256 is not on the approv
 
 ## Authorization Model
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Each check lives in exactly one place; who may do what is in the [Permissions Matrix](03-domain-and-data-design.md#permissions-matrix).
 
@@ -187,7 +187,7 @@ Each check lives in exactly one place; who may do what is in the [Permissions Ma
 
 ## Error Handling and the Correlation ID
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The `DomainRuleException` rows below, including the required-note redirect, follow the lifecycle's rules; the rest does not depend on it.
 
@@ -249,6 +249,7 @@ Every change from the Laravel 13 skeleton, in one place.
 | `phpunit.xml`: env and flags | `BCRYPT_ROUNDS=4` and others | remove `BCRYPT_ROUNDS`; add `ARGON_MEMORY=1024`, `ARGON_TIME=1`, `ARGON_THREADS=1`, `APP_DEBUG=false`, `LOG_CHANNEL=null` (tests listen for log events; nothing floods the output); no `APP_KEY` (tests set an ephemeral key); keep in-memory SQLite, `CACHE_STORE=array`, `SESSION_DRIVER=array`; `failOnRisky`, `failOnWarning`, `failOnDeprecation`, `failOnEmptyTestSuite`, `beStrictAboutOutputDuringTests`; suites Unit, Feature, Arch | [Test Strategy](06-test-strategy.md) |
 | `.env.example`: contents | skeleton | `APP_NAME="Campus IT Service Request Tracker"`, `APP_ENV=local`, `APP_KEY=` (empty), `APP_DEBUG=false`, `APP_URL=http://localhost:8000`, `APP_DISPLAY_TIMEZONE=America/Toronto`, `LOG_CHANNEL=stack`, `LOG_STACK=daily`, `LOG_DAILY_DAYS=14`, `DB_CONNECTION=sqlite`, `SESSION_DRIVER=database`, `SESSION_LIFETIME=60`, `SESSION_ENCRYPT=true`, `SESSION_EXPIRE_ON_CLOSE=true`, `CACHE_STORE=database`, `QUEUE_CONNECTION=database`, `MAIL_MAILER=log`, `MAIL_FROM_ADDRESS="it-requests@example.com"`, `SANCTUM_EXPIRATION=480`, `DEMO_SHOW_ACCOUNTS=true` (commented: honoured only when `APP_ENV=local`); comments give production values; no AWS, Redis, Memcached, Vite or `BCRYPT_ROUNDS` lines; no secrets | SD-22 |
 | `.gitignore`: env files | `.env`, `.env.backup`, `.env.production` | `.env*` with `!.env.example`, keeping the skeleton's `/auth.json`, `/storage/*.key` and `/vendor` lines | SD-22 |
+| `.gitignore`: Claude Code files | skeleton (check at M0) | `/.claude/settings.local.json` ignored; `.claude/skills/` (the uoft-brand skill and `contrast.php`) tracked, so `.claude/` is never ignored as a whole | D-34; personal settings stay local |
 | `.gitattributes`: line endings | the repository's `* text=auto` | the skeleton's `* text=auto eol=lf` with its diff and export-ignore lines, plus `*.sh text eol=lf` and `*.sqlite binary` | Windows checkouts keep LF (Pint, the Docker entrypoint, README parsing) |
 | Removed files | skeleton | `package.json`, `vite.config.js`, `.npmrc`, `resources/css/app.css`, `resources/js/*`, `resources/views/welcome.blade.php` (the `/` closure becomes the `home` redirect), `tests/Feature/ExampleTest.php`, `tests/Unit/ExampleTest.php`, `password_reset_tokens` table, the `test@example.com` seed user, the skeleton's Laravel Boost `AGENTS.md` and `CLAUDE.md` (replaced with project conventions) | D-02 |
 
@@ -289,7 +290,7 @@ Already wired: secure cookies outside `local` and `testing` (SD-26), HSTS in pro
 
 ## Verification
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Test descriptions, tiers and CI gates are in [Test Strategy](06-test-strategy.md).
 

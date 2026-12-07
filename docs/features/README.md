@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Planning Documents](../plans-and-milestones/README.md) | [Wireframes](../wireframes/README.md)
 
-> **Waiting on Sam:** D-01 | D-02 | D-05 | D-07 | D-15 | D-16 | D-24 | Q-01 | Q-02 | Q-03 (each spec names its own; the case for each decision is in [Decisions Needing Sam's Confirmation](../plans-and-milestones/02-project-plan.md#decisions-needing-sams-confirmation), and the questions in [Open Questions](../plans-and-milestones/01-requirements-review.md#open-questions))
+> **Settled 2026-12-06:** D-01 | D-02 | D-05 | D-07 | D-15 | D-16 | D-24 | Q-01 | Q-02 | Q-03 (each spec names its own; the case for each decision is in [Decisions Sam Confirmed](../plans-and-milestones/02-project-plan.md#decisions-sam-confirmed), and the questions in [Open Questions](../plans-and-milestones/01-requirements-review.md#open-questions))
 
 ## In Short
 
@@ -32,7 +32,7 @@
 
 ## How to Read a Spec
 
-Each spec opens with a status line (status, date, milestones, owned requirement IDs) and, where a decision is open, a "Waiting on Sam" callout, then these headings in this order:
+Each spec opens with a status line (status, date, milestones, owned requirement IDs) and, where a decision affects it, a "Waiting on Sam" callout ("Settled" with the date once Sam has answered), then these headings in this order:
 
 | Heading | What It Holds |
 |---|---|
@@ -64,17 +64,17 @@ Each fact has one home. A spec states its feature's acceptance criteria and link
 | [05 Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md) | Security, privacy, error handling, correlation ID, configuration changes | Validation and Errors; Edge Cases |
 | [06 Test Strategy](../plans-and-milestones/06-test-strategy.md) | Test tooling and catalogue, CI gates | Tests |
 | [07 Milestones](../plans-and-milestones/07-milestones.md) | Milestones, tasks, cut line, probe list, pre-submission checklist | Status line; Definition of Done |
-| [Wireframes](../wireframes/README.md) | Screens, layout, navigation, UI copy, accessibility, visual tokens, JavaScript inventory | Screens and Copy |
+| [Wireframes](../wireframes/README.md) | Screens, layout, navigation, UI copy, accessibility, how the visual tokens are used (badge tone mapping included; the values live in `public/css/tokens.css`), JavaScript inventory | Screens and Copy |
 
 ## The Provisional Convention
 
-The lifecycle table that features 4 and 5 call "the table below" was not in the pasted brief. Until it arrives, every table, rule, message, seed row or test that depends on the lifecycle uses the provisional lifecycle (D-05) and carries this callout:
+The lifecycle table that features 4 and 5 call "the table below" was not in the pasted brief, and it cannot be obtained (Q-01, answered 2026-12-06). Every table, rule, message, seed row or test that depends on the lifecycle uses the provisional lifecycle (D-05) and carries this callout:
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Most affected:** F04, F05, F06 (history content), F08 (seeds), F09 (fixture and matrix) and F10 (Lifecycle section).
-- **When the table arrives:** the drop-in updates the F04 to F06 specs and the wireframes, then deletes the PROVISIONAL markers in the planning documents.
-- **Submission gate (M6):** the provisional lifecycle ships only if Sam's copy of the brief genuinely lacks the table.
+- **If the table ever turns up:** the drop-in updates the F04 to F06 specs and the wireframes, then deletes the PROVISIONAL markers in the planning documents.
+- **Submission gate (M6):** Sam's copy of the brief genuinely lacks the table (confirmed 2026-12-06), so the provisional lifecycle ships with assumption A-01.
 
 ## Spec Template
 

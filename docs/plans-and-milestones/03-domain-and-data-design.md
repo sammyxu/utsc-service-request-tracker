@@ -5,13 +5,13 @@
 ## In Short
 
 - Two roles, Requester and Agent, one per user. Visibility comes before permission: a request a user cannot see is a 404, identical to a missing one. `ServiceRequestPolicy` decides what a role may do at all; `Lifecycle` decides each state change.
-- A provisional lifecycle (six states, 14 rules over 9 edges) stands in for the lifecycle table missing from the pasted brief. Only two production files name state pairs, so the official table drops in in about two hours.
+- A provisional lifecycle (six states, 14 rules over 9 edges) stands in for the lifecycle table missing from the pasted brief; the table cannot be obtained (Q-01), so Sam confirmed this lifecycle for the build and the submission. Only two production files name state pairs, so the official table would drop in in about two hours if it ever turned up.
 - Assignment is a field, not a state: Assign to Me, or Take Over after a confirm step. Only the assigned agent makes agent changes.
 - Every change is one transaction: reload, optional `expected_state` check, compare-and-swap `UPDATE`, then an append-only history entry, all stamped with one `now()`.
 - Three application tables with portable string columns and `restrictOnDelete()` foreign keys; nothing is hard-deleted. Numbers such as SR-0042 derive from the id; times are stored in UTC and shown in Toronto time.
 - Seeds: four fictional demo accounts sharing `demo-password` (local and testing only) and 20 requests replayed through the real actions.
 
-> **Waiting on Sam:** D-01 (Laravel 13 on PHP 8.3+) | D-05 (provisional lifecycle, with Q-04) | D-07 (only the assigned agent makes agent changes, with Q-05) | D-15 (422 for invalid fields, including a missing required note) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (time box, which decides whether the Minimal Fallback applies)
+> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-05 (provisional lifecycle, with Q-04) | D-07 (only the assigned agent makes agent changes, with Q-05) | D-15 (422 for invalid fields, including a missing required note) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (time box, which decides whether the Minimal Fallback applies)
 
 Validation rules, messages and the API contract live in the [API Design](04-api-design.md); screens and on-screen copy in the [wireframes](../wireframes/README.md). D- IDs are in the decisions register of the [Project Plan](02-project-plan.md), SD- IDs in the [Security and Privacy Design](05-security-and-privacy-design.md), T- IDs in the [Test Strategy](06-test-strategy.md), and GAP-, Q- and A- IDs in the [Requirements Review](01-requirements-review.md). Feature specs built on this document: [F01](../features/F01-sign-in-and-roles.md) | [F03](../features/F03-view-requests.md) | [F04](../features/F04-work-a-request.md) | [F05](../features/F05-lifecycle-rules.md) | [F06](../features/F06-history.md) | [F08](../features/F08-database.md).
 
@@ -32,7 +32,7 @@ Two roles (`App\Enums\Role`): `requester` (label "Requester") and `agent` (label
 
 ### Permissions Matrix
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 The matrix assumes the request is in the rule's source state; otherwise the lifecycle answers first with 409. "n/a" means a combination the invariants make impossible (In Progress, On Hold, Resolved and Closed always have an assigned agent). For a state change, the first failing domain check wins in this order: 409 `stale_state`, 409 `invalid_transition`, 403 `forbidden`, 403 `not_assignee`, 422 on `note`. The full precedence for every endpoint is in the [API Design](04-api-design.md).
 
@@ -74,11 +74,11 @@ Visibility comes before permission (SD-07, SD-08): `visibleTo` returns every req
 
 ## Lifecycle
 
-The brief's lifecycle table was not in the pasted copy (GAP-1). The plan is to paste the full brief before M1 and build the official table directly (Q-01); the provisional lifecycle below (D-05) stands in only while the table is delayed, and the M6 submission gate refuses it unless Sam's copy genuinely lacks the table. Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name state pairs in production code; seed story paths, copy, tests and docs follow the steps in [Dropping In the Official Table](#dropping-in-the-official-table).
+The brief's lifecycle table was not in the pasted copy (GAP-1), and Sam confirmed on 2026-12-06 that it cannot be obtained (Q-01). The provisional lifecycle below (D-05) is therefore the lifecycle the app is built and submitted on, under the M6 submission gate's genuine-gap case. Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name state pairs in production code; seed story paths, copy, tests and docs follow the steps in [Dropping In the Official Table](#dropping-in-the-official-table).
 
 ### States
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 | Code | Label | Initial | Final | Requires Assigned Agent | Sets `resolved_at` | Meaning (Requester Help Text) |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ The brief's lifecycle table was not in the pasted copy (GAP-1). The plan is to p
 
 ### Transition Rules
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 One rule per (from, to, role). Agent rules require the actor to be the request's assigned agent (`assignedAgentOnly: true`, D-07). Requester rules require the actor to own the request. Every rule keeps the assigned agent unchanged, sets `updated_at`, and writes one `state_changed` history entry in the same transaction.
 
@@ -133,7 +133,7 @@ Every agent-facing note field (the S6 shared note and the S7 Cancel, Close and T
 
 ### State-by-State Matrix
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 Rows are the current state; columns the requested state. RO = owning requester; AA = assigned agent; "(note)" = note required for that actor; "same" = 409 `invalid_transition` with the same-state message; "x" = 409 `invalid_transition`.
 
@@ -148,7 +148,7 @@ Rows are the current state; columns the requested state. RO = owning requester; 
 
 ### Available Actions by State and Viewer
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 What `Lifecycle::availableTo()` plus the assignment rules give each viewer (buttons in the UI, `actions` in the API). Verified by running the rule sketch on PHP 8.3.30. In the UI, Cancel Request and the agent's Close Request sit below a divider; Confirm Resolution is the requester's primary action. All three open a confirm step. The [S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) wireframes set the on-screen order, which differs from rule order (for example, Resolve Request comes before Put on Hold).
 
@@ -267,7 +267,7 @@ Its queries:
 
 ### Assignment Rules
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 Assignment never changes the state (no assignment state in the default lifecycle). It is a field, `assigned_agent_id` plus `assigned_at` (D-08): the brief separates assigning from moving, and Take Over prevents deadlock when the assigned agent is away.
 
@@ -308,7 +308,7 @@ Every write is checked against the row as it is at the moment of the update, so 
 
 ### Dropping In the Official Table
 
-If the full brief is pasted before M1, Sam builds the official table directly and skips this procedure. If the table arrives after the provisional lifecycle is built, applying it means editing two rule files and one hand-written test fixture, then the seeds, copy and docs below (about two hours):
+The official table cannot be obtained (Q-01, answered 2026-12-06), so this procedure is a contingency: it applies only if the table ever turns up. Applying it then means editing two rule files and one hand-written test fixture, then the seeds, copy and docs below (about two hours):
 
 1. Transcribe the official table **by hand** into `tests/Fixtures/lifecycle.php` (states in the brief's order, final states, and `[from, to, actor, noteRequired]` rows, where actor is `requester`, `assigned_agent` or `any_agent`), citing the brief section in its header.
 2. Run `composer test -- --group=f5`: failures show every place production differs.
@@ -319,7 +319,7 @@ If the full brief is pasted before M1, Sam builds the official table directly an
    - the OpenAPI `State` schema
    - status lines in `lang/en/requests.php` (a generic fallback covers new states)
    - `lang/en/transitions.php` (note labels, hints, confirm-step copy and success messages keyed by action key, with a generic fallback for unknown keys)
-   - badge colours in `public/css/components.css` (a neutral fallback covers new states)
+   - the badge tone mapping in `public/css/components.css` and each new state's badge icon (each state maps to a tone pair from `public/css/tokens.css`, as in the wireframes' [Badge Colours](../wireframes/README.md#badge-colours) table, and no token is added; a grey fallback shows a new state until it is mapped)
    - assumptions A-07 to A-13 (in the [Requirements Review](01-requirements-review.md))
    - T-016's action-key list
    - the [F04](../features/F04-work-a-request.md) to [F06](../features/F06-history.md) specs and the [wireframes](../wireframes/README.md) in `docs/`
@@ -343,9 +343,9 @@ No controller, policy, route, view logic or migration changes (`state` is `strin
 
 ### Minimal Fallback
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
-Only if the time box is under 10 hours (Q-03). The trigger and everything else that is dropped are in the cut line in the [Milestones](07-milestones.md).
+Does not apply: Sam has about 30 hours or more (Q-03, answered 2026-12-06). It stays for reference; the trigger and everything else that would be dropped are in the cut line in the [Milestones](07-milestones.md).
 
 - **States:** `new`, `in_progress`, `resolved` (final), `cancelled` (final).
 - **Rules:** agents only, with D-07 flipped to any agent (`assignedAgentOnly: false`, so no deadlock and no Take Over):
@@ -436,7 +436,7 @@ Embedded as `history` in single-request responses (view, create, assign, transit
 
 ### Timestamps
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 | Column | UI Label | Set When | Cleared When |
 |---|---|---|---|
@@ -527,7 +527,7 @@ Indexes:
 - `service_requests_assigned_agent_id_state_index` (`assigned_agent_id`, `state`)
 - `service_requests_updated_at_id_index` (`updated_at`, `id`) for the default sort
 
-Category and priority labels are the brief's: Hardware, Software, Account & Access, Network, Other; Low, Medium, High. The notes on `resolved_at` and `closed_at` name provisional states, but the columns themselves stay when the official table arrives.
+Category and priority labels are the brief's: Hardware, Software, Account & Access, Network, Other; Low, Medium, High. The notes on `resolved_at` and `closed_at` name provisional states, but the columns themselves would stay even if the official table turned up.
 
 #### History Entries
 
@@ -660,7 +660,7 @@ README notice under the table (sentence case): "These accounts exist only for lo
 
 #### Sample Requests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 Created oldest first, so numbers rise with submission time. Every step runs through `SubmitServiceRequest`, `AssignServiceRequest` or `TransitionServiceRequest` with the clock set by `Date::setTestNow($at)` (reset afterwards), so an illegal path fails loudly. Each request's whole path is replayed before the next request is submitted, so history ids follow the table order.
 
@@ -768,7 +768,7 @@ Vocabulary: say request (not ticket), State (not Status), Requester and Agent (t
 | Assigned agent | The agent currently responsible for a request | `assigned_agent_id`, `assignedAgent()` \| `assigned_agent` \| "Assigned Agent", "Unassigned" when empty |
 | State | A request's position in the lifecycle | `state`, `ServiceRequestState` \| `state`, `state_label` \| "State" (never "Status") |
 | Final state | A state no rule leaves (Closed, Cancelled) | `Lifecycle::isFinal()` \| `meta.states[].final` \| "a final state" in messages |
-| Lifecycle | The states and the rules between them; PROVISIONAL until the official table arrives | `Lifecycle`, `ServiceRequestState` \| `GET /api/v1/meta` \| README "Lifecycle" |
+| Lifecycle | The states and the rules between them; PROVISIONAL, because the brief's table cannot be obtained (A-01) | `Lifecycle`, `ServiceRequestState` \| `GET /api/v1/meta` \| README "Lifecycle" |
 | Rule (transition rule) | One permitted (from, to, role) move with its label, action key and note requirement | `TransitionRule` \| `actions.transitions[]`, `meta.transitions[]` \| a button |
 | Transition | Code and API word for a state change | `TransitionServiceRequest`, `/transitions` \| `to_state` \| UI copy says "change" |
 | Action key | Stable key of a rule | `start`, `hold`, `resume`, `resolve`, `close`, `reopen`, `cancel` \| `action` \| (none) |

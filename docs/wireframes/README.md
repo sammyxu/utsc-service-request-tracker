@@ -2,13 +2,13 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Planning Documents](../plans-and-milestones/README.md) | [Feature Specs](../features/README.md)
 
-> **Waiting on Sam:** D-02 (server-rendered Blade, no Node build; Q-07) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes; S6 and S7) | D-16 (404 for another requester's request; S4, S8 and the Web Routes) | D-24 (Demo Accounts panel; Q-10) | Q-01 (official lifecycle table). Each screen file names its own.
+> **Settled 2026-12-06:** D-02 (server-rendered Blade, no Node build; Q-07) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes; S6 and S7) | D-16 (404 for another requester's request; S4, S8 and the Web Routes) | D-24 (Demo Accounts panel; Q-10) | Q-01 (official lifecycle table). Each screen file names its own.
 
 ## In Short
 
 - Nine screens, S1 to S9: server-rendered Blade pages that all work without JavaScript. The one script WCAG conformance relies on is the session time-out warning.
 - One shared layout: skip link, a header with the role's navigation, one message block, the H1, and a footer that names the time zone.
-- This README is the home for web routes, layout and navigation, copy conventions, accessibility requirements, visual tokens, the JavaScript inventory, and views and components. Each screen file holds its own wireframe, copy, states and tests.
+- This README is the home for web routes, layout and navigation, copy conventions, accessibility requirements, the badge tone mapping and how the visual tokens are used (their values live in `public/css/tokens.css`), the JavaScript inventory, and views and components. Each screen file holds its own wireframe, copy, states and tests.
 - The target is WCAG 2.1 AA plus the WCAG 2.2 items that cost nothing.
 - Anything built on the lifecycle (S4, S6 and S7, the state badges, the State filter and the per-change messages) carries the Provisional callout.
 
@@ -22,7 +22,7 @@
 
 ## Screen Inventory
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The full page title is "{Page} | Campus IT Service Request Tracker". Screen files write the digits-only `{serviceRequest}` parameter as `{id}`.
 
@@ -40,7 +40,7 @@ The full page title is "{Page} | Campus IT Service Request Tracker". Screen file
 
 ## Web Routes
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 All web routes are in `routes/web.php` (sign-in routes in `routes/auth.php`), in the `web` middleware group (session, `PreventRequestForgery` CSRF protection, bindings). `{serviceRequest}` is digits only and resolves through `ServiceRequest::visibleTo($user)`, so a missing or invisible request is a 404. Page titles are in the [Screen Inventory](#screen-inventory); the JSON API is in the [API Design](../plans-and-milestones/04-api-design.md).
 
@@ -86,9 +86,9 @@ Every page, desktop, signed in as Riley Requester on My Requests:
 +----------------------------------------------------------------------------------+
 ```
 
-`<html lang="en-CA">`; a viewport without zoom limits; system font stack; no web fonts or CDNs. There is no sticky header and no hamburger menu: below 40rem nothing is hidden, and the header items wrap in DOM order.
+`<html lang="en-CA">`; a viewport without zoom limits; the U of T font stack (`--font-sans`: Trade Gothic Next where it is installed, otherwise Arial); no web fonts or CDNs. The header is a U of T Blue band with white text and no logo (A-21). There is no sticky header and no hamburger menu: below 40rem nothing is hidden, and the header items wrap in DOM order.
 
-1. Skip link "Skip to Main Content", targeting `<main id="main" tabindex="-1">`.
+1. Skip link "Skip to Main Content", the first element in `<body>`, before the header, targeting `<main id="main" tabindex="-1">`. When focused it shows in normal flow on the light page, with room on every side for the standard focus ring, and never over the U of T Blue band, where that ring would disappear.
 2. Environment banner "Demo environment | All people and requests are fictional" (sentence case): local only, when demo features are on.
 3. Product name "Campus IT Service Request Tracker", linking to `/`.
 4. `<nav aria-label="Main">` with a `<ul>`. The current item has `aria-current="page"` and a 3px underline bar; detail and confirm pages keep the parent's bar without `aria-current`.
@@ -122,41 +122,46 @@ These rules cover every screen, message and document (RC.12).
 WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost nothing (RC.11). Screen files add their own notes.
 
 - **Tables:** real tables with `<caption>`, `<th scope="col">` and the Title cell as `<th scope="row">`. Below 40rem the table sits in a focusable sideways-scrolling region (`role="region"`, labelled by the caption, `tabindex="0"`) with a sticky Number column and the hint "Scroll sideways to see more columns."
-- **Badges:** state and priority badges always carry text plus a decorative icon (`aria-hidden="true"`); colour never stands alone; outside tables, a visually hidden "State:" or "Priority:" prefix.
+- **Badges:** state and priority badges always carry text plus a decorative icon (`aria-hidden="true"`), with a distinct icon shape for each state and each priority, because some share a tone; colour never stands alone; outside tables, a visually hidden "State:" or "Priority:" prefix. No icon is an upward chevron, which would read as the U of T caret.
 - **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing inputs; radio-group errors on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `cancel-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
-- **Focus:** `outline: 3px solid var(--color-focus); outline-offset: 2px;` on `:focus-visible`; DOM order equals visual order; buttons at least 44 px tall; no sticky header (2.4.11).
+- **Focus:** `outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset);` (3px and 2px) on `:focus-visible`; inside the U of T Blue header the ring uses `--color-focus-inverse` (U of T Yellow), because a U of T Blue ring would not show there; DOM order equals visual order; buttons, text inputs, textareas and selects at least 44 px tall, and each radio's label row (`--control-min-height`); no sticky header (2.4.11).
 - **Headings and names:** one H1 per page; unique page titles per page, filter and page number; links named by the request title (never "View" or "Click here"); accessible names start with the visible text (extra context as trailing hidden text, for example "Assign to Me (SR-0046)").
-- **Messages:** they arrive with a page load and take focus; the error summary also keeps `role="alert"` (the GOV.UK pattern), and there are no other live regions. No animation by default (the dialog fades only inside `prefers-reduced-motion: no-preference`).
+- **Messages:** they arrive with a page load and take focus; the error summary also keeps `role="alert"` (the GOV.UK pattern), and there are no other live regions. No animation by default (the dialog fades in and rises into place only inside `prefers-reduced-motion: no-preference`).
 - **Reflow:** works at 320 CSS px and 200% zoom; `rem` sizing; no clipped containers.
 - **Session time-out (D-32):** every signed-in layout renders `<dialog id="session-timeout">`, opened 5 minutes before the 60-minute idle limit; Stay Signed In extends the session any number of times (2.2.1, Level A). Without JavaScript the session still ends without a warning, and the project README's Accessibility section says so.
 - **Manual check before submission** (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen (no serious or critical issues), Nu HTML Checker.
 
 ### Badge Colours
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
-Text on background, every pair at least 6:1 (ratios checked with the WCAG 2.x formula). Unknown states get a neutral badge. In Progress and Medium share amber, so they never appear without text and icon.
+This table is the home of the mapping; the values live only in `public/css/tokens.css`. Each state, priority and message type maps to a tone pair there: the ink (`--tone-<hue>-ink`) is the text and icon, and a message's border, and the tint (`--tone-<hue>-tint`) is the background. Badges carry a transparent 1px border that shows only in forced colours, except Cancelled's, which is dashed in its ink. M4 adds an Icon column naming each badge's Heroicon. Every ink is at least 6:1 on its tint, which the checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) verifies; its `--tokens` option lists the hex values. A new state needs a mapping and an icon, not a new token, and until it is mapped it shows in grey. In Progress and Medium share amber, and On Hold, Low and unmapped states share grey, so every badge carries its text and a distinct icon. The error summary and field errors use `--color-danger` (U of T Magenta) on white rather than a tone pair.
 
-| Badge | Text on Background | Ratio |
-|---|---|---|
-| New | #0B4F9C on #E7F0FB | 6.99:1 |
-| In Progress | #7A4500 on #FFF1D6 | 7.02:1 |
-| On Hold | #474F58 on #EDEFF2 | 7.21:1 |
-| Resolved | #17663A on #E3F4E8 | 6.13:1 |
-| Closed | #343A40 on #E2E5E9 | 9.10:1 |
-| Cancelled | #5C2D6E on #F3EAF7 (dashed border) | 8.72:1 |
-| High | #9B1C1C on #FDECEC | 7.14:1 |
-| Medium | #7A4500 on #FFF1D6 | 7.02:1 |
-| Low | #3D4650 on #EEF1F4 | 8.46:1 |
+| Badge, Message or Banner | Tone |
+|---|---|
+| New | Blue |
+| In Progress | Amber |
+| On Hold | Grey |
+| Resolved | Green |
+| Closed | Slate |
+| Cancelled | Purple, with a dashed border |
+| High | Magenta |
+| Medium | Amber |
+| Low | Grey |
+| Any unmapped state | Grey |
+| Success message | Green |
+| Information message | Teal |
+| Environment banner | Amber |
 
 ## Visual Tokens
 
-Neutral style (D-34), hand-written in `public/css/{tokens, base, layout, components}.css` with no build step (D-02). The U of T-inspired variant is Stretch (Q-12); there are no U of T or UTSC logos (A-21).
+U of T style (D-34, which answers Q-12), hand-written in `public/css/{tokens, base, layout, components}.css` with no build step (D-02). `public/css/tokens.css`, ported from the Call Stipends project, is already in place and is the only home of token values: `base.css`, `layout.css` and `components.css` use its roles and tone pairs, never a literal colour or a brand token. The uoft-brand skill (`.claude/skills/uoft-brand/SKILL.md`) holds the rules, and its checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) recomputes every `@contrast` pairing in `tokens.css`, exiting 0 only when all of them pass; `--tokens` lists every colour token as hex. There are no U of T or UTSC logos (A-21) and no dark mode.
 
-- **Colours:** `--color-text` #1F2328 | `--color-text-muted` #59636E | `--color-page` #F6F8FA | `--color-surface` #FFFFFF | `--color-border-input` #6E7781 | `--color-border-subtle` #D1D9E0 | `--color-accent` #0B5CAD | `--color-header-bg` #FFFFFF | `--color-focus` #0B5CAD | `--color-danger` #B3261E | environment banner #5C3B00 on #FFF4D6.
-- **Type:** 1rem base, line height 1.5, H1 1.75rem, H2 1.25rem, minimum 0.875rem, tabular numerals.
-- **Max widths:** queue 72rem, detail 52rem, forms 40rem, sign-in 28rem. **Breakpoints:** 40rem and 64rem.
-- **Buttons:** primary filled, secondary outlined, danger outlined red (filled red only for the final "Yes" in a confirm step).
+- **Colours (roles):** `--color-text`, `--color-text-muted` (hints, metadata, the footer) and `--color-heading` (U of T Blue) | `--color-page`, `--color-surface` and `--color-surface-alt` (tinted panels: Demo Accounts, Latest Note, queue filters) | `--color-border-input` (3:1, for input edges) and `--color-border-subtle` (decorative) | `--color-accent` (U of T Blue) with `--color-on-accent` | `--color-link`, a deep teal because the brand teal falls below 4.5:1 on the tinted panel, always underlined, with `--color-link-hover` | `--color-header-bg` (U of T Blue), `--color-header-text`, `--color-header-text-muted` and `--color-nav-current` (sky blue) | `--color-focus` (U of T Blue) and `--color-focus-inverse` (U of T Yellow, inside the header) | `--color-danger` (U of T Magenta) | `--color-banner-text` on `--color-banner-bg` (the amber tone) | `--color-backdrop` behind an open dialog.
+- **Type:** `--font-sans` "Trade Gothic Next", Arial, sans-serif, with no web font loaded (the CSP's `font-src 'self'` and the no-CDN rule exclude Adobe Fonts), so Arial renders wherever Trade Gothic Next is not installed; weights 400 and 700 only (Arial has no 600 or 800 face); 1rem for body copy, hints and error messages; 0.875rem for metadata and badges only; H1 1.75rem, H2 1.25rem, H3 1.125rem; line height 1.5 (headings 1.25); tabular numerals.
+- **Shape and motion:** a 10px radius for cards, buttons, text inputs, textareas, selects, messages and dialogs; pill badges; subtle shadows tinted with U of T Blue; only dialogs animate, fading in and rising slightly inside `prefers-reduced-motion: no-preference`.
+- **Max widths:** queue 72rem, detail 52rem, forms, confirm steps and error pages 40rem, dialogs 32rem, sign-in 28rem. **Breakpoints:** 40rem and 64rem.
+- **Buttons:** primary filled U of T Blue with white text; secondary outlined U of T Blue; danger outlined U of T Magenta (filled only for the final "Yes" in a confirm step). In the header band, Sign Out is outlined in `--color-header-text` and on hover inverts to a white fill with a U of T Blue label; the product name, nav items and user name stay white at rest, on hover and when pressed, the role uses `--color-header-text-muted`, and focus uses the yellow ring. The session dialog's Sign Out is a secondary button.
 - **Icons:** Heroicons (MIT) inline SVG, one anonymous component per icon (`resources/views/components/icon/{name}.blade.php` holding the literal SVG with `aria-hidden="true" focusable="false"`, presentation attributes only, no `style=`), used as `<x-icon.check-circle />`; never `file_get_contents()`, `HtmlString` or `{!! !!}`.
 
 ## JavaScript Inventory

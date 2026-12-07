@@ -1,0 +1,47 @@
+/*
+ * Self-test for contrast.php. Run from the project root:
+ *
+ *   php .claude/skills/uoft-brand/scripts/contrast.php .claude/skills/uoft-brand/scripts/tests/annotations.css
+ *
+ * Expected: exit 1, ending "2 passed | 18 failed". Each group below says what
+ * its lines must do. This prose quotes "@contrast", so it is never read as one.
+ */
+
+:root {
+    --ink: #777777;       /* 4.47:1 on white */
+    --w: #FFFFFF;
+    --edge-a: #008580;    /* 4.4999:1 on white: shows 4.49, never 4.50 */
+    --edge-b: #048199;    /* 4.5600:1 on white: shows 4.56, never 4.55 */
+    --edge-c: #00A3C0;    /* 2.99998:1 on white: shows 2.99, never 3.00 */
+    --dup: #00647B;
+    --dup: #8A8A8A;       /* a repeat: fails, and the last value (3.45:1) is the one checked */
+}
+
+/* Twelve malformed annotations; each must FAIL as malformed, never be skipped:
+ * @contrast --ink on --w > 4.5
+ * @contrast --ink on --w ≥ 4.5
+ * @contrast --ink on --w => 4.5
+ * @contrast --ink on --w <= 4.5
+ * @contrast --ink on --w >=
+ * @contrast --ink on --w,
+ * @contrast --ink on --w >= 4,5
+ * @contrast white on --w >= 1
+ * @contrast var(--ink) on --w >= 1
+ * @Contrast --ink on --w >= 1
+ * @contrast: --ink on --w >= 1
+ * @contrast
+ */
+
+/* Five well-formed annotations that must FAIL (4.47 | 4.47, with the
+ * threshold printed as written, 4.55 | 4.49 | 2.99 | 3.45):
+ * @contrast --ink on --w >= 4.5:1
+ * @contrast --ink on --w >= 4.55
+ * @contrast --edge-a on --w >= 4.5
+ * @contrast --edge-c on --w >= 3
+ * @contrast --dup on --w >= 4.5
+ */
+
+/* Two that must PASS (4.49 under a ceiling | 4.56):
+ * @contrast --edge-a on --w < 4.5
+ * @contrast --edge-b on --w >= 4.5
+ */

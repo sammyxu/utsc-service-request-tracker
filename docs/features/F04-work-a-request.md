@@ -2,12 +2,12 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1, M3, M4 | **Requirements:** R4.1 to R4.8
 
-> **Waiting on Sam:** D-07 (only the assigned agent makes agent changes; Q-05) | D-05 (provisional lifecycle) | D-15 and D-16 (422 for invalid fields; 404 for another requester's request; Q-06) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-07 (only the assigned agent makes agent changes; Q-05) | D-05 (provisional lifecycle) | D-15 and D-16 (422 for invalid fields; 404 for another requester's request; Q-06) | Q-01 (official lifecycle table)
 
 ## In Short
 
 - Agents assign requests to themselves with Assign to Me (unassigned, not final) or Take Over (held by another agent; in the UI, after a confirm step that posts `take_over_from`). Both use `PUT .../assignee`, always assign the caller and never change the state (D-08).
-- Only the assigned agent makes agent changes (D-07, awaiting Sam's confirmation); any other agent gets 403 `not_assignee`.
+- Only the assigned agent makes agent changes (D-07, confirmed by Sam on 2026-12-06); any other agent gets 403 `not_assignee`.
 - The detail page offers only the changes this viewer can make now, from `Lifecycle::availableTo()`; the server re-checks every submission.
 - Non-final changes share one form and one note; Cancel Request, Close Request and Take Over open a confirm step (D-31).
 - Closed and Cancelled requests offer no Assign to Me or Take Over; the API returns 409 `request_in_final_state`.
@@ -17,7 +17,7 @@
 
 > 4 | Work a request | An agent can assign a request to themselves and move it through the lifecycle below.
 
-The table behind "the lifecycle below" was not in the pasted brief (GAP-1, Q-01); the provisional lifecycle (D-05) stands in until it arrives.
+The table behind "the lifecycle below" was not in the pasted brief (GAP-1, Q-01) and cannot be obtained, so the provisional lifecycle (D-05) is the one built and submitted.
 
 ## What It Means
 
@@ -38,7 +38,7 @@ The table behind "the lifecycle below" was not in the pasted brief (GAP-1, Q-01)
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers R4.5's next states and notes, R4.6's actions, R4.8's final states and the seed numbers below. Types: E explicit | I implicit | A assumption (documented in the README).
 
@@ -64,7 +64,7 @@ Here that covers R4.5's next states and notes, R4.6's actions, R4.8's final stat
 
 ## Rules and Behaviour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers the actions table and the final states. Home: [03 Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md#assignment-rules).
 
@@ -89,7 +89,7 @@ R4.6's acceptance table (T-014, T-144). Home: [03](../plans-and-milestones/03-do
 
 ## Screens and Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers the buttons and messages. Full copy: [S6](../wireframes/S6-request-detail-agent.md), [S7](../wireframes/S7-confirm-steps.md) and [S9](../wireframes/S9-messages-and-session-warning.md).
 
@@ -122,7 +122,7 @@ Writes go only through `AssignServiceRequest` and `TransitionServiceRequest` ([0
 
 ## Validation and Errors
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers the final states and the `not_assignee` rows. Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` serves web and API; its `authorize()` denial carries "Only agents can assign requests."
 
@@ -151,7 +151,7 @@ On the web, a domain rejection reaches the detail page's error summary (typed no
 
 ## Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers T-001, T-004, T-014, T-017, T-021, T-022, T-045, T-144, T-145, T-155 and T-193. Run `composer test -- --group=f4`; catalogue: [06](../plans-and-milestones/06-test-strategy.md#transitions-and-assignment-t-020-to-t-047).
 
@@ -176,9 +176,9 @@ Here that covers T-001, T-004, T-014, T-017, T-021, T-022, T-045, T-144, T-145, 
 
 Registers: [01](../plans-and-milestones/01-requirements-review.md#open-questions); decisions: [02](../plans-and-milestones/02-project-plan.md#decisions-register).
 
-- **Q-01** (blocking, M0 exit): the official lifecycle table; meanwhile the provisional lifecycle (D-05).
-- **Q-05:** only the assigned agent makes agent changes, with explicit Take Over (D-07). If Sam chooses any agent, each agent rule becomes `assignedAgentOnly: false` and Take Over is no longer required.
-- **Q-06:** 422 for invalid fields (D-15) and 404 for another requester's request (D-16), each a one-line switch.
+- **Q-01** (answered 2026-12-06): the official lifecycle table cannot be obtained, so the provisional lifecycle (D-05) stands.
+- **Q-05** (answered 2026-12-06): only the assigned agent makes agent changes, with explicit Take Over (D-07). Switching to any agent would make each agent rule `assignedAgentOnly: false` and Take Over unnecessary.
+- **Q-06** (answered 2026-12-06): 422 for invalid fields (D-15) and 404 for another requester's request (D-16), each a one-line switch.
 - **Assumptions:** A-06 | A-07, A-09 and A-11 (provisional) | A-23.
 
 ## Definition of Done
@@ -187,4 +187,4 @@ Registers: [01](../plans-and-milestones/01-requirements-review.md#open-questions
 - [ ] Both endpoints return the documented statuses, codes and messages; `agent_id` is ignored (M3).
 - [ ] S6 shows exactly the actions above for each viewer; the Take Over step works without JavaScript (M4).
 - [ ] T-001, T-004 and every Must test pass; Should and Could tests are written unless the [cut line](../plans-and-milestones/07-milestones.md#cut-line) applies.
-- [ ] Sam has confirmed D-07 (or flipped it), and the actions follow the official table once Q-01 is answered.
+- [ ] The actions follow the provisional lifecycle (D-05); Sam confirmed D-07 on 2026-12-06.

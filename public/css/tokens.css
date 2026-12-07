@@ -1,0 +1,275 @@
+/*
+ * tokens.css | U of T design tokens for the Campus IT Service Request Tracker
+ *
+ * The single source of truth for colour, type, shape, spacing and motion.
+ * Every layout loads it first; base.css, layout.css and components.css use
+ * these custom properties and never a literal colour.
+ *
+ * Four tiers, in this order:
+ *   1. Brand palette (--uoft-*): the seven University of Toronto colours,
+ *      exactly as the brand guide gives them. Nothing else uses this prefix.
+ *   2. Shades (--shade-*): darker versions of three brand colours, derived
+ *      here for contrast. The guide gives no shades; each keeps its hue.
+ *   3. Tone pairs (--tone-*): an ink and a tint per hue, for badges, messages
+ *      and the environment banner.
+ *   4. Roles (--color-*, --font-*, --radius and the rest): what components use.
+ *      Components reach for roles and tone pairs only, never tiers 1 and 2.
+ *
+ * Contrast is checked by machine, not by eye. Each "@contrast" annotation
+ * below states a minimum (">=") or, for a pairing to avoid, a ceiling ("<"),
+ * and this command recomputes every one from the values, exiting 1 on any
+ * failure, malformed annotation or repeated token:
+ *
+ *   php .claude/skills/uoft-brand/scripts/contrast.php
+ *
+ * Never delete, narrow or lower an annotation to make the checker pass: a
+ * failure means the colour changes or the element moves. The uoft-brand
+ * skill (.claude/skills/uoft-brand/SKILL.md) explains the rules.
+ *
+ * Ported on 2026-12-06 from the PGME Call Stipends project (its resident
+ * tokens, Filament theme and slide-deck tokens), consolidated into this one
+ * file and re-verified here.
+ */
+
+:root {
+    /* ---------------------------------------------------------------------
+     * 1. Brand Palette
+     * From the U of T web styling guidelines; PMS references in comments.
+     * --------------------------------------------------------------------- */
+
+    /* Primary */
+    --uoft-blue: #1E3765;          /* PMS 655, U of T Blue */
+
+    /* Secondary: no role uses it directly; teal text uses --shade-teal */
+    --uoft-teal: #007894;          /* PMS 633 */
+
+    /* Accents: small areas only, never a large background, header or footer */
+    --uoft-purple: #6D247A;        /* PMS 2613: carries white text */
+    --uoft-magenta: #AB1368;       /* PMS 227: carries white text */
+    --uoft-sky-blue: #6FC7EA;      /* PMS 2985: carries black text only */
+    --uoft-yellow: #F1C500;        /* PMS 7406: carries black text only */
+    --uoft-lime: #8DBF2E;          /* PMS 376: carries black text only */
+
+    /* ---------------------------------------------------------------------
+     * 2. Shades
+     * --------------------------------------------------------------------- */
+
+    --shade-blue: #16294B;         /* hover and pressed U of T Blue fills */
+    --shade-teal: #00647B;         /* teal for text: links and the teal tone */
+    --shade-magenta: #911058;      /* hover and pressed magenta fills; the magenta tone */
+
+    /* Pairings that look usable but fail; the checker keeps these honest.
+     * White text on the light accents:
+     * @contrast #FFFFFF on --uoft-lime, --uoft-yellow, --uoft-sky-blue < 4.5
+     * Brand teal as text on a tinted panel (hence --shade-teal for text):
+     * @contrast --uoft-teal on --color-surface-alt < 4.5
+     */
+
+    /* ---------------------------------------------------------------------
+     * 3. Tone Pairs
+     * The ink is the text and icon (and a message's 1px border); the tint is
+     * the background. Badges carry a transparent 1px border so the pill keeps
+     * its shape in forced colours; only Cancelled's is drawn, dashed in its ink.
+     * components.css maps each state, priority and message type to a tone
+     * (the Badge Colours table in docs/wireframes/README.md), so a new
+     * lifecycle state needs a mapping, not a new token; until it has one,
+     * it shows in grey. Every ink keeps at least 6:1 on its tint, the
+     * project's badge minimum.
+     * --------------------------------------------------------------------- */
+
+    --tone-blue-ink: var(--uoft-blue);
+    --tone-blue-tint: #E8EEF7;
+    --tone-teal-ink: var(--shade-teal);
+    --tone-teal-tint: #EAF6F9;
+    --tone-amber-ink: #664D00;     /* from Yellow */
+    --tone-amber-tint: #FFF4CC;
+    --tone-green-ink: #2F5D0C;     /* from Lime green */
+    --tone-green-tint: #EEF6E0;
+    --tone-purple-ink: var(--uoft-purple);
+    --tone-purple-tint: #F5EDF7;
+    --tone-magenta-ink: var(--shade-magenta);
+    --tone-magenta-tint: #FCEEF5;
+    --tone-grey-ink: #4A5468;
+    --tone-grey-tint: #EEF1F5;
+    --tone-slate-ink: #2E3646;
+    --tone-slate-tint: #E3E8EF;
+
+    /* @contrast --tone-blue-ink on --tone-blue-tint >= 6
+     * @contrast --tone-teal-ink on --tone-teal-tint >= 6
+     * @contrast --tone-amber-ink on --tone-amber-tint >= 6
+     * @contrast --tone-green-ink on --tone-green-tint >= 6
+     * @contrast --tone-purple-ink on --tone-purple-tint >= 6
+     * @contrast --tone-magenta-ink on --tone-magenta-tint >= 6
+     * @contrast --tone-grey-ink on --tone-grey-tint >= 6
+     * @contrast --tone-slate-ink on --tone-slate-tint >= 6
+     */
+
+    /* ---------------------------------------------------------------------
+     * 4. Roles
+     * --------------------------------------------------------------------- */
+
+    /* Surfaces. The page and panel are cool neutrals leaning toward U of T
+     * Blue, taken from the Call Stipends decks; the guide names no values. */
+    --color-page: #F5F7FA;         /* page background */
+    --color-surface: #FFFFFF;      /* cards, tables, forms, dialogs, messages */
+    --color-surface-alt: #EAF0F8;  /* tinted panels: Demo Accounts, Latest Note, queue filters */
+
+    /* Text */
+    --color-text: #1D2433;         /* body copy: a near-black leaning toward U of T Blue */
+    --color-text-muted: #5B6475;   /* hints, metadata, the footer */
+    --color-heading: var(--uoft-blue);
+    --color-link: var(--shade-teal);
+    --color-link-hover: var(--uoft-blue);
+
+    /* @contrast --color-text on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * @contrast --color-text-muted on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * @contrast --color-heading on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * @contrast --color-link on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * @contrast --color-link-hover on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * Links differ from body text by too little to rely on colour (WCAG
+     * 1.4.1), so links are underlined:
+     * @contrast --color-link on --color-text < 3
+     */
+
+    /* Borders */
+    --color-border-input: #6B778C;  /* text inputs, textareas, selects; native radios draw their own edge */
+    --color-border-subtle: #D5DCE6; /* card edges, table rules, dividers: decorative */
+
+    /* @contrast --color-border-input on --color-surface, --color-page, --color-surface-alt >= 3
+     * A subtle border can never be the edge of a control:
+     * @contrast --color-border-subtle on --color-surface, --color-page, --color-surface-alt < 3
+     */
+
+    /* Accent: primary buttons (filled) and secondary buttons (outlined) */
+    --color-accent: var(--uoft-blue);
+    --color-accent-hover: var(--shade-blue);
+    --color-on-accent: #FFFFFF;
+
+    /* @contrast --color-on-accent on --color-accent, --color-accent-hover >= 4.5
+     * @contrast --color-accent on --color-surface, --color-page, --color-surface-alt >= 4.5
+     */
+
+    /* Header: a U of T Blue band holding the product name, the navigation,
+     * the user block and Sign Out. The product name, nav items and user name
+     * keep --color-header-text at rest, on hover and when pressed (hover adds
+     * an underline); the role takes --color-header-text-muted; Sign Out
+     * inverts on hover. The page's link, accent and focus colours all vanish
+     * on the band. */
+    --color-header-bg: var(--uoft-blue);
+    --color-header-text: #FFFFFF;
+    --color-header-text-muted: #C5D5EE;        /* the role in the user block */
+    --color-nav-current: var(--uoft-sky-blue); /* the 3px bar under the current item */
+
+    /* @contrast --color-header-text on --color-header-bg >= 4.5
+     * @contrast --color-header-text-muted on --color-header-bg >= 4.5
+     * @contrast --color-nav-current on --color-header-bg >= 3
+     * The page's link colours vanish on the band:
+     * @contrast --color-link on --color-header-bg < 3
+     * @contrast --color-link-hover on --color-header-bg < 3
+     */
+
+    /* Focus: outline: var(--focus-width) solid var(--color-focus);
+     *        outline-offset: var(--focus-offset);
+     * Two rings with wide margins: U of T Blue on light surfaces and tints,
+     * U of T Yellow inside the header band. A single mid-tone could reach
+     * 3:1 on both, but only by a sliver. */
+    --color-focus: var(--uoft-blue);
+    --color-focus-inverse: var(--uoft-yellow);
+
+    /* @contrast --color-focus on --color-surface, --color-page, --color-surface-alt >= 3
+     * @contrast --color-focus on --tone-blue-tint, --tone-teal-tint, --tone-amber-tint, --tone-green-tint >= 3
+     * @contrast --color-focus-inverse on --color-header-bg >= 3
+     * Each ring vanishes on the other's ground, the amber banner included:
+     * @contrast --color-focus on --color-header-bg < 3
+     * @contrast --color-focus-inverse on --color-surface, --color-page, --color-banner-bg < 3
+     * Sky blue fails as a ring on light surfaces:
+     * @contrast --uoft-sky-blue on --color-surface < 3
+     */
+
+    /* Danger: error summary, field errors, Cancel Request (outlined) and the
+     * final "Yes" of a confirm step (the only filled danger button) */
+    --color-danger: var(--uoft-magenta);
+    --color-danger-hover: var(--shade-magenta);
+    --color-on-danger: #FFFFFF;
+
+    /* @contrast --color-danger on --color-surface, --color-page, --color-surface-alt >= 4.5
+     * @contrast --color-on-danger on --color-danger, --color-danger-hover >= 4.5
+     */
+
+    /* Messages and the environment banner use tone pairs:
+     * success green | information teal | banner amber */
+    --color-banner-text: var(--tone-amber-ink);
+    --color-banner-bg: var(--tone-amber-tint);
+
+    /* @contrast --color-banner-text on --color-banner-bg >= 4.5 */
+
+    /* Dims the inert page behind an open <dialog>: decorative only */
+    --color-backdrop: rgb(30 55 101 / 0.5);
+
+    /* ---------------------------------------------------------------------
+     * Type
+     * Trade Gothic Next is the U of T primary font, and it is licensed. Call
+     * Stipends loads it from Adobe Fonts, which this project's CSP
+     * (font-src 'self') and no-CDN rule exclude, so it renders only where it
+     * is installed, and Arial, the brand guide's own fallback, renders
+     * everywhere else. --font-mono is a system stack for code only.
+     * --------------------------------------------------------------------- */
+
+    --font-sans: "Trade Gothic Next", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --font-weight-regular: 400;
+    --font-weight-bold: 700;       /* headings, labels, buttons: Arial has no 600 or 800 face */
+    --font-size-base: 1rem;        /* 16px, the brand's minimum: body copy, hints, error messages */
+    --font-size-small: 0.875rem;   /* metadata and badges only */
+    --font-size-h1: 1.75rem;
+    --font-size-h2: 1.25rem;
+    --font-size-h3: 1.125rem;
+    --line-height-body: 1.5;
+    --line-height-heading: 1.25;
+
+    /* ---------------------------------------------------------------------
+     * Shape, Elevation, Focus Geometry and Icons
+     * The brand rounds cards and buttons by at least 10px and keeps shadows
+     * subtle; these shadows are tinted with U of T Blue.
+     * --------------------------------------------------------------------- */
+
+    --radius: 10px;                /* cards, buttons, text inputs, textareas, selects, messages, dialogs */
+    --radius-pill: 999px;          /* badges */
+    --shadow-card: 0 1px 2px rgb(30 55 101 / 0.06), 0 2px 8px rgb(30 55 101 / 0.06);
+    --shadow-dialog: 0 8px 32px rgb(30 55 101 / 0.18);
+    --focus-width: 3px;
+    --focus-offset: 2px;
+    --control-min-height: 2.75rem; /* 44px: every button and text input, and each radio's label row */
+    --icon-size: 1.25em;           /* inline icons in badges, messages and buttons: scales with the text */
+
+    /* ---------------------------------------------------------------------
+     * Layout and Spacing
+     * Breakpoints are 40rem and 64rem; custom properties cannot be used in
+     * @media conditions, so write those two values literally.
+     * --------------------------------------------------------------------- */
+
+    --width-queue: 72rem;          /* My Requests and Request Queue */
+    --width-detail: 52rem;         /* request detail pages */
+    --width-form: 40rem;           /* New Request, confirm steps and error pages */
+    --width-sign-in: 28rem;        /* Sign In */
+    --width-dialog: 32rem;         /* width: min(var(--width-dialog), 100% - 2rem), border-box (base.css) */
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+
+    /* ---------------------------------------------------------------------
+     * Motion
+     * Quick, subtle and rising, per the brand guide. Use only inside
+     * @media (prefers-reduced-motion: no-preference). Dialogs are the only
+     * thing that animates: they fade in and rise into place.
+     * --------------------------------------------------------------------- */
+
+    --motion-duration: 150ms;
+    --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+    --motion-rise: 0.25rem;
+}

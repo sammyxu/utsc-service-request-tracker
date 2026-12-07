@@ -4,14 +4,14 @@
 
 ## In Short
 
-- The pasted brief defines ten required features but lacks the lifecycle table, section 5 (AI Usage) and probably sections 1, 3 and 4 (GAP-1 to GAP-3). This review never invents the missing text.
+- The pasted brief defines ten required features but lacks the lifecycle table, section 5 (AI Usage) and sections 1, 3 and 4 (GAP-1 to GAP-3). On 2026-12-06 Sam confirmed that these parts are missing from Sam's copy and cannot be obtained, so the plan proceeds on the recommended defaults. This review never invents the missing text.
 - The catalogue has 118 requirements: 12 general (RG), 94 across the ten features and 12 project constraints (RC). Each feature spec holds its rows in detail.
 - In the close reading, "at least" and "at minimum" set floors, the "for example" lists are illustrations, and "only", "every" and "any other" are strict.
-- 23 assumptions (A-01 to A-23) go into the README as written. 12 open questions (Q-01 to Q-12) each carry a recommended default, and Q-01 to Q-03 block milestone exits.
-- If Q-08 allows contact, a ready-to-send note asks the brief's author about Q-01 to Q-05 and Q-09.
-- 17 smaller design points found by the document reviews (DP-01 to DP-17) each carry a proposed resolution and the milestone to settle them by.
+- 23 assumptions (A-01 to A-23) go into the README as written, A-01 included, because the lifecycle table cannot be obtained. Sam answered 10 of the 12 questions on 2026-12-06 (Q-01 to Q-08, Q-10 and Q-12); Q-09 and Q-11 keep their recommended defaults, and no question blocks a milestone any longer.
+- The brief's author cannot be contacted (Q-08), so the drafted note to the author is not sent; it stays at the end for reference.
+- 17 smaller design points found by the document reviews (DP-01 to DP-17) each carry a proposed resolution and the milestone to settle them by; DP-01, DP-14 and DP-17 no longer apply.
 
-> **Waiting on Sam:** Q-01 (official lifecycle table) | Q-02 (section 5, AI Usage) | Q-03 (sections 1, 3 and 4) | D-01 and D-02 (stack and front end; Q-07) | D-05 (provisional lifecycle; Q-04) | D-07 (assigned agent only; Q-05) | D-15 and D-16 (status codes; Q-06) | D-24 (Demo Accounts panel; Q-10)
+> **Settled 2026-12-06:** Q-01 (official lifecycle table) | Q-02 (section 5, AI Usage) | Q-03 (sections 1, 3 and 4) | D-01 and D-02 (stack and front end; Q-07) | D-05 (provisional lifecycle; Q-04) | D-07 (assigned agent only; Q-05) | D-15 and D-16 (status codes; Q-06) | D-24 (Demo Accounts panel; Q-10)
 
 ## The Brief
 
@@ -43,19 +43,19 @@ The brief comes from UTSC IITS (Information & Instructional Technology Services)
 
 ## What Is Missing from the Pasted Brief
 
-The paste is incomplete in three places. Each gap has a recommended default that the plan proceeds on. The full brief is an M0 exit gate: Sam pastes the lifecycle table and sections 1, 3, 4 and 5 before M1, or records a go-ahead on the defaults for any part that is genuinely missing.
+The paste is incomplete in three places. Each gap has a recommended default that the plan proceeds on. The full brief is an M0 exit gate: Sam pastes the lifecycle table and sections 1, 3, 4 and 5 before M1, or records a go-ahead on the defaults for any part that is genuinely missing. **Answered 2026-12-06:** all three gaps are genuine (Sam's copy lacks the text, and the brief's author cannot be asked), and Sam chose the defaults.
 
 | ID | Missing Text | Recommended Default | Affects | Resolution Path |
 |---|---|---|---|---|
-| GAP-1 | The lifecycle table ("the lifecycle below", "the table below" in features 4 and 5): states, allowed transitions, who may perform each, note rules | The provisional lifecycle (D-05), defined only in `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php`, tested against the hand-written `tests/Fixtures/lifecycle.php` | F04, F05, F06 (history content), F08 (seeds), F09 (fixture, matrix), F10 (Lifecycle section), UI buttons, API `actions` and `/meta`, wireframes | Q-01 (pasted before M1, then built directly); [the drop-in procedure](03-domain-and-data-design.md#dropping-in-the-official-table) (about 2 hours) only if the table arrives later |
-| GAP-2 | Section 5 (referenced by feature 10's "AI Usage section (see section 5)") | Disclose tools, uses, verification, hand-written parts and data shared; keep the [AI usage log](../ai-usage-log.md) from M0; hand-write the lifecycle fixture and the three brief tests | README AI Usage; possibly how AI may be used during the build itself | Q-02, before any application code (M0 exit) |
-| GAP-3 | Sections 1, 3 and 4 (the paste jumps from the intro to "2. Required Features"); possibly more | No stack mandate; about 30 to 36 hours over four or five focused days (the Must path is about 31 hours; the post-Must queue adds about 4.5); private GitHub repository shared with reviewers; review criteria of correctness, code quality, tests and documentation; local review only, no hosted demo | D-01 stack, scope tiers and cut line, Docker and CI scope, submission materials, Demo Accounts panel risk | Q-03, before M0 ends |
+| GAP-1 | The lifecycle table ("the lifecycle below", "the table below" in features 4 and 5): states, allowed transitions, who may perform each, note rules | The provisional lifecycle (D-05), defined only in `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php`, tested against the hand-written `tests/Fixtures/lifecycle.php` | F04, F05, F06 (history content), F08 (seeds), F09 (fixture, matrix), F10 (Lifecycle section), UI buttons, API `actions` and `/meta`, wireframes | Answered 2026-12-06: cannot be obtained (Q-01, Q-08), so the provisional lifecycle ships with A-01; [the drop-in procedure](03-domain-and-data-design.md#dropping-in-the-official-table) (about 2 hours) applies only if the table ever turns up |
+| GAP-2 | Section 5 (referenced by feature 10's "AI Usage section (see section 5)") | Disclose tools, uses, verification, hand-written parts and data shared; keep the [AI usage log](../ai-usage-log.md) from M0; hand-write the lifecycle fixture and the three brief tests | README AI Usage; possibly how AI may be used during the build itself | Answered 2026-12-06: cannot be obtained, so the default stands, and the README AI Usage section says section 5 was not in the copy received |
+| GAP-3 | Sections 1, 3 and 4 (the paste jumps from the intro to "2. Required Features"); possibly more | No stack mandate; about 30 to 36 hours over four or five focused days (the Must path is about 31 hours; the post-Must queue adds about 4.5); private GitHub repository shared with reviewers; review criteria of correctness, code quality, tests and documentation; local review only, no hosted demo | D-01 stack, scope tiers and cut line, Docker and CI scope, submission materials, Demo Accounts panel risk | Answered 2026-12-06: cannot be obtained; Sam confirmed the defaults, with about 30 hours or more available |
 
 What each gap affects:
 
-- **GAP-1 is the largest.** Buttons, API `actions`, seeds, the transition matrix and the README Lifecycle section all derive from the lifecycle. A table that arrives before M1 is built directly; one that arrives later costs about two hours. The M6 submission gate refuses the provisional lifecycle unless Sam's copy genuinely lacks the table.
-- **GAP-2** decides what the README AI Usage section must contain, and possibly how AI may be used while building. The shipped README never carries a section 5 placeholder.
-- **GAP-3** decides whether the stack, hours, scope tiers and submission materials stand. If sections 3 or 4 impose about 12 to 16 hours, the cut line in [07 Milestones](07-milestones.md) applies.
+- **GAP-1 is the largest.** Buttons, API `actions`, seeds, the transition matrix and the README Lifecycle section all derive from the lifecycle. Sam's copy genuinely lacks the table, so the provisional lifecycle is built and submitted (the M6 gate's genuine-gap case); a table that turned up later would take about two hours to apply.
+- **GAP-2** would have decided what the README AI Usage section must contain, and possibly how AI may be used while building. Without it, the section follows the plan's AI usage default and says that section 5 was not in the copy received; it never carries a placeholder.
+- **GAP-3** would have decided whether the stack, hours, scope tiers and submission materials stand. Sam confirmed the defaults: about 30 hours or more, a private GitHub repository shared with the reviewers, and local review. The cut line in [07 Milestones](07-milestones.md) still applies if the build runs late.
 
 ## Close Reading
 
@@ -94,7 +94,7 @@ Each of the 118 requirements maps to a feature spec and at least one test or a n
 
 **Types:** E explicit (the brief says it) | I implicit (a reviewer will expect it) | A assumption (documented in the README) | S suggested (cheap, makes a feature easier to verify). E and I are Must; A must be documented; S is in scope unless marked Stretch. Across RG and the features: 51 E, 39 I, 9 A and 7 S.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 ### Requirements by Feature
 
@@ -144,18 +144,18 @@ These come from the project's own constraints, not the brief; the brief does not
 | RC.8 | "keep TLS verification on" | The app makes no outbound HTTP calls; no code disables certificate verification (a CI guard greps for TLS-disabling options); tests call `Http::preventStrayRequests()`. | F09 |
 | RC.9 | "Use the framework's built-in, vetted mechanisms for the demo accounts" | Laravel session guard (`Auth::attempt`) for the web and Sanctum tokens for the API; no custom authentication or session code. | F01 |
 | RC.10 | "obviously fictional people and reserved domains (example.com or .test)" | Seeds and factories use fictional names at `example.com`; no Canadian identifiers of any kind. | F08 |
-| RC.11 | "target WCAG 2.1 AA" | Labelled fields, error summary, keyboard operation, visible focus, contrast at least 4.5:1 for text, state never shown by colour alone, and a session time-out warning that lets the user stay signed in (WCAG 2.2.1, Level A; see [Wireframes](../wireframes/README.md)). | F03 |
+| RC.11 | "target WCAG 2.1 AA" | Labelled fields, error summary, keyboard operation, visible focus, contrast at least 4.5:1 for text, 3:1 for input borders, focus indicators and the current-item bar, and 6:1 for state and priority badges (`contrast.php` checks every `@contrast` pairing in `public/css/tokens.css`), state never shown by colour alone, and a session time-out warning that lets the user stay signed in (WCAG 2.2.1, Level A; see [Wireframes](../wireframes/README.md)). | F03 |
 | RC.12 | "Canadian English" | All copy follows the project's writing conventions (see [Wireframes](../wireframes/README.md)). | F10 |
 
 ## Interpretations and Assumptions
 
-This is the README's Assumptions list, worded as it will appear there (in Sam's voice), with reasons. A-01 ships only if the official table never arrives (the M6 submission gate in [07 Milestones](07-milestones.md)). When the table is applied, A-01, the README callout, the OpenAPI "PROVISIONAL codes" description and the PROVISIONAL docblocks are deleted, and A-07 to A-13 are re-derived from the table.
+This is the README's Assumptions list, worded as it will appear there (in Sam's voice), with reasons. A-01 ships, because the official table cannot be obtained (Q-01, answered 2026-12-06; the genuine-gap case of the M6 submission gate in [07 Milestones](07-milestones.md)). If the table ever turns up and is applied, A-01, the README callout, the OpenAPI "Provisional codes" description and the PROVISIONAL docblocks are deleted, and A-07 to A-13 are re-derived from the table.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | ID | Assumption (README Wording) | Reason | Affects |
 |---|---|---|---|
-| A-01 | The copy of the brief I received did not include the lifecycle table, so the app uses a provisional lifecycle defined in `app/Lifecycle/Lifecycle.php` and `app/Enums/ServiceRequestState.php`. Replacing it means editing those two files and the test fixture, then the demo seeds, the lifecycle copy and this README (see Lifecycle > How to Replace the Lifecycle). | GAP-1 (shipped only in that case) | F04, F05 |
+| A-01 | The copy of the brief I received did not include the lifecycle table, and I could not obtain it, so the app uses a provisional lifecycle defined in `app/Lifecycle/Lifecycle.php` and `app/Enums/ServiceRequestState.php`. Replacing it means editing those two files and the test fixture, then the demo seeds, the lifecycle copy and this README (see Lifecycle > How to Replace the Lifecycle). | GAP-1 (ships: Sam's copy lacks the table, confirmed 2026-12-06) | F04, F05 |
 | A-02 | Each user has exactly one role, Requester or Agent. Staff, faculty and students are all Requesters. Roles come from seeding here and from SSO group membership in production. | The brief names two roles | F01 |
 | A-03 | Demo accounts are seeded. There is no registration, password reset or Remember Me. In production, sign-in would use UTORid (Shibboleth) or Microsoft Entra ID single sign-on. | "Seeded demo accounts"; internal tool | F01 |
 | A-04 | Only requesters submit requests. Agents get 403, and there is no submitting on someone's behalf. | "A requester creates a request" | F02 |
@@ -175,28 +175,28 @@ This is the README's Assumptions list, worded as it will appear there (in Sam's 
 | A-18 | Reviewers run the app locally with fictional data. There is no hosted demo, and the repository holds no secrets. | Demo-only credentials | F01, F08 |
 | A-19 | API clients are scripts and tools such as curl or Postman. No browser application on another origin calls the API, so CORS stays closed. | Bearer-token API | F07 |
 | A-20 | Sanctum stores a SHA-256 digest of each API token. It is a lookup digest of a long random token, not a password hash or encryption. Rate-limiter keys are HMAC-SHA-256 digests for the same reason, so the cache table holds neither MD5 values nor plain email or IP addresses. | Approved-crypto list names no lookup digest | F07 |
-| A-21 | Neutral styling with no U of T or UTSC logos. | Brand use needs approval | F03 |
+| A-21 | The interface uses U of T colours and type, but no U of T or UTSC logos. Trade Gothic Next, the U of T typeface, appears only where it is installed; everywhere else the app uses Arial, the brand's web fallback, because it loads no web fonts. | U of T style chosen for this project (Q-12, D-34); logo use needs IITS approval | F03 |
 | A-22 | Notifications, comments, attachments, SLAs, admin screens and search are deliberately out of scope (see What I Would Improve with More Time). | "simple", "small" | F10 |
 | A-23 | Requesters cannot reply inside the tracker. An agent who needs information contacts the requester directly; comments are listed under What I Would Improve with More Time. | Comments are out of scope | F05, F06 |
 
 ## Open Questions
 
-Work proceeds on each recommended default. A question is blocking when some milestone cannot be finished properly without the answer; only Q-01 to Q-03 block.
+Sam answered Q-01 to Q-08, Q-10 and Q-12 on 2026-12-06; Q-09 and Q-11 keep their recommended defaults. Q-01 to Q-03 blocked milestone exits until then; none blocks now.
 
 | ID | Question | Recommended Default | Affects | Blocking | Who Answers |
 |---|---|---|---|---|---|
-| Q-01 | What is the official lifecycle table: states, allowed transitions, who may perform each (requester, any agent, assigned agent) and which need a note? | Provisional lifecycle (D-05) | GAP-1 list | Yes: M0 exit. The full brief that reviewers work from contains the table; paste it before M1. The provisional lifecycle exists only so work is not blocked if the table is delayed, and the M6 submission gate refuses it unless Sam's copy genuinely lacks the table | Sam or the brief's author |
-| Q-02 | What does section 5 require or restrict about AI use during the build and its disclosure? | AI-assisted build, fully disclosed via the [AI usage log](../ai-usage-log.md); fixture and brief tests hand-written | README AI Usage; the way M1 to M5 are carried out | Yes: read before M1 starts | Sam (paste section 5) |
-| Q-03 | Do sections 1, 3 and 4 set a time box, a stack, a submission format, evaluation criteria or hosting? | GAP-3 defaults | D-01, D-02, D-28, scope tiers, cut line, milestone hours | Yes: M0 exit | Sam (paste the sections) |
-| Q-04 | If the official table is silent on actors, may requesters cancel, confirm a resolution and reopen their own requests? | Yes, as in the provisional lifecycle (D-05) | Requester detail actions, five lifecycle rules, seeds, tests | No | Sam or the brief's author |
-| Q-05 | May any agent change a request's state, or only the assigned agent? | Only the assigned agent, with explicit Take Over (D-07) | `not_assignee` rule, agent actions, tests | No | Sam or the brief's author |
-| Q-06 | Status-code style: 422 or 400 for invalid fields; 404 or 403 for another requester's request? | 422 and 404 (D-15, D-16), each a one-line switch | API error contract, about 60 assertions, README Status Codes | No | Sam |
-| Q-07 | Is a Laravel 13 + Blade build without Filament, Livewire or Node acceptable for this submission? | Yes (D-01, D-02) | Whole front end and test style | No (confirm during M0) | Sam |
-| Q-08 | May Sam contact the brief's author with questions? | If yes, send the note "Campus IT Service Request Tracker \| A Few Clarifying Questions" covering Q-01 to Q-05 and Q-09 ([below](#clarifying-questions-for-the-briefs-author)) | Speed of resolving Q-01 to Q-05 | No | Sam |
-| Q-09 | How is the work submitted: repository visibility, reviewer access, deadline, whether to include the `docs/` planning folder? | Private GitHub repository shared with the reviewers; curated `docs/` included; no licence file; two or three README screenshots | M6 checklist, README links | No | Sam |
-| Q-10 | Is the local-only Demo Accounts panel acceptable, given it puts the demo passwords in the Sign In page HTML? | Yes, behind two guards (D-24); otherwise drop the panel and rely on the README table | Sign In screen, two tests | No | Sam |
+| Q-01 | What is the official lifecycle table: states, allowed transitions, who may perform each (requester, any agent, assigned agent) and which need a note? | Answered 2026-12-06: Sam's copy lacks the table, and it cannot be obtained (Q-08), so the provisional lifecycle (D-05) is built and submitted, with A-01 | GAP-1 list | No longer (it was the M0 exit gate). The full brief that reviewers work from contains the table, so the README's How to Replace the Lifecycle shows how it would drop in | Sam or the brief's author |
+| Q-02 | What does section 5 require or restrict about AI use during the build and its disclosure? | Answered 2026-12-06: section 5 cannot be obtained, so the default stands: an AI-assisted build, fully disclosed via the [AI usage log](../ai-usage-log.md); fixture and brief tests hand-written | README AI Usage; the way M1 to M5 are carried out | No longer | Sam (paste section 5) |
+| Q-03 | Do sections 1, 3 and 4 set a time box, a stack, a submission format, evaluation criteria or hosting? | Answered 2026-12-06: the sections cannot be obtained; Sam confirmed the GAP-3 defaults, with about 30 hours or more available | D-01, D-02, D-28, scope tiers, cut line, milestone hours | No longer | Sam (paste the sections) |
+| Q-04 | If the official table is silent on actors, may requesters cancel, confirm a resolution and reopen their own requests? | Answered 2026-12-06: yes, as in the provisional lifecycle (D-05) | Requester detail actions, five lifecycle rules, seeds, tests | No | Sam or the brief's author |
+| Q-05 | May any agent change a request's state, or only the assigned agent? | Answered 2026-12-06: only the assigned agent, with explicit Take Over (D-07) | `not_assignee` rule, agent actions, tests | No | Sam or the brief's author |
+| Q-06 | Status-code style: 422 or 400 for invalid fields; 404 or 403 for another requester's request? | Answered 2026-12-06: 422 and 404 (D-15, D-16), each a one-line switch | API error contract, about 60 assertions, README Status Codes | No | Sam |
+| Q-07 | Is a Laravel 13 + Blade build without Filament, Livewire or Node acceptable for this submission? | Answered 2026-12-06: yes (D-01, D-02) | Whole front end and test style | No | Sam |
+| Q-08 | May Sam contact the brief's author with questions? | Answered 2026-12-06: no, so the note "Campus IT Service Request Tracker \| A Few Clarifying Questions" ([below](#clarifying-questions-for-the-briefs-author)) is not sent | Speed of resolving Q-01 to Q-05 | No | Sam |
+| Q-09 | How is the work submitted: repository visibility, reviewer access, deadline, whether to include the `docs/` planning folder? | Private GitHub repository shared with the reviewers (Sam confirmed this part on 2026-12-06, with Q-03); curated `docs/` included; no licence file; two or three README screenshots | M6 checklist, README links | No | Sam |
+| Q-10 | Is the local-only Demo Accounts panel acceptable, given it puts the demo passwords in the Sign In page HTML? | Answered 2026-12-06: yes, behind two guards (D-24) | Sign In screen, two tests | No | Sam |
 | Q-11 | How should error pages name IITS support? | "IT support" (generic; no invented phone numbers or email addresses) | Error page copy, 500 messages | No | Sam (IITS naming) |
-| Q-12 | Neutral or U of T-inspired visual style, and are there approved IITS brand assets? | Neutral palette (D-34); U of T-inspired variant is Stretch | CSS tokens, mockups | No | Sam |
+| Q-12 | Neutral or U of T-inspired visual style, and are there approved IITS brand assets? | Answered 2026-12-06: the U of T design tokens and uoft-brand skill from the Call Stipends project (`public/css/tokens.css`, D-34). There are still no approved IITS brand assets, so there are no logos (A-21) | CSS tokens, mockups | No | Sam |
 
 ## Design Points to Settle During the Build
 
@@ -204,7 +204,7 @@ The independent document reviews found these smaller gaps and contradictions ins
 
 | ID | Design Point | Where It Arises | Proposed Resolution | Settle By |
 |---|---|---|---|---|
-| DP-01 | If the official table has an "Assigned" state, recording Assign to Me as one `state_changed` entry with the agent columns filled would break the event-type rules, the T-036 replay invariant and the history sentences | [03](03-domain-and-data-design.md#dropping-in-the-official-table), [F05](../features/F05-lifecycle-rules.md#open-questions-and-assumptions), [F06](../features/F06-history.md#open-questions-and-assumptions) | Write two entries in the same transaction: `assignee_changed`, then `state_changed` (New to Assigned). The event rules and the invariant stay as they are | M1, only if Q-01 brings an Assigned state |
+| DP-01 | If the official table has an "Assigned" state, recording Assign to Me as one `state_changed` entry with the agent columns filled would break the event-type rules, the T-036 replay invariant and the history sentences | [03](03-domain-and-data-design.md#dropping-in-the-official-table), [F05](../features/F05-lifecycle-rules.md#open-questions-and-assumptions), [F06](../features/F06-history.md#open-questions-and-assumptions) | Write two entries in the same transaction: `assignee_changed`, then `state_changed` (New to Assigned). The event rules and the invariant stay as they are | No longer applies: the official table cannot be obtained (Q-01) |
 | DP-02 | Descriptions have CRLF normalized to LF but notes do not, so web notes count line breaks twice against `max:2000`; R6.3 says notes are kept "as typed" while notes are trimmed | [F06](../features/F06-history.md#open-questions-and-assumptions), [04](04-api-design.md) | Trim notes and normalize CRLF to LF before validation, exactly as for descriptions; read R6.3's "as typed" as "as typed, after trimming" | M1 |
 | DP-03 | The title rules have no `bail`, so a non-string title can show three messages at once | [F02](../features/F02-submit-a-request.md#open-questions-and-assumptions), [04](04-api-design.md) | Add `bail` to the title and description rules so only the first failure is reported | M1 |
 | DP-04 | History of creation and assignment is a Should extra in the scope, but T-040, T-042 and T-100 test it at Must tier, and the T-036 invariants assume the `created` entry exists | [02](02-project-plan.md), [F06](../features/F06-history.md#open-questions-and-assumptions) | Promote both entry types to Must; they cost little and the invariants depend on them | M1 |
@@ -217,16 +217,16 @@ The independent document reviews found these smaller gaps and contradictions ins
 | DP-11 | The list summary line has no singular form, so one result reads "1 requests" | [S2](../wireframes/S2-my-requests.md), [S5](../wireframes/S5-request-queue.md) | Pluralize the summary line ("1 request", "15 requests") | M4 |
 | DP-12 | S2 details the design leaves open: maximum width, a page number past the end, pagination with a single page, and whether requesters get any filters | [S2](../wireframes/S2-my-requests.md) | 72rem, as on S5; past the end shows the empty state with a link to page 1; hide pagination when there is only one page; no filters on S2 in this version (the API's `state` filter still works for requesters) | M4 |
 | DP-13 | Double-submit protection on New Request (`submit-once.js`) is a Should with no milestone task or test | [F02](../features/F02-submit-a-request.md#open-questions-and-assumptions), [07](07-milestones.md) | Add it to M4 as a Should task and to the probe list as a manual check; the server-side `Idempotency-Key` stays Stretch | M4 |
-| DP-14 | D-05's rationale says removing requester rights deletes the six requester seed stories, while the drop-in procedure updates them | [02](02-project-plan.md), [03](03-domain-and-data-design.md#dropping-in-the-official-table), [F08](../features/F08-database.md#open-questions-and-assumptions) | Follow the drop-in procedure: update the six seed paths so the 20 seeded requests still cover every state | When Q-01 is answered |
+| DP-14 | D-05's rationale says removing requester rights deletes the six requester seed stories, while the drop-in procedure updates them | [02](02-project-plan.md), [03](03-domain-and-data-design.md#dropping-in-the-official-table), [F08](../features/F08-database.md#open-questions-and-assumptions) | Follow the drop-in procedure: update the six seed paths so the 20 seeded requests still cover every state | No longer applies: the official table cannot be obtained (Q-01) |
 | DP-15 | The README notice that Docker listens on 127.0.0.1 has no variant for when Docker does not ship, and Docker is the first item the cut line drops | [F08](../features/F08-database.md#open-questions-and-assumptions), [F10](../features/F10-readme.md) | Show that sentence only if the Docker path ships | M5 |
 | DP-16 | `prohibitDestructiveCommands` (refusing commands such as `migrate:fresh` in production) has no test, and T-105 does not cover `POST` on the history URL | [F08](../features/F08-database.md#open-questions-and-assumptions), [F06](../features/F06-history.md#open-questions-and-assumptions) | Add one small test for each, or record them as configuration-only checks in 06 | M5 |
-| DP-17 | Under the minimal fallback (a time box under 10 hours): how an In Progress request keeps an assigned agent once any agent may act, and how the seeds are re-derived | [03](03-domain-and-data-design.md#minimal-fallback), [F08](../features/F08-database.md#open-questions-and-assumptions) | Only if that tier is used: Start Work assigns the acting agent when the request is unassigned, and the seeds are rebuilt for the minimal lifecycle | Only if Q-03 sets a time box under 10 hours |
+| DP-17 | Under the minimal fallback (a time box under 10 hours): how an In Progress request keeps an assigned agent once any agent may act, and how the seeds are re-derived | [03](03-domain-and-data-design.md#minimal-fallback), [F08](../features/F08-database.md#open-questions-and-assumptions) | Only if that tier is used: Start Work assigns the acting agent when the request is unassigned, and the seeds are rebuilt for the minimal lifecycle | No longer applies: Sam has about 30 hours or more (Q-03) |
 
 ## Brief Coverage at a Glance
 
 Where each feature is designed and built, and its key tests; the README's Brief Coverage table (R10.10) grows from this one. Every E requirement has a Must test except the README prose items (RG.1, R10.1, R10.3 to R10.6), which are manual or `readme-smoke` checks.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Brief Feature | Design Home | Milestone | Key Tests |
 |---|---|---|---|
@@ -243,7 +243,7 @@ Where each feature is designed and built, and its key tests; the README's Brief 
 
 ## Clarifying Questions for the Brief's Author
 
-Send this note during M0, and only if Q-08 allows contacting the brief's author. It covers Q-01, Q-04, Q-05, Q-02, Q-03 and Q-09, in that order. Keep the date it was sent: if the table never arrives, the M6 submission gate requires that the author was asked before shipping on the provisional lifecycle, and the README callout can say when.
+**Not sent.** Sam cannot contact the brief's author (Q-08, answered 2026-12-06), so this note stays here for reference only. It covers Q-01, Q-04, Q-05, Q-02, Q-03 and Q-09, in that order.
 
 > **Subject:** Campus IT Service Request Tracker | A Few Clarifying Questions
 >

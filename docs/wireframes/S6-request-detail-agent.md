@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests/{id} | **Seen By:** Agent
 
-> **Waiting on Sam:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | Q-01 (official lifecycle table) | Q-05 (any agent or only the assigned agent)
+> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | Q-01 (official lifecycle table) | Q-05 (any agent or only the assigned agent)
 
 ## In Short
 
@@ -17,7 +17,7 @@ Everything an agent needs to work one request: take responsibility for it, move 
 
 ## Wireframe (Desktop)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in [S4](S4-request-detail-requester.md#wireframe-desktop). Avery Agent on SR-0016 (In Progress, assigned to Avery), seeded 6 Dec 2026.
 
@@ -80,7 +80,7 @@ Other situations, Actions section only:
 
 ## Wireframe (Narrow Screen)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Below 40rem the buttons go full width; everything else follows S4.
 
@@ -114,7 +114,7 @@ Below 40rem the buttons go full width; everything else follows S4.
 
 ## Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Everything not listed here is as in [S4](S4-request-detail-requester.md#copy).
 
@@ -144,7 +144,7 @@ Status lines, agent column:
 
 ## States
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Not drawn:** New, assigned to me: Note with Start Work (primary), then Cancel Request below the divider. On Hold, assigned to me: Note with Resume Work (primary), then Cancel Request. Neither hint has a "Required for" list. Closed or Cancelled: the notice "No further changes can be made." and no buttons.
 - **Validation error:** a change that needs a note, sent without one, returns with the rule's message on `#note` (for example "Enter a note explaining why the request is on hold.") and the typed text kept (messages: [API Design](../plans-and-milestones/04-api-design.md)).
@@ -166,7 +166,7 @@ Status lines, agent column:
 
 ## Requirements and Tests
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Requirements:** R3.5 | R3.6 | R4.1 | R4.4 | R4.5 | R4.6 | R4.7 | R4.8 | R5.1 | R5.3 | R5.6 | R5.7 | R6.3 | RG.6 | A-07 | A-16
 - **Tests:** T-004 | T-005 | T-144 | T-145 | T-146 | T-147 | T-148 | T-156 | T-158 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))

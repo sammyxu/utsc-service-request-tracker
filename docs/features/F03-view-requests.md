@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
 
-> **Waiting on Sam:** D-16 (404, not 403, for another requester's request; Q-06) | D-05 (provisional lifecycle: State filter options and detail-page dates) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request; Q-06) | D-05 (provisional lifecycle: State filter options and detail-page dates) | Q-01 (official lifecycle table)
 
 ## In Short
 
@@ -38,7 +38,7 @@ Feature 9 adds the matching test: "a requester cannot view another requester's r
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers R3.4's six states, R3.6's dates and the seed numbers below. Types: E explicit | I implicit | S suggested (E and I are Must; S is a Should) | RC project constraint (Not Required by the Brief, but binding).
 
@@ -62,7 +62,7 @@ These two project constraints (RC) are Not Required by the Brief but are binding
 | ID | Source (Verbatim) | Acceptance Criterion |
 |---|---|---|
 | RC.7 | "No eval, exec or innerHTML without sanitization" | No Alpine, Livewire or Filament; no `eval`, `exec`, `new Function`, `innerHTML` or `{!! !!}`; Pest arch preset and CI greps enforce it. |
-| RC.11 | "target WCAG 2.1 AA" | Labelled fields, error summary, keyboard operation, visible focus, contrast at least 4.5:1 for text, state never shown by colour alone, and a session time-out warning that lets the user stay signed in (WCAG 2.2.1, Level A; see [Wireframes](../wireframes/README.md#accessibility-requirements)). |
+| RC.11 | "target WCAG 2.1 AA" | Labelled fields, error summary, keyboard operation, visible focus, contrast at least 4.5:1 for text, 3:1 for input borders, focus indicators and the current-item bar, and 6:1 for state and priority badges (`contrast.php` checks every `@contrast` pairing in `public/css/tokens.css`), state never shown by colour alone, and a session time-out warning that lets the user stay signed in (WCAG 2.2.1, Level A; see [Wireframes](../wireframes/README.md#accessibility-requirements)). |
 
 Tests: RC.7 is covered by T-150, T-172, T-175, T-176, T-179 and T-190 (M0, M4 and M5); RC.11 by T-140, T-151, T-153, T-183, T-191 and T-194 (M4).
 
@@ -103,7 +103,7 @@ Single-request API responses add `description`, `category`, `category_label`, `a
 
 ## Screens and Copy
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers the State filter options and status lines. Full copy: [wireframes](../wireframes/README.md).
 
@@ -140,7 +140,7 @@ F03 never writes. The data model and the indexes behind the filters and sort liv
 
 ## Validation and Errors
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers the state codes in the `state` message. API only; the web ignores invalid values. Home: [04 API Design](../plans-and-milestones/04-api-design.md).
 
@@ -188,7 +188,7 @@ T-003 lives in `tests/Feature/Brief/BriefMinimumTest.php`, carries the groups `b
 
 ### Test Catalogue for F03
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Here that covers T-011, T-035, T-087, T-143 and T-148. Layers: U unit | INT feature without HTTP | API | WEB | STATIC code scan | BR browser.
 
@@ -226,11 +226,11 @@ The registers live in [01 Requirements Review](../plans-and-milestones/01-requir
 
 | ID | Question | Default | Effect on F03 |
 |---|---|---|---|
-| Q-01 | What is the official lifecycle table? Blocking at M0 exit. | The provisional lifecycle (D-05) | State filter options, status lines, detail dates |
-| Q-06 | 422 or 400 for invalid fields; 404 or 403 for another requester's request? | 422 and 404 (D-15, D-16), each a one-line switch | R3.2 and its tests |
-| Q-12 | Neutral or U of T-inspired visual style? | Neutral palette (D-34) | Styling (A-21) |
+| Q-01 | What is the official lifecycle table? | Answered 2026-12-06: it cannot be obtained, so the provisional lifecycle (D-05) stands | State filter options, status lines, detail dates |
+| Q-06 | 422 or 400 for invalid fields; 404 or 403 for another requester's request? | Answered 2026-12-06: 422 and 404 (D-15, D-16), each a one-line switch | R3.2 and its tests |
+| Q-12 | Neutral or U of T-inspired visual style? | Answered 2026-12-06: the U of T design tokens (`public/css/tokens.css`, D-34) | Styling, including the state and priority badge tones in [Badge Colours](../wireframes/README.md#badge-colours); no logos (A-21) |
 
-Assumptions: **A-12** numbers derived from the id | **A-13** which dates each page shows, in Toronto time | **A-15** the status-code policy | **A-16** requesters see agents' names, not their email addresses | **A-21** neutral styling with no U of T or UTSC logos.
+Assumptions: **A-12** numbers derived from the id | **A-13** which dates each page shows, in Toronto time | **A-15** the status-code policy | **A-16** requesters see agents' names, not their email addresses | **A-21** U of T colours and type, but no U of T or UTSC logos.
 
 ## Definition of Done
 
@@ -240,4 +240,4 @@ Assumptions: **A-12** numbers derived from the id | **A-13** which dates each pa
 - [ ] Detail pages show every display item and the extra dates when set; only agents see email addresses.
 - [ ] T-003, T-006 and every Must test above pass; Should and Could tests are written unless the cut line in [07 Milestones](../plans-and-milestones/07-milestones.md) applies.
 - [ ] RC.7 and RC.11: T-140, T-150, T-172 and T-183 pass, and the manual accessibility check in the [wireframes README](../wireframes/README.md#accessibility-requirements) shows no serious or critical axe issues.
-- [ ] Sam has confirmed D-16 (or switched to 403), and the State filter options follow the official table once Q-01 is answered.
+- [ ] The State filter options follow the provisional lifecycle (D-05); Sam confirmed D-16 on 2026-12-06.

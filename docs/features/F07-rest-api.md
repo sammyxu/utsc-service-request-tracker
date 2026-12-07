@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
 
-> **Waiting on Sam:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
 
 ## In Short
 
@@ -58,7 +58,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 
 R7.5, R7.9 and R7.13 depend on the lifecycle rules:
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Given, When, Then:**
 
@@ -89,7 +89,7 @@ The base path is `/api/v1`, and every response is JSON. The ten endpoints group 
 
 Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
-**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "PROVISIONAL codes until the official lifecycle table is supplied."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
+**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Provisional codes: the copy of the brief received had no lifecycle table (README, assumption A-01)."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
 
 ## Data
 
@@ -133,7 +133,7 @@ The `state` parameter's message lists the state codes, which follow the provisio
 
 Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md). The brief's mandatory test T-003 belongs here; brief tests T-001 and T-002 ([F09](F09-automated-tests.md)) also run over `/transitions`.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 T-020 and T-079 follow the hand-written fixture unchanged; T-001 and T-002 re-pick their example pairs.
 
@@ -176,14 +176,14 @@ T-020 and T-079 follow the hand-written fixture unchanged; T-001 and T-002 re-pi
 
 ## Open Questions and Assumptions
 
-Sam settles the blocking questions at the M0 exit; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md).
+Sam settled these questions on 2026-12-06; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md).
 
 | ID | Effect on F07 |
 |---|---|
-| Q-01 (blocking) | The official table changes the rules behind `/transitions`, `actions`, `/meta` and the walkthrough; no route or controller changes |
-| Q-03 (blocking) | A short time box drops OpenAPI, then `/meta`; under 10 hours `/me`, `/meta` and `/history` go too |
-| Q-05 | If any agent may act, each rule's `assignedAgentOnly` becomes `false` and `not_assignee` falls away (D-07) |
-| Q-06 | 422 or 400 (one constant, `ApiErrorResponse::VALIDATION_STATUS`) and 404 or 403 (D-15, D-16); about 60 assertions follow |
+| Q-01 (answered 2026-12-06: cannot be obtained) | Only if the official table ever turns up: it changes the rules behind `/transitions`, `actions`, `/meta` and the walkthrough; no route or controller changes |
+| Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops OpenAPI, then `/meta`; the under-10-hours cuts to `/me`, `/meta` and `/history` do not apply |
+| Q-05 (answered 2026-12-06: assigned agent only) | `not_assignee` stays (D-07); any-agent rules would set `assignedAgentOnly` to `false` |
+| Q-06 (answered 2026-12-06: 422 and 404) | Each is a one-line switch (D-15, D-16; `ApiErrorResponse::VALIDATION_STATUS` for D-15); about 60 assertions follow |
 | A-15 | The README states the status-code policy |
 | A-19 | Clients are scripts and tools, so CORS stays closed |
 | A-20 | Token digests and limiter keys are lookup digests, not password hashing |
@@ -198,4 +198,4 @@ Sam settles the blocking questions at the M0 exit; details are in the [Requireme
 - [ ] `composer ci` is green; M3 closes with `feat: add versioned JSON API`.
 - [ ] The Curl Walkthrough runs as written on fresh seeds (M6).
 - [ ] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint.
-- [ ] After the official table arrives: the provisional examples, the walkthrough and the OpenAPI `State` description are updated.
+- [ ] If the official table ever turns up: the provisional examples, the walkthrough and the OpenAPI `State` description are updated.

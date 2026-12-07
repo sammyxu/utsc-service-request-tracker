@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 to M6 | **Requirements:** R10.1 to R10.11, RG.1, RG.10, RG.11, RC.12
 
-> **Waiting on Sam:** D-01 (stack) | D-02 (no Node build) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 and D-16 (status codes) | Q-01 (official lifecycle table) | Q-02 (section 5, AI Usage) | Q-03 (time box)
+> **Settled 2026-12-06:** D-01 (stack) | D-02 (no Node build) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 and D-16 (status codes) | Q-01 (official lifecycle table) | Q-02 (section 5, AI Usage) | Q-03 (time box)
 
 ## In Short
 
@@ -37,7 +37,7 @@ Features 1 and 7 add README content: "Document the credentials in your README (d
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Required by the Brief).
 
@@ -46,8 +46,8 @@ Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Requ
 | R10.1 | "How to install and run it" | E | Prerequisites with versions; a quick start of at most three commands; the URL; the reset command. (Docker alternative: S, in the post-Must queue.) | `readme-smoke`; fresh-clone quick start by hand (M5) |
 | R10.2 | "demo accounts" | E | The Demo Accounts table matches the seeder exactly. | T-165 (M2) |
 | R10.3 | "a short architecture overview" | E | One screen: stack, layer diagram, where the rules live, data model pointer, key decisions (draft below). | README review (M5) |
-| R10.4 | "assumptions you made" | E | A numbered list (A-01 to A-23; A-01 only if the official table never arrives) with a one-line reason each; provisional items flagged. | README review (M5) |
-| R10.5 | "an AI Usage section (see section 5)" | E | A section titled exactly "AI Usage" that meets section 5 of the brief (pasted before M1): tools, uses, verification, hand-written parts, data shared; the shipped README never contains a section 5 placeholder. | Log reconciliation (M6) |
+| R10.4 | "assumptions you made" | E | A numbered list (A-01 to A-23; A-01 ships, because the official table cannot be obtained) with a one-line reason each; provisional items flagged. | README review (M5) |
+| R10.5 | "an AI Usage section (see section 5)" | E | A section titled exactly "AI Usage" covering tools, uses, verification, hand-written parts and data shared. Section 5 of the brief cannot be obtained (Q-02, answered 2026-12-06), so the section says it was not in the copy received; the shipped README never contains a section 5 placeholder. | Log reconciliation (M6) |
 | R10.6 | "what you would improve with more time" | E | A prioritized list with one line of reasoning each (seed list in the [Project Plan](../plans-and-milestones/02-project-plan.md)). | README review (M5) |
 | R10.7 | from feature 7 | I | API documentation in the README, pointing to `docs/api/openapi.yaml`. | T-167 (M3) |
 | R10.8 | from feature 9 | I | How to run the tests. | README review (M5) |
@@ -63,13 +63,13 @@ Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Requ
 
 ## Rules and Behaviour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 The Lifecycle section (heading 11), the Guided Tour and the heading 1 callout depend on the lifecycle; the other headings do not.
 
 ### README Headings (in Order)
 
-1. **Campus IT Service Request Tracker** (H1): one-paragraph summary; CI badge. Only if the official table never arrives (M6 submission gate), a callout: "The copy of the brief I received did not include the lifecycle table. Until it is available, the app uses the provisional lifecycle described under Lifecycle; How to Replace the Lifecycle explains the swap." (plus "I asked IITS for the table on <date>." when Q-08 allowed asking).
+1. **Campus IT Service Request Tracker** (H1): one-paragraph summary; CI badge. Because the official table cannot be obtained (the M6 submission gate's genuine-gap case), a callout: "The copy of the brief I received did not include the lifecycle table, and I could not obtain it, so the app uses the provisional lifecycle described under Lifecycle; How to Replace the Lifecycle explains the swap." (Q-08 ruled out asking IITS, so there is no "I asked" line.)
 2. **Contents**
 3. **Quick Start (Native PHP):** prerequisites: PHP 8.3 or later with Argon2 support (libargon2 or the sodium extension; `php -r "echo defined('PASSWORD_ARGON2ID') ? 'ok' : 'missing';"` prints ok, otherwise use the Docker quick start) and the `pdo_sqlite`, `mbstring`, `openssl`, `dom`, `xml`, `xmlwriter`, `ctype`, `fileinfo` and `tokenizer` extensions (Ubuntu: `sudo apt install php8.3-cli php8.3-sqlite3 php8.3-mbstring php8.3-xml unzip`); Composer 2; after cloning, `composer check-platform-reqs --lock` lists anything missing. Then `git clone ...`, `composer setup`, `composer dev`; open `http://localhost:8000`; reset with `composer demo:reset`. Notes: "`composer setup` is a full reset: it rebuilds the database and generates a new key." and "Start the app with `composer dev` (it runs `php artisan serve`). Laravel 13's `php artisan dev` needs Node and is not used here."
 4. **Quick Start (Docker)** (if the Docker path ships): `docker compose up --build`, then open `http://localhost:8000` (the log prints 0.0.0.0, which some browsers will not open); "The container is published on 127.0.0.1 only, so other computers on your network cannot reach the demo."; tests with `docker compose run --rm app php artisan test`; reset with `docker compose down -v`, then `docker compose up`.
@@ -82,8 +82,8 @@ The Lifecycle section (heading 11), the Guided Tour and the heading 1 callout de
 11. **Lifecycle:** state table, rule table, Mermaid diagram, "How to Replace the Lifecycle" ([Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table)).
 12. **Data Model:** the Mermaid ERD ([Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md)).
 13. **Security Notes:** Argon2id, AES-256-GCM, CSRF, escaping, CSP, parameterized queries, throttling (rate-limiter keys are HMAC-SHA-256 digests), generic errors with a reference, no committed secrets (gitleaks in CI), demo seeder guard, SHA-256 token digests (A-20), the framework's own SHA-1 use (SD-29), production SSO path ([Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md)).
-14. **Accessibility:** WCAG 2.1 AA target (AODA requires 2.0 AA); what was tested (keyboard, VoiceOver, zoom, axe); the session time-out warning; known gap: "Without JavaScript, the 60-minute session still ends without a warning."
-15. **Assumptions:** A-01 to A-23 (A-01 only in the genuine-gap case), numbered, each with its reason.
+14. **Accessibility:** WCAG 2.1 AA target (AODA requires 2.0 AA); what was tested (keyboard, VoiceOver, zoom, axe, and the colour pairings in `public/css/tokens.css` with `contrast.php`); the session time-out warning; known gap: "Without JavaScript, the 60-minute session still ends without a warning."
+15. **Assumptions:** A-01 to A-23 (A-01 ships: the genuine-gap case applies), numbered, each with its reason.
 16. **AI Usage** (exact title; [see below](#ai-usage-and-improvements)).
 17. **What I Would Improve with More Time** ([seed list](../plans-and-milestones/02-project-plan.md)).
 
@@ -101,7 +101,7 @@ Layer diagram and rule locations: [Project Plan](../plans-and-milestones/02-proj
 
 ### Brief Coverage and Guided Tour
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 #### Brief Coverage Table (Skeleton)
 
@@ -132,7 +132,7 @@ Opening line: "Start from fresh demo data: `composer demo:reset` (Docker: `docke
 
 ### AI Usage and Improvements
 
-- **AI Usage** is written at M5 from the [AI Usage Log](../ai-usage-log.md), with H3 headings Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools | Section 5 Requirements; it also discloses `AGENTS.md`. It states that the only credential AI tools see is the published demo password, and names the hand-written parts (the lifecycle fixture, the three brief tests, `Lifecycle.php`, the actions, the policy and the sign-in and token controllers). Approach: [Project Plan](../plans-and-milestones/02-project-plan.md).
+- **AI Usage** is written at M5 from the [AI Usage Log](../ai-usage-log.md), with H3 headings Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools, after a one-sentence introduction saying section 5 was not in the copy of the brief received; it also discloses `AGENTS.md` and the uoft-brand skill (`.claude/skills/uoft-brand/`, ported from the Call Stipends project). It states that the only credential AI tools see is the published demo password, and names the hand-written parts (the lifecycle fixture, the three brief tests, `Lifecycle.php`, the actions, the policy and the sign-in and token controllers). Approach: [Project Plan](../plans-and-milestones/02-project-plan.md).
 - **What I Would Improve with More Time** keeps the order of the 17-item seed list in the [Project Plan](../plans-and-milestones/02-project-plan.md), one line of reasoning each.
 
 ### How the README Grows
@@ -157,7 +157,7 @@ T-165, T-166 and T-167 fail when a marked table drifts from the seeder, the fixt
 
 ## Edge Cases
 
-- Sam's copy of the brief genuinely lacks the table (M6 gate): A-01 and the heading 1 callout ship.
+- Sam's copy of the brief genuinely lacks the table (M6 gate; **this case applies**, confirmed 2026-12-06): A-01 and the heading 1 callout ship.
 - Table after M1: apply the drop-in, update Lifecycle and A-07 to A-13, re-pick the tour and walkthrough if their states disappear, then delete A-01 and the PROVISIONAL markers.
 - Queue cut: the cut line drops Docker first, then OpenAPI (see [Milestones](../plans-and-milestones/07-milestones.md)); without them, drop heading 4 and the OpenAPI pointer and check the quick start by hand.
 - Windows checkouts: `ReadmeTable` normalizes `\r\n`.
@@ -168,8 +168,8 @@ T-165 (Must, M2), T-166 (Should, M1) and T-167 (Must, M3) check the marked table
 
 ## Open Questions and Assumptions
 
-- **Q-01:** Lifecycle, Guided Tour, Curl Walkthrough and A-07 to A-13; A-01 only in the genuine-gap case. **Q-02:** AI Usage. **Q-03:** whether Docker, OpenAPI and `readme-smoke` ship.
-- **Q-06:** the Status Codes section. **Q-08:** the "I asked IITS" line. **Q-09:** screenshots, curated `docs/`, no licence file.
+- **Q-01 (answered 2026-12-06: the table cannot be obtained):** the Lifecycle, Guided Tour, Curl Walkthrough and A-07 to A-13 follow the provisional lifecycle, and A-01 ships. **Q-02 (section 5 cannot be obtained):** AI Usage follows the default. **Q-03 (defaults confirmed, about 30 hours or more):** Docker, OpenAPI and `readme-smoke` ship if the post-Must queue reaches them.
+- **Q-06 (answered 2026-12-06: 422 and 404):** the Status Codes section. **Q-08 (answered: no contact):** no "I asked IITS" line. **Q-09 (default; private repository confirmed):** screenshots, curated `docs/`, no licence file.
 - **A-01, A-17, A-22:** see What It Means.
 
 ## Definition of Done

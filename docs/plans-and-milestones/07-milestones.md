@@ -6,14 +6,14 @@
 
 - Seven milestones, M0 to M6, take about 31 hours of focused work on the Must path (range 27 to 37). A post-Must queue of about 4.5 hours follows M5's Must exit.
 - Walking skeleton first: M0 builds a secure, tested skeleton, and M1 proves the domain with tests before the API (M3) and the web UI (M4) are built on it.
-- The full brief (the lifecycle table and sections 1, 3, 4 and 5) is the M0 exit gate. M1 builds the official lifecycle directly when it is available; the PROVISIONAL lifecycle (D-05) stands in only while the table is delayed.
+- The full brief (the lifecycle table and sections 1, 3, 4 and 5) was the M0 exit gate. On 2026-12-06 Sam confirmed those parts are missing from Sam's copy and cannot be obtained, so M1 builds the PROVISIONAL lifecycle (D-05), which Sam confirmed.
 - Every milestone ends with a green `composer ci` and writes its own part of the README; M0 to M5 each close with a Conventional Commit, and M6 with the `v1.0.0` tag.
 - If time runs short, the cut line drops the post-Must queue from its end, then the Demo Accounts panel and environment banner, then unwritten Should-tier tests. The ten features, the three brief tests with their web twins, the lifecycle matrix, the security configuration, the session time-out warning and the README are always kept.
-- M6 is the submission gate: no submission on the PROVISIONAL lifecycle unless Sam's copy of the brief genuinely lacks the table. Then come the 19 probes, the final checks and the `v1.0.0` tag.
+- M6 is the submission gate. Its genuine-gap case applies: the submission ships on the PROVISIONAL lifecycle with assumption A-01 and the README callout. Then come the 19 probes, the final checks and the `v1.0.0` tag.
 
-> **Waiting on Sam:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (server-rendered Blade, no Node build) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-02 (brief section 5) | Q-03 (brief sections 1, 3 and 4)
+> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (server-rendered Blade, no Node build) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-02 (brief section 5) | Q-03 (brief sections 1, 3 and 4)
 
-Q-01 to Q-03 gate the exit from M0. The decisions are argued in the [Decisions Register](02-project-plan.md#decisions-register) and the questions are set out in [Open Questions](01-requirements-review.md#open-questions); work proceeds on the recommended defaults until Sam confirms or overrides them.
+Sam settled all ten on 2026-12-06: the seven decisions as recommended, and Q-01 to Q-03 with the finding that the missing parts of the brief cannot be obtained, which meets the M0 brief gate. The decisions are argued in the [Decisions Register](02-project-plan.md#decisions-register) and the questions are set out in [Open Questions](01-requirements-review.md#open-questions).
 
 ## Timeline at a Glance
 
@@ -21,13 +21,13 @@ Hours are focused working time. "Ends at Hour" is the running total on the Must 
 
 | Milestone | Goal | Hours | Ends at Hour | Exit Criteria (Summary) |
 |---|---|---|---|---|
-| [M0 Clarify and Bootstrap](#m0-clarify-and-bootstrap-3-hours) | Full brief obtained; secure skeleton; tooling and CI; README skeleton | 3 | 3 | Full brief pasted (lifecycle table, sections 1, 3, 4 and 5), or Sam's recorded go-ahead on the defaults for any part genuinely missing; a bare clone passes `composer install` then `composer test` with no `.env`, and `composer setup` works; T-170, T-171, T-172, T-174 and T-177 green |
-| [M1 Domain Core](#m1-domain-core-6-hours) | Enums, schema, models, lifecycle (official if received), actions, policy, history | 6 | 9 | Lifecycle matrix (T-013), integrity (T-016), compare-and-swap (T-033), append-only (T-106) and invariants (T-036) green; Larastan level 8 clean; README Lifecycle section drafted (T-166) |
+| [M0 Clarify and Bootstrap](#m0-clarify-and-bootstrap-3-hours) | Brief gaps settled; secure skeleton; tooling and CI; README skeleton | 3 | 3 | Sam's go-ahead on the defaults for the parts of the brief missing from Sam's copy (recorded 2026-12-06); a bare clone passes `composer install` then `composer test` with no `.env`, and `composer setup` works; T-170, T-171, T-172, T-174 and T-177 green |
+| [M1 Domain Core](#m1-domain-core-6-hours) | Enums, schema, models, the provisional lifecycle, actions, policy, history | 6 | 9 | Lifecycle matrix (T-013), integrity (T-016), compare-and-swap (T-033), append-only (T-106) and invariants (T-036) green; Larastan level 8 clean; README Lifecycle section drafted (T-166) |
 | [M2 Sign-In, Roles and Demo Data](#m2-sign-in-roles-and-demo-data-25-hours) | Session sign-in, throttling, seeders | 2.5 | 11.5 | All four accounts sign in; the README Demo Accounts table passes T-165; seeding twice gives the same data; seeder refuses production (T-162); seeded paths legal (T-164) |
 | [M3 REST API](#m3-rest-api-6-hours) | Tokens, the Must endpoints, envelope, correlation ID | 6 | 17.5 | T-001 to T-003 green; every Must endpoint and status in the [API Design](04-api-design.md) tested; 200, 201, 400, 401, 403 and 404 each appear in a passing test; README API Reference drafted (T-167) |
 | [M4 Web UI](#m4-web-ui-95-hours) | All screens, actions, confirm steps, error pages, session time-out warning, accessibility | 9.5 | 27 | T-004 to T-006 and T-183 green; the Guided Tour works by keyboard and is written into the README; axe shows no serious or critical issues on every screen |
 | [M5 Hardening and Docs](#m5-hardening-and-docs-2-hours-then-the-post-must-queue) | Headers, README completion, AI Usage; then the post-Must queue | 2 (then about 4.5 of queue) | 29 (33.5 with the queue) | All Must tests green; security configuration in place; README complete; the native quick start works exactly as written on a fresh clone; each queue item built passes its check |
-| [M6 Submission Readiness](#m6-submission-readiness-2-hours) | Submission gate, probes, final checks | 2 | 31 (35.5 with the queue) | Official lifecycle implemented and README meets the brief's section 5 (or the documented genuine-gap case); pre-submission checklist complete; release tagged `v1.0.0` |
+| [M6 Submission Readiness](#m6-submission-readiness-2-hours) | Submission gate, probes, final checks | 2 | 31 (35.5 with the queue) | The documented genuine-gap case (A-01; AI Usage without section 5); pre-submission checklist complete; release tagged `v1.0.0` |
 
 ## Working Rules
 
@@ -59,14 +59,14 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 
 **Tasks**
 
-1. [ ] Obtain the full brief (lifecycle table, sections 1, 3, 4 and 5), the submission method and whether the brief's author can be contacted; send the drafted author note if allowed (Q-08). The note, "Campus IT Service Request Tracker | A Few Clarifying Questions", covers Q-01 to Q-05 and Q-09 ([Requirements Review](01-requirements-review.md)).
+1. [x] Obtain the full brief (lifecycle table, sections 1, 3, 4 and 5), the submission method and whether the brief's author can be contacted; send the drafted author note if allowed (Q-08). **Done 2026-12-06:** those parts are missing from Sam's copy, and the author cannot be contacted, so the note ([Requirements Review](01-requirements-review.md#clarifying-questions-for-the-briefs-author)) is not sent; the submission method is the default, a private GitHub repository shared with the reviewers.
 2. [ ] Create `README.md` with the planned headings (README plan in the [Project Plan](02-project-plan.md)); Quick Start, Demo Accounts, Architecture Overview, Assumptions, AI Usage and What I Would Improve with More Time each get a draft paragraph. The [AI usage log](../ai-usage-log.md) already records the planning work; keep it current from here.
-3. [ ] `composer create-project laravel/laravel:^13.11 /private/tmp/srt-skeleton`, then copy it into the repository (skip `.git`, `.env`, `vendor`, the SQLite file); keep the `docs/` folders; replace the repository's `.gitattributes` (`* text=auto`) with the skeleton's (`* text=auto eol=lf` plus its diff and export-ignore lines), adding `*.sh text eol=lf` and `*.sqlite binary`.
+3. [ ] `composer create-project laravel/laravel:^13.11 /private/tmp/srt-skeleton`, then copy it into the repository (skip `.git`, `.env`, `vendor`, the SQLite file); keep the `docs/` folders, `.claude/skills/` and `public/css/tokens.css` (the skeleton must not overwrite them); replace the repository's `.gitattributes` (`* text=auto`) with the skeleton's (`* text=auto eol=lf` plus its diff and export-ignore lines), adding `*.sh text eol=lf` and `*.sqlite binary`.
 4. [ ] `composer config platform.php 8.3.0`; raise `laravel/framework` to `^13.45`; move `laravel/tinker` to `require-dev`; delete the Node files (`package.json`, `vite.config.js`, `.npmrc`, `resources/css`, `resources/js`, `welcome.blade.php`); replace the `/` closure in `routes/web.php` with the `home` redirect; delete `tests/Feature/ExampleTest.php` and `tests/Unit/ExampleTest.php`.
 5. [ ] `composer remove phpunit/phpunit --dev`; `composer require --dev pestphp/pest:^4.7 pestphp/pest-plugin-laravel:^4.1 larastan/larastan:^3.16 symfony/dom-crawler:^7.4 symfony/css-selector:^7.4 --with-all-dependencies`; `vendor/bin/pest --init`; write `Tests\TestCase::createApplication()` (ephemeral key, database guard) and `setUp()` (`Sleep::fake()`) as the tooling section of the [Test Strategy](06-test-strategy.md) describes.
 6. [ ] `php artisan install:api` (Sanctum; it publishes `config/sanctum.php` and the token migration), then `composer require laravel/sanctum:^4.5` (the installer writes `^4.0`); add `HasApiTokens`; replace the `/user` route; set `sanctum.routes` to `false`.
 7. [ ] `php artisan config:publish hashing` (literal `argon2id`), set the GCM cipher (`AES-256-GCM`), `php artisan config:publish cors`; session, auth timebox, filesystem `serve`, `mask_bindings_in_exception_messages` and SQLite settings (configuration changes in the [Security and Privacy Design](05-security-and-privacy-design.md)); load `routes/auth.php` through `withRouting(web: [...])`; `lang:publish` is optional (a two-key `lang/en/auth.php` merges with the framework's file).
-8. [ ] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`).
+8. [ ] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`, and `AGENTS.md` sends styling work to the uoft-brand skill, `.claude/skills/uoft-brand/SKILL.md`, and its contrast checker).
 9. [ ] CI `quality` job and the 8.3 `tests` leg; Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs).
 10. [ ] Build on these framework behaviours. They were verified during the design review, so no spike is needed:
     - (a) `SQLiteConnection` runs `BEGIN {transaction_mode} TRANSACTION` only on PHP 8.4.0 or later, with the value interpolated unvalidated, so use `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`; PHP 8.3 uses `PDO::beginTransaction()` (deferred).
@@ -79,8 +79,8 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 
 **Exit Criteria**
 
-- [ ] The full brief is pasted (lifecycle table and sections 1, 3, 4 and 5). If a part is genuinely missing from Sam's copy, Sam records a go-ahead on the default and, where Q-08 allows, the brief's author is asked.
-- [ ] Sam has confirmed or overridden D-01 and D-02. D-05, D-07, D-15, D-16 and D-24 each have a recorded answer, or an accepted default, before the milestone that needs them (see [Decisions Waiting on Sam](README.md#decisions-waiting-on-sam)).
+- [x] The full brief is pasted (lifecycle table and sections 1, 3, 4 and 5). If a part is genuinely missing from Sam's copy, Sam records a go-ahead on the default and, where Q-08 allows, the brief's author is asked. **Done 2026-12-06:** all four parts are missing, Q-08 rules out asking the author, and Sam chose the defaults.
+- [x] Sam has confirmed or overridden D-01 and D-02. D-05, D-07, D-15, D-16 and D-24 each have a recorded answer, or an accepted default, before the milestone that needs them. **Done 2026-12-06:** Sam confirmed all seven (see [Decisions Sam Confirmed](README.md#decisions-sam-confirmed)).
 - [ ] A bare clone runs `composer install` then `composer test` with no `.env`.
 - [ ] `composer setup` works.
 - [ ] T-170, T-171, T-172, T-174 and T-177 are green.
@@ -90,13 +90,13 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 
 ## M1 Domain Core (6 Hours)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Goals:** the lifecycle and every write path exist and are proven without HTTP.
 
 **Tasks**
 
-- [ ] **Lifecycle Source (PROVISIONAL):** if Q-01 is answered, transcribe the official table into `tests/Fixtures/lifecycle.php` and implement it directly, with seeds, copy and the README following it (see [Dropping In the Official Table](#dropping-in-the-official-table)). Build the PROVISIONAL table only if the official one has not arrived.
+- [ ] **Lifecycle Source (PROVISIONAL):** build the PROVISIONAL table (D-05), which Sam confirmed on 2026-12-06 because the official table cannot be obtained (Q-01). If the official table ever turns up, follow [Dropping In the Official Table](#dropping-in-the-official-table).
 - [ ] Enums (see the [Domain and Data Design](03-domain-and-data-design.md)).
 - [ ] Migrations for `service_requests`, `history_entries` and the SQLite triggers (explicit non-null timestamp columns); `users.role`.
 - [ ] Models with casts, `number`, relations, `visibleTo` scope and the append-only guard.
@@ -107,9 +107,9 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 - [ ] Factories; `DisplayTime`.
 - [ ] **README Lifecycle Section (PROVISIONAL):** state table, rule table between its markers, diagram, How to Replace the Lifecycle.
 
-Agent rules follow D-07 (only the assigned agent makes agent changes), which awaits Sam's confirmation through Q-05; an "any agent" answer flips one flag per rule.
+Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam confirmed on 2026-12-06 through Q-05; switching to "any agent" would flip one flag per rule.
 
-**Tests:** T-010 to T-017, T-033 to T-036, T-063, T-077, T-106, T-107, T-166, T-169, T-173, T-178, T-180. When the official table arrives, the fixture-driven tests (T-010, T-013, T-166) follow the fixture, and T-016's action-key list is edited by hand.
+**Tests:** T-010 to T-017, T-033 to T-036, T-063, T-077, T-106, T-107, T-166, T-169, T-173, T-178, T-180. If the official table ever turns up, the fixture-driven tests (T-010, T-013, T-166) follow the fixture, and T-016's action-key list is edited by hand.
 
 **Exit Criteria**
 
@@ -122,7 +122,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which awa
 
 ## M2 Sign-In, Roles and Demo Data (2.5 Hours)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Goals:** reviewers can sign in as each role; demo data shows every feature.
 
@@ -152,7 +152,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which awa
 
 ## M3 REST API (6 Hours)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Goals:** the `/api/v1` contract in the [API Design](04-api-design.md); `/meta` waits in the post-Must queue.
 
@@ -166,7 +166,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which awa
 - [ ] The `api` limiter; scheduled token pruning.
 - [ ] README API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough (PROVISIONAL: the walkthrough moves seeded requests through the lifecycle).
 
-Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requester's request), both awaiting Sam's confirmation through Q-06. Each is a one-line switch, but about 60 assertions and the README Status Codes follow the choice.
+Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requester's request), both confirmed by Sam on 2026-12-06 through Q-06. Each is a one-line switch, but about 60 assertions and the README Status Codes follow the choice.
 
 **Tests:** T-001 to T-003, T-020 to T-032, T-037, T-040 to T-062, T-064, T-070 to T-078 (except T-077), T-085 to T-105, T-110 to T-123 (except T-121), T-167. T-020 runs the full transition matrix over HTTP; if the official table drops their states, the example pairs and expected copy in T-001, T-002, T-023 and T-029 are re-picked.
 
@@ -182,13 +182,13 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 ## M4 Web UI (9.5 Hours)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Goals:** every screen in the [wireframes](../wireframes/README.md) works for both roles, accessibly, with no JavaScript required.
 
 **Tasks**
 
-- [ ] CSS tokens and components; layouts, header, nav and footer.
+- [ ] `base.css`, `layout.css` and `components.css` on `public/css/tokens.css`, which already exists (roles and tone pairs only, never a literal colour; badge and message tones as in [Badge Colours](../wireframes/README.md#badge-colours)); after any token change, re-run `php .claude/skills/uoft-brand/scripts/contrast.php` until it exits 0; layouts, header, nav and footer.
 - [ ] Blade components (icons as anonymous components).
 - [ ] My Requests ([S2](../wireframes/S2-my-requests.md)); Request Queue with filters ([S5](../wireframes/S5-request-queue.md)).
 - [ ] New Request with the error summary ([S3](../wireframes/S3-new-request.md)).
@@ -219,7 +219,7 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 **Tasks**
 
-- [ ] README completion: every planned section (README plan in the [Project Plan](02-project-plan.md)). Assumptions A-07 to A-13 follow the lifecycle (PROVISIONAL), and A-01 ships only in the genuine-gap case.
+- [ ] README completion: every planned section (README plan in the [Project Plan](02-project-plan.md)). Assumptions A-07 to A-13 follow the lifecycle (PROVISIONAL), and A-01 ships, because the genuine-gap case applies (Q-01).
 - [ ] AI Usage, written from the [AI usage log](../ai-usage-log.md).
 - [ ] `SecurityHeaders` (CSP, `X-Powered-By` removed).
 - [ ] CORS check.
@@ -241,13 +241,13 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 ## M6 Submission Readiness (2 Hours)
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Goals:** submit with confidence.
 
 **Tasks**
 
-- [ ] **Submission Gate:** the official lifecycle is implemented and the README meets the brief's section 5. Do not submit on the PROVISIONAL lifecycle unless the copy of the brief Sam received genuinely lacks the table and, where Q-08 allows, the brief's author has been asked; only then keep A-01 and the README callout, worded for that case.
+- [ ] **Submission Gate:** the genuine-gap case applies (Q-01, Q-02 and Q-08, answered 2026-12-06): Sam's copy of the brief lacks the lifecycle table and section 5, and the brief's author cannot be asked. Submit on the PROVISIONAL lifecycle with A-01 and the README callout worded for that case, and an AI Usage section that says section 5 was not in the copy received.
 - [ ] If the table arrived after M1, apply it first ([Dropping In the Official Table](#dropping-in-the-official-table)): about 2 hours, extending this milestone.
 - [ ] Work through the [Pre-Submission Checklist](#pre-submission-checklist): the 19-item [Probe List](#probe-list), the Guided Tour and the Curl Walkthrough once on fresh seeds, then the `git log -p`, AI usage log and README checks.
 - [ ] Tag `v1.0.0`.
@@ -277,7 +277,7 @@ The queue starts after M5's Must exit and is worked in this order; it takes abou
 
 ### Cut Line
 
-**Trigger:** the brief's sections 3 or 4 impose about 12 to 16 hours, or M3 has not exited by hour 20 of focused work (planned: hour 17.5).
+**Trigger:** M3 has not exited by hour 20 of focused work (planned: hour 17.5). Sections 3 and 4 of the brief cannot be obtained, and Sam has about 30 hours or more (Q-03), so no imposed time box triggers it.
 
 **Always Kept:** all ten features | the three brief tests with their web twins (T-001 to T-006) | the lifecycle matrix (T-013, T-020) | the security configuration | the session time-out warning (never cut: WCAG 2.2.1 is Level A) | the README.
 
@@ -289,9 +289,9 @@ The queue starts after M5's Must exit and is worked in this order; it takes abou
 
 ### Under 10 Hours
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
-If the time box is under 10 hours:
+Does not apply: Sam has about 30 hours or more (Q-03, answered 2026-12-06). Kept for reference. If the time box were under 10 hours:
 
 - **Switch** to the minimal lifecycle: agents-only rules with D-07 flipped to any agent (one flag per rule, so there is no deadlock and no Take Over).
 - **Drop** the Assigned To filter, `/me`, `/meta`, `/history` (T-003 then skips its `/history` call) and the confirm steps.
@@ -305,22 +305,24 @@ Both run in M6. The Guided Tour and the Curl Walkthrough change seeded requests,
 
 ### Pre-Submission Checklist
 
-- [ ] The [M6 submission gate](#m6-submission-readiness-2-hours) is passed: the official lifecycle is implemented and the README meets the brief's section 5, or the documented genuine-gap case applies.
+- [ ] The [M6 submission gate](#m6-submission-readiness-2-hours) is passed: the documented genuine-gap case applies (Q-01, Q-02 and Q-08, answered 2026-12-06).
 - [ ] All 19 probes in the [Probe List](#probe-list) pass.
 - [ ] The Guided Tour runs as written on fresh seeds.
 - [ ] The Curl Walkthrough runs as written on fresh seeds.
 - [ ] `git log -p` is checked for `.env`, database files, `vendor/` and secrets.
+- [ ] `.claude/skills/` and the header comment of `public/css/tokens.css` are re-read as submitted content, since reviewers see them; the Call Stipends provenance stays, because AI Usage discloses it.
+- [ ] `php .claude/skills/uoft-brand/scripts/contrast.php` exits 0.
 - [ ] The [AI usage log](../ai-usage-log.md) is reconciled.
 - [ ] Final README read: Canadian English, Title Case headings, " | " separators.
 - [ ] `composer ci` and CI are green.
 - [ ] The release is tagged `v1.0.0`.
-- [ ] The repository is shared as Sam decides (Q-09; default: a private GitHub repository shared with the reviewers, curated `docs/` included, no licence file).
+- [ ] The repository is shared as Sam decides (Q-09; default: a private GitHub repository shared with the reviewers, which Sam confirmed on 2026-12-06, curated `docs/` included, no licence file).
 
 ### Probe List
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
-Probes 6 and 8 depend on the lifecycle (probe 8 on D-07). The expected codes follow D-15 (422 in probe 7) and D-16 (404 in probe 4); if Sam switches either decision, update the probe.
+Probes 6 and 8 depend on the lifecycle (probe 8 on D-07). The expected codes follow D-15 (422 in probe 7) and D-16 (404 in probe 4); Sam confirmed both on 2026-12-06; if either is ever switched, update the probe.
 
 1. [ ] Remove `required` in devtools or POST with curl: missing, blank, too long and off-list values are rejected.
 2. [ ] Change a category radio value to "Urgent": rejected.
@@ -344,12 +346,12 @@ Probes 6 and 8 depend on the lifecycle (probe 8 on D-07). The expected codes fol
 
 ## Dropping In the Official Table
 
-When the official table arrives decides where the work lands:
+The official table cannot be obtained (Q-01, answered 2026-12-06), so the last row applies; the other rows stay in case it turns up:
 
 | When the Table Arrives | Where the Work Goes | Cost |
 |---|---|---|
 | Before M1 (the M0 exit gate) | M1 transcribes it into `tests/Fixtures/lifecycle.php` and implements it directly; the PROVISIONAL table is never built | Part of M1 |
 | After M1 | M6 applies it before anything else | About 2 hours, extending M6 |
-| Never, because Sam's copy of the brief genuinely lacks it | Submit on the PROVISIONAL lifecycle only after asking the brief's author where Q-08 allows; keep A-01 and the README callout, worded for that case | n/a |
+| Never, because Sam's copy of the brief genuinely lacks it (**applies**, 2026-12-06) | Submit on the PROVISIONAL lifecycle; Q-08 rules out asking the brief's author; keep A-01 and the README callout, worded for that case | n/a |
 
-**The Procedure in Short:** transcribe the table by hand into the fixture, run `composer test -- --group=f5` to list every difference, then edit `app/Enums/ServiceRequestState.php` and the rule list in `app/Lifecycle/Lifecycle.php`. The seeds, README, OpenAPI file, copy, badge colours, A-07 to A-13, T-016, the example pairs in T-001, T-002, T-023 and T-029, the Guided Tour, the Curl Walkthrough and the planning documents follow, and A-01, the README callout and every PROVISIONAL marker (including those in this document) are deleted; no controller, policy, route, view logic or migration changes. Full steps and special cases: [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+**The Procedure in Short:** transcribe the table by hand into the fixture, run `composer test -- --group=f5` to list every difference, then edit `app/Enums/ServiceRequestState.php` and the rule list in `app/Lifecycle/Lifecycle.php`. The seeds, README, OpenAPI file, copy, badge tone mapping and icons, A-07 to A-13, T-016, the example pairs in T-001, T-002, T-023 and T-029, the Guided Tour, the Curl Walkthrough and the planning documents follow, and A-01, the README callout and every PROVISIONAL marker (including those in this document) are deleted; no controller, policy, route, view logic or migration changes. Full steps and special cases: [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).

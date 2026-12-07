@@ -2,7 +2,7 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /sign-in | **Seen By:** Both (signed out)
 
-> **Waiting on Sam:** D-24 (Demo Accounts panel, local only) | Q-10 (is the panel acceptable?)
+> **Settled 2026-12-06:** D-24 (Demo Accounts panel, local only) | Q-10 (is the panel acceptable?)
 
 ## In Short
 
@@ -14,7 +14,7 @@
 
 ## Purpose
 
-Brief feature 1: each role signs in with a seeded demo account, through the framework's own session guard rather than custom authentication (RC.9). Reviewers switch roles often, so the panel makes switching one click without adding a second way in; if Sam declines it (Q-10) or it falls below the cut line, the README Demo Accounts table is the only list. Campus sign-in is named, not built ([Production Path](../plans-and-milestones/05-security-and-privacy-design.md#production-path)).
+Brief feature 1: each role signs in with a seeded demo account, through the framework's own session guard rather than custom authentication (RC.9). Reviewers switch roles often, so the panel makes switching one click without adding a second way in; Sam accepted it on 2026-12-06 (Q-10); if it falls below the cut line, the README Demo Accounts table is the only list. Campus sign-in is named, not built ([Production Path](../plans-and-milestones/05-security-and-privacy-design.md#production-path)).
 
 ## Wireframe (Desktop)
 

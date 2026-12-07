@@ -2,15 +2,15 @@
 
 **Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Plans and Milestones Overview](README.md) | [Requirements Review](01-requirements-review.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Milestones](07-milestones.md)
 
-> **Waiting on Sam:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (Blade, no Node build) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-02 (section 5, AI use) | Q-03 (sections 1, 3 and 4)
+> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (Blade, no Node build) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-02 (section 5, AI use) | Q-03 (sections 1, 3 and 4)
 
 ## In Short
 
 - One Laravel 13 application (PHP 8.3+, SQLite) serves server-rendered Blade pages to requesters and agents and a versioned JSON API at `/api/v1`. Both share one domain core: three actions, one policy and one declarative lifecycle.
 - Each state change is one transaction: a compare-and-swap update, then an append-only history entry.
-- The pasted brief lacks its lifecycle table, so the full brief is an M0 exit gate. A provisional six-state lifecycle (D-05) stands in only while the table is delayed; applying the official table later takes about two hours.
+- The pasted brief lacks its lifecycle table, and Sam confirmed on 2026-12-06 that it cannot be obtained, so the provisional six-state lifecycle (D-05) is built and submitted, stated in the README as assumption A-01. If the table ever turns up, applying it takes about two hours.
 - Seven milestones: about 31 hours for the Must path, plus a post-Must queue of about 4.5 hours, cut from the end if time runs short.
-- 34 decisions; seven need Sam's confirmation, and the plan proceeds on each recommendation until Sam confirms or overrides it.
+- 34 decisions; the seven that needed Sam's confirmation were confirmed on 2026-12-06.
 - Security and accessibility from the first commit: Argon2id, AES-256-GCM, strict CSP, no Alpine, WCAG 2.1 AA with a session time-out warning.
 
 ## Goals and Non-Goals
@@ -38,7 +38,7 @@ The design came from seven specialist analyses (requirements, domain, REST API, 
 
 What the review changed most:
 
-- **The full brief became a gate:** an M0 exit criterion; M1 builds the official table directly, and the M6 submission gate refuses the provisional lifecycle unless Sam's copy genuinely lacks the table.
+- **The full brief became a gate:** an M0 exit criterion, met on 2026-12-06 when Sam confirmed that the lifecycle table and sections 1, 3, 4 and 5 are missing from Sam's copy and cannot be obtained; M1 builds the provisional lifecycle, and the M6 submission gate's genuine-gap case applies.
 - **Must first, then a queue cut from the end:** about 31 Must hours, a 4.5-hour post-Must queue, a cut-line trigger at hour 20 and an under-10-hours tier.
 - **The session time-out warning became Must:** WCAG 2.2.1 is Level A, inside AODA's WCAG 2.0 AA floor.
 - **Scope moved into Must:** `GET .../history`, `DELETE /api/v1/tokens/current`, Take Over, the five requester rules and six tests.
@@ -46,7 +46,7 @@ What the review changed most:
 
 ## Scope
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Rule of thumb:** anything outside features 1 to 10 that does not make one of them easier to verify goes to What I Would Improve with More Time, with a one-line approach.
 
@@ -101,7 +101,7 @@ Only after everything in scope is done, in this order:
 7. Opt-in browser and axe suite (`pestphp/pest-plugin-browser`), then mutation testing (`pest --mutate`).
 8. `php artisan lifecycle:table` printing the README table and Mermaid diagram from `Lifecycle::rules()`.
 9. Three short ADRs in `docs/adr/` (server-rendered UI, lifecycle as data, compare-and-swap).
-10. U of T-inspired colour variant; stacked-card list layout below 40rem; relative times; copy-reference button; print stylesheet.
+10. Stacked-card list layout below 40rem; relative times; copy-reference button; print stylesheet.
 11. RFC 9457 problem details; 415 for non-JSON bodies; `Idempotency-Key` (request fingerprints as SHA-256 lookup digests, as in A-20); `ETag` with `If-Match` (a weak validator from the id and `updated_at`, for example `W/"12-1764963000"`; never an MD5 or SHA-1 hash of the body).
 
 ### Post-Must Queue and Cut Line
@@ -115,19 +115,19 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 
 ## Decisions Register
 
-**Decided** is final for the plan; under **Needs Sam's Confirmation**, the plan proceeds on the recommendation until Sam confirms or overrides it. Details live in the [domain](03-domain-and-data-design.md), [API](04-api-design.md), [security](05-security-and-privacy-design.md) and [test](06-test-strategy.md) documents.
+**Decided** is final for the plan. **Confirmed by Sam** marks the seven decisions that needed Sam's confirmation; Sam confirmed each recommendation on 2026-12-06. Details live in the [domain](03-domain-and-data-design.md), [API](04-api-design.md), [security](05-security-and-privacy-design.md) and [test](06-test-strategy.md) documents.
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | ID | Title | Decision | Status |
 |---|---|---|---|
-| D-01 | Framework and Language: Laravel 13 on PHP 8.3+ | `laravel/framework` ^13.45 on PHP ^8.3; platform pinned to `8.3.0` | Needs Sam's Confirmation (Q-03, Q-07) |
-| D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Needs Sam's Confirmation (Q-07) |
+| D-01 | Framework and Language: Laravel 13 on PHP 8.3+ | `laravel/framework` ^13.45 on PHP ^8.3; platform pinned to `8.3.0` | Confirmed by Sam (2026-12-06) |
+| D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
 | D-03 | One Domain Core Shared by Web and API | Shared Form Requests, policy, list query and actions; the UI never calls the API | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
-| D-05 | Provisional Lifecycle: Six States, Nine Edges, Fourteen Rules | Assigned-agent rules on every edge plus five requester rules; `closed` and `cancelled` final | Needs Sam's Confirmation (Q-01, Q-04) |
+| D-05 | Provisional Lifecycle: Six States, Nine Edges, Fourteen Rules | Assigned-agent rules on every edge plus five requester rules; `closed` and `cancelled` final | Confirmed by Sam (2026-12-06); the official table cannot be obtained (Q-01) |
 | D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the hand-transcribed `tests/Fixtures/lifecycle.php` | Decided |
-| D-07 | Only the Assigned Agent Makes Agent Changes | Other agents get 403 `not_assignee` and must Assign to Me or Take Over first | Needs Sam's Confirmation (Q-05) |
+| D-07 | Only the Assigned Agent Makes Agent Changes | Other agents get 403 `not_assignee` and must Assign to Me or Take Over first | Confirmed by Sam (2026-12-06) |
 | D-08 | Assignment Is a Field: Assign to Me and Explicit Take Over | `assigned_agent_id`; both through `PUT .../assignee`; Take Over has a confirm step; no unassign in v1 | Decided |
 | D-09 | Append-Only History Written in the Same Transaction | `created`, `assignee_changed`, `state_changed`; model guard, no routes, SQLite triggers | Decided |
 | D-10 | Concurrency: Compare-and-Swap with an Optional Expected State | `expected_state` check, then a `whereNullSafeEquals()` update; zero rows is 409 `stale_state` | Decided |
@@ -135,8 +135,8 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 | D-12 | Request Number SR-0042 Derived from the ID | `sprintf('SR-%04d', $id)`, never stored; URLs use the integer id | Decided |
 | D-13 | Time: Store UTC, Display Toronto Time | `app.display_timezone` defaults to `America/Toronto`; "6 Dec 2026, 2:30 p.m." without ICU | Decided |
 | D-14 | API Shape: `/api/v1`, JSON Only, Sanctum Bearer Tokens | `{"data": ...}` envelopes; `POST /api/v1/tokens` (201, 8-hour expiry) | Decided |
-| D-15 | Validation Status 422; 400 for Malformed JSON and Query Parameters | `ApiErrorResponse::VALIDATION_STATUS = 422` switches field validation to 400 | Needs Sam's Confirmation (Q-06) |
-| D-16 | 404, Not 403, for Another Requester's Request | Identical to a missing id except `correlation_id`; 403 only for visible requests | Needs Sam's Confirmation (Q-06) |
+| D-15 | Validation Status 422; 400 for Malformed JSON and Query Parameters | `ApiErrorResponse::VALIDATION_STATUS = 422` switches field validation to 400 | Confirmed by Sam (2026-12-06) |
+| D-16 | 404, Not 403, for Another Requester's Request | Identical to a missing id except `correlation_id`; 403 only for visible requests | Confirmed by Sam (2026-12-06) |
 | D-17 | 409 for Lifecycle, Concurrency and Assignment Conflicts | `invalid_transition`, `stale_state`, `already_assigned`, `request_in_final_state` | Decided |
 | D-18 | One JSON Error Envelope and an Always-Generic 500 | `message`, `code`, `correlation_id`, `errors`; `.env.example` ships `APP_DEBUG=false` | Decided |
 | D-19 | Correlation ID: One ULID per Request, Shown as "Reference" | `AssignCorrelationId` runs first; `X-Correlation-ID` on every response; inbound values ignored | Decided |
@@ -144,7 +144,7 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 | D-21 | Approved Cryptography from the First Commit: Argon2id and AES-256-GCM | Literal `'driver' => 'argon2id'` and `'cipher' => 'AES-256-GCM'` before the first key | Decided |
 | D-22 | Strict Content Security Policy and Security Headers | `SecurityHeaders` middleware; no inline scripts, styles or event handlers | Decided |
 | D-23 | Demo Data: Four Fictional Accounts and Twenty Replayed Requests | Replayed through the actions; `DemoSeeder` runs only in `local` and `testing` | Decided |
-| D-24 | Demo Accounts Panel on Sign In (Local Only) | Posts to `POST /sign-in`; needs `demo.show_accounts` and the `local` environment | Needs Sam's Confirmation (Q-10) |
+| D-24 | Demo Accounts Panel on Sign In (Local Only) | Posts to `POST /sign-in`; needs `demo.show_accounts` and the `local` environment | Confirmed by Sam (2026-12-06) |
 | D-25 | Testing: Pest 4, In-Memory SQLite, Brief Tests in the Brief's Words | `tests/Feature/Brief/BriefMinimumTest.php`; groups `brief` and `f1` to `f10` | Decided |
 | D-26 | Quality Gates: Larastan Level 8, Pint, 85% Coverage | No baseline; coverage on `app/`, enforced from M5 | Decided |
 | D-27 | Documentation: README First, OpenAPI 3.1 File, No Postman Collection | `docs/api/openapi.yaml` waits in the post-Must queue | Decided |
@@ -154,21 +154,23 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 | D-31 | Confirm Step for Final Changes and Take Over | GET confirm page, upgraded to `<dialog>`; the dismiss button says "Go Back" | Decided |
 | D-32 | Session Lifetime 60 Minutes, Encrypted Sessions | Time-out warning with Stay Signed In five minutes before the idle limit | Decided |
 | D-33 | AI Usage Log from Day One | `docs/ai-usage-log.md` from M0; `Co-Authored-By:` trailers | Decided |
-| D-34 | Neutral Visual Style; U of T-Inspired Variant Deferred | Accent `#0B5CAD`; the U of T-inspired header (`#1E3765`) is Stretch | Decided (Q-12 can override) |
+| D-34 | U of T Visual Style from Ported Design Tokens | `public/css/tokens.css` and the uoft-brand skill (`.claude/skills/uoft-brand/`), ported from the Call Stipends project: U of T Blue (`#1E3765`) for the header, headings and primary buttons; deep-teal underlined links; U of T Magenta (`#AB1368`) for danger; Arial wherever Trade Gothic Next is not installed, with no web font loaded; every `@contrast` pairing checked by `contrast.php`; no logos (A-21) | Decided (Q-12 answered 2026-12-06) |
 
-### Decisions Needing Sam's Confirmation
+### Decisions Sam Confirmed
+
+Sam confirmed all seven on 2026-12-06, choosing the recommended option each time. The reasons stay here for the README and the ADRs.
 
 **D-01 (Q-03, Q-07).** Sam's daily stack; Laravel 13 supports PHP 8.3 to 8.5, and reviewers need only PHP and Composer (or Docker). It rated 96/100 in the architecture stack evaluation, ahead of Laravel + Livewire 4 (77), Laravel + Filament 5 (66), Inertia (63), Django + DRF (62), Node/TypeScript (60), ASP.NET Core (55) and Laravel API + separate SPA (52).
 
 **D-02 (Q-07).** No reviewer build step, and the strict CSP (D-22) needs no `'unsafe-eval'`, because Alpine's standard build uses the Function constructor and Livewire and Filament bundle it. One test style covers web and API, and every page works without JavaScript. If Tailwind is wanted, the fallback is Vite + Tailwind 4, with Node as a prerequisite.
 
-**D-05 (Q-01, Q-04).** The domain analysis owns the lifecycle; this is its default, modelled on ServiceNow incidents, with the UX screens and copy built on it. Requester rules exercise role-per-rule data, so an official table with requester rows drops in without code changes; removing them deletes five rule rows, six seeds, Guided Tour step 1, the requester screen actions and their tests. Alternatives: agents-only rules (seven rows) or the four-state minimal lifecycle (the under-10-hours tier).
+**D-05 (Q-01, Q-04).** The domain analysis owns the lifecycle; this is its default, modelled on ServiceNow incidents, with the UX screens and copy built on it. Requester rules exercise role-per-rule data, so an official table with requester rows drops in without code changes; removing them deletes five rule rows, six seeds, Guided Tour step 1, the requester screen actions and their tests. Alternatives: agents-only rules (seven rows) or the four-state minimal lifecycle (the under-10-hours tier). Sam confirmed it on 2026-12-06 as the lifecycle to build and submit, because the official table cannot be obtained.
 
 **D-07 (Q-05).** One accountable person per request, recorded handoffs, and a match for the brief's separation of "assign" and "move". Letting any agent act is one flag per rule.
 
 **D-15 and D-16 (Q-06).** 422 is Laravel's default and RFC 9110's meaning (well-formed content, invalid values); 400 still appears in documented, tested cases (R7.7). A 404 never confirms that someone else's request exists (OWASP API1:2023), with one enforcement point: route binding through `visibleTo`. Five of the seven analyses chose each; the alternatives (400 for all invalid input, 403) follow the brief's example list. Each is a one-line switch; together they affect about 60 assertions and the README Status Codes.
 
-**D-24 (Q-10).** Reviewers switch roles constantly; the panel uses the same route, validation, throttling and session regeneration as typing, so there is no second authentication path. The cost is the demo password in the Sign In page HTML, behind two guards; if Sam declines, the README table remains. A password-skipping "sign in as" route was rejected outright as custom authentication.
+**D-24 (Q-10).** Reviewers switch roles constantly; the panel uses the same route, validation, throttling and session regeneration as typing, so there is no second authentication path. The cost is the demo password in the Sign In page HTML, behind two guards, which Sam accepted on 2026-12-06; without the panel, the README table would remain. A password-skipping "sign in as" route was rejected outright as custom authentication.
 
 ### Consequential Trade-Offs
 
@@ -183,7 +185,7 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 
 The analyses disagreed on 57 points, each settled by majority, topic ownership or a binding constraint. The most consequential:
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | Topic | Choice | Reason |
 |---|---|---|
@@ -191,8 +193,8 @@ The analyses disagreed on 57 points, each settled by majority, topic ownership o
 | Edge set | Nine edges, not seven | Majority; cancelling mid-work is common |
 | Who may change state | Assigned agent only (D-07) | Majority; accountability |
 | Take Over | Explicit Take Over with confirm and `take_over_from` | Prevents deadlock; recorded handoff |
-| Field validation status | 422, with 400 for malformed JSON and queries (D-15) | Majority, Laravel and RFC 9110; Sam confirms |
-| Another requester's request | 404 identical to missing (D-16) | Majority; no existence leak; Sam confirms |
+| Field validation status | 422, with 400 for malformed JSON and queries (D-15) | Majority, Laravel and RFC 9110; Sam confirmed |
+| Another requester's request | 404 identical to missing (D-16) | Majority; no existence leak; Sam confirmed |
 | Assignment endpoint | `PUT /api/v1/requests/{id}/assignee`, no `agent_id` | Idempotent; always the caller |
 | Transition payload | `{to_state, note, expected_state}` | Pairs with history `from_state`/`to_state`; the guard's purpose is explicit |
 | `APP_DEBUG` in `.env.example` | `false`, and the 500 is generic regardless | The constraint wins |
@@ -221,7 +223,7 @@ Versions were resolved on Packagist and in a scratch install on 2026-12-06. Cons
 - **Platform pin:** `"config": {"platform": {"php": "8.3.0"}}`, so the lockfile resolves for the PHP 8.3 floor even on newer local PHP.
 - **Extensions:** `ext-pdo_sqlite`, `ext-mbstring` and `ext-openssl` in `require`; the dev dependencies add `dom`, `xml` and `xmlwriter` (PHPUnit requires them, so Composer names any that are missing). Argon2id support cannot be declared to Composer, so `composer setup` checks it first and the README lists it.
 - **Node:** not required to install, run or test; optional developer-only use for `npx @redocly/cli lint docs/api/openapi.yaml`.
-- **Not used:** Pest 5 | Vite | Tailwind | Alpine | Livewire | Filament | Inertia | Fortify | Breeze | Sail | Scramble | Telescope | Debugbar.
+- **Not used:** Pest 5 | Vite | Tailwind | Alpine | Livewire | Filament | Inertia | Fortify | Breeze | Sail | Scramble | Telescope | Debugbar | Adobe Fonts (Typekit) or any other web font service.
 
 ## Architecture
 
@@ -276,6 +278,7 @@ Middleware order: `AssignCorrelationId`, `SecurityHeaders`, the `web` or `api` g
 
 ```text
 utsc-service-request-tracker/
+├── .claude/           skills/uoft-brand: SKILL.md and reference/ (brand rules) | scripts/contrast.php (contrast checker)
 ├── .github/           dependabot.yml | guards/{weak-crypto, tls-off}.txt | workflows/ci.yml
 ├── app/
 │   ├── Actions/       SubmitServiceRequest (creates the request in the initial state plus the `created` entry)
@@ -402,32 +405,32 @@ Required checks: `quality` and the 8.3 `tests` leg from M0, the others once they
 
 ## Risks and Mitigations
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Likelihood and impact are planning estimates, before mitigation.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| The official lifecycle table is missing or late (GAP-1, Q-01) | Medium | High | M0 exit gate; M1 builds the official table directly, and the provisional lifecycle (D-05) keeps work moving meanwhile. Rules live in two files checked against a hand-written fixture (D-06), so a late table costs about two hours; the M6 gate refuses the provisional lifecycle unless Sam's copy genuinely lacks the table |
+| The official lifecycle table cannot be obtained (GAP-1, Q-01; confirmed 2026-12-06), and reviewers hold a table the build does not follow | Certain | High | The provisional lifecycle (D-05), confirmed by Sam, ships with assumption A-01 and the README callout. Rules live in two files checked against a hand-written fixture (D-06), and the README's How to Replace the Lifecycle shows reviewers how their table would drop in (about two hours) |
 | The official table has another shape (an "Assigned" state, no Resolved and Closed split) | Medium | Medium | The drop-in covers these without controller, policy, route, view logic or migration changes |
-| The time box is unknown or shorter than planned (GAP-3, Q-03) | Medium | High | Must first in every milestone; the post-Must queue cut from the end; the cut line at hour 20; the under-10-hours tier |
-| Section 5 restricts AI use or asks for more disclosure (GAP-2, Q-02) | Medium | Medium | Read before M1; log and trailers from M0 (D-33); fixture and brief tests hand-written |
+| The build takes longer than the time available (GAP-3, Q-03; Sam has about 30 hours or more) | Medium | High | Must first in every milestone; the post-Must queue cut from the end; the cut line at hour 20 |
+| Reviewers expect AI disclosure that section 5 would have specified (GAP-2, Q-02; section 5 cannot be obtained) | Medium | Medium | Full disclosure: log and trailers from M0 (D-33); fixture and brief tests hand-written; the README AI Usage section says section 5 was not in the copy received |
 | Scope creep | High | Medium | The scope rule of thumb; the Out list in the README; Stretch only after everything in scope |
 | Laravel 13 behaviour changes in a minor release | Low | Medium | Verified on 13.45.0; `^13.45` floor and committed lockfile; Dependabot updates pass CI; T-033, T-133, T-173 and T-179 pin the behaviour relied on |
 | Reviewers lack PHP 8.3 with Argon2 support | Medium | High | Docker path; README prerequisites; `composer setup` fails fast without Argon2id. Docker is cut first, so M5 proves the native quick start on a fresh clone |
-| Sam overrides the status-code style (Q-06) | Medium | Low | One-line switches; about 60 assertions and the README Status Codes follow |
-| The stack is not accepted (Q-07) | Low | High | Confirmed during M0, before application code; fallback Vite + Tailwind 4 with Node |
-| The demo password appears in the Sign In page HTML (Q-10) | Low | Low | Fictional accounts; two guards (D-24); panel dropped if Sam declines |
+| Reviewers expect 400 or 403 where the build uses 422 or 404 (Q-06; Sam confirmed 422 and 404) | Low | Low | The README Status Codes explain each choice; both are one-line switches |
+| The stack is not accepted (Q-07) | Low | High | Sam confirmed the stack on 2026-12-06 (D-01, D-02); fallback Vite + Tailwind 4 with Node |
+| The demo password appears in the Sign In page HTML (Q-10) | Low | Low | Fictional accounts; two guards (D-24), which Sam accepted on 2026-12-06 |
 
 ## README Plan
 
-> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Each milestone writes its own README section, starting from a skeleton at M0; acceptance criteria are in [F10 README](../features/F10-readme.md). Headings, in order:
 
 Per-heading content, the Brief Coverage skeleton and the Guided Tour are in [F10 README](../features/F10-readme.md#readme-headings-in-order).
 
-1. **Campus IT Service Request Tracker** (H1): summary and CI badge; a lifecycle callout only if the official table never arrives
+1. **Campus IT Service Request Tracker** (H1): summary and CI badge; a lifecycle callout, because the official table cannot be obtained (the genuine-gap case)
 2. **Contents**
 3. **Quick Start (Native PHP)**
 4. **Quick Start (Docker)**, if the Docker path ships
@@ -441,7 +444,7 @@ Per-heading content, the Brief Coverage skeleton and the Guided Tour are in [F10
 12. **Data Model**
 13. **Security Notes**
 14. **Accessibility**
-15. **Assumptions:** A-01 to A-23 (A-01 only in the genuine-gap case)
+15. **Assumptions:** A-01 to A-23 (A-01 ships: the genuine-gap case applies)
 16. **AI Usage** (exact title)
 17. **What I Would Improve with More Time**
 
@@ -453,16 +456,16 @@ The demo accounts, lifecycle and endpoint tables sit between HTML comment marker
 
 ## AI Usage Approach
 
-The aim is an honest, specific README AI Usage section that is quick to write, whatever section 5 requires (Q-02).
+The aim is an honest, specific README AI Usage section that is quick to write. Section 5 cannot be obtained (Q-02, answered 2026-12-06), so the section discloses what such a section usually asks for and says that section 5 was not in the copy received.
 
 1. **Log from day one** in [`docs/ai-usage-log.md`](../ai-usage-log.md): one row per significant AI-assisted step (Date | Tool and Model | Task | AI Output Used For | Decision | How Verified | Commit). Decision is Accepted, Changed or Rejected; How Verified names the evidence, such as a test ID or a Packagist lookup.
 2. **Commit trailers:** AI-assisted commits end with a `Co-Authored-By:` trailer naming the assistant; fully hand-written commits carry none.
 3. **By hand:** `tests/Fixtures/lifecycle.php`, the three brief tests, `app/Lifecycle/Lifecycle.php`, the actions, the policy and the sign-in and token controllers, marked "Hand-written" or "Reviewed line by line" in the log.
 4. **Checks:** the suite and CI gates, Larastan level 8, the Guided Tour and probe list, a Packagist check of every AI-suggested package, and no generated code merged unread.
 5. **Data shared:** no secrets, real credentials or real personal data; the only credential AI tools see is the published demo password, and the `.env` file is never shared.
-6. **README structure** (H3 headings): Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools | Section 5 Requirements (never shipped as a placeholder).
-7. **If section 5 restricts AI:** keep AI out of the restricted areas and mark them "Hand-written (section 5)"; keep short prompt summaries if it asks for prompts; if it asks Sam to explain the code to reviewers, keep the code free of anything Sam could not explain line by line.
-8. **Assistant guidance:** `AGENTS.md` (with `CLAUDE.md` pointing to it) records the conventions AI tools must follow, and AI Usage discloses it.
+6. **README structure** (H3 headings): Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools. A one-sentence introduction says the copy of the brief received did not include section 5; there is no placeholder.
+7. **Without section 5:** the plan keeps its own safeguards: the hand-written parts in item 3, full disclosure, and no code that Sam could not explain line by line to reviewers.
+8. **Assistant guidance:** `AGENTS.md` (with `CLAUDE.md` pointing to it) records the conventions AI tools must follow and sends styling work to the uoft-brand skill (`.claude/skills/uoft-brand/`, ported from the Call Stipends project with its contrast checker); AI Usage discloses both.
 
 ## Future Improvements
 
@@ -484,4 +487,4 @@ The seed list for What I Would Improve with More Time, in priority order; the RE
 14. **Production hardening:** managed PostgreSQL with least-privilege grants and history triggers, HTTPS with HSTS, a `__Host-` session cookie, PHP 8.4 or later, central logging with alerts, CSP reporting.
 15. **Wider CI:** MySQL and PostgreSQL jobs, a Docker job, browser and mutation testing, an SBOM.
 16. **A French interface.**
-17. **A U of T-inspired theme** once brand use is approved.
+17. **U of T or UTSC logos and a self-hosted Trade Gothic Next,** once IITS approves logo use and a font licence allows self-hosting: the interface already uses the U of T colours (D-34), and the CSP allows fonts only from the app itself.
