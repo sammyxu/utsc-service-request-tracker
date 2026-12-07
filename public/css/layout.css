@@ -1,0 +1,332 @@
+/*
+ * layout.css | Page structure for the Campus IT Service Request Tracker
+ *
+ * The skip link, the header band (environment banner, product name,
+ * navigation, user block and Sign Out), the main column and the footer.
+ * Roles and tone pairs from tokens.css only, never a literal colour.
+ * Breakpoints are 40rem and 64rem, written literally because custom
+ * properties do not work in media conditions. There is no sticky header and
+ * no hamburger menu: below 40rem the header items wrap in DOM order.
+ */
+
+.container {
+    width: 100%;
+    max-width: var(--width-queue);
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+    .container {
+        padding-inline: var(--space-5);
+    }
+}
+
+/* Skip link: the first element in <body>, hidden until focused. Focused, it
+ * shows in normal flow on the light page, before the header band, with room
+ * on every side for its focus ring. <body> is a column flexbox, which would
+ * stretch it into a full-width strip, so it aligns to the start instead. */
+
+.skip-link {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link:focus {
+    position: static;
+    display: inline-block;
+    align-self: flex-start;
+    width: auto;
+    height: auto;
+    margin: calc(var(--focus-width) + var(--focus-offset) + var(--space-1));
+    padding: var(--space-2) var(--space-3);
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: var(--color-link);
+    background-color: var(--color-surface);
+    font-weight: var(--font-weight-bold);
+}
+
+/* Header band */
+
+.site-header {
+    color: var(--color-header-text);
+    background-color: var(--color-header-bg);
+}
+
+.site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-3);
+}
+
+.site-header__name {
+    flex-basis: 100%;
+    color: var(--color-header-text);
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
+    text-decoration-line: none;
+}
+
+/* The product name, nav items and user name keep the header text colour at
+ * rest, on hover and when pressed; hover adds an underline. Focus inside the
+ * band uses the inverse ring, because the page ring vanishes on the band. */
+
+.site-header__name:active {
+    color: var(--color-header-text);
+}
+
+.site-header__inner :focus-visible {
+    outline-color: var(--color-focus-inverse);
+}
+
+.site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-min-height);
+    color: var(--color-header-text);
+    font-weight: var(--font-weight-bold);
+    text-decoration-line: none;
+    text-underline-offset: 0.4em;
+}
+
+.site-nav a:active {
+    color: var(--color-header-text);
+}
+
+/* The current item: a 3px bar under that item only, drawn as an underline so
+ * forced colours keeps it. Detail and confirm pages keep the parent's bar
+ * (the is-current class) without aria-current. */
+
+.site-nav a[aria-current="page"],
+.site-nav a.is-current {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-nav-current);
+    text-decoration-thickness: 3px;
+}
+
+.site-header__user {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-inline-start: auto;
+}
+
+.site-header__who {
+    margin: 0;
+}
+
+.site-header__role {
+    color: var(--color-header-text-muted);
+}
+
+.site-header__sign-out-form {
+    margin: 0;
+}
+
+/* Sign Out in the band is not the Secondary button: an outline in the header
+ * text colour that inverts on hover. */
+
+.site-header__sign-out {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-min-height);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-header-text);
+    border-radius: var(--radius);
+    color: var(--color-header-text);
+    background-color: transparent;
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
+}
+
+/* Busy (submit-once.js): the same colours, with the progress cursor. */
+
+.site-header__sign-out[aria-disabled="true"] {
+    cursor: progress;
+}
+
+@media (hover: hover) {
+    .site-header__name:hover {
+        color: var(--color-header-text);
+        text-decoration-line: underline;
+        text-decoration-thickness: 2px;
+    }
+
+    .site-nav a:hover {
+        color: var(--color-header-text);
+        text-decoration-line: underline;
+        text-decoration-thickness: 1px;
+    }
+
+    .site-nav a[aria-current="page"]:hover,
+    .site-nav a.is-current:hover {
+        text-decoration-color: var(--color-nav-current);
+        text-decoration-thickness: 3px;
+    }
+
+    .site-header__sign-out:hover {
+        color: var(--color-header-bg);
+        background-color: var(--color-header-text);
+    }
+}
+
+/* Main column. <main> takes focus after the skip link, and its ring must land
+ * on the light page on all four sides: the container's inline padding keeps
+ * the sides off the viewport edge, the room above <main> keeps the top side
+ * off the header band, and the scroll margin keeps that room in view when
+ * the skip link scrolls the page. Each page sets its maximum width; the
+ * column starts at the header's left edge, except Sign In, which is
+ * centred. */
+
+.page {
+    flex: 1 0 auto;
+    padding-block-start: calc(var(--focus-width) + var(--focus-offset) + var(--space-1));
+}
+
+.main {
+    max-width: var(--width-form);
+    padding-block: var(--space-5) var(--space-7);
+    scroll-margin-top: calc(var(--focus-width) + var(--focus-offset) + var(--space-1));
+}
+
+.main--queue {
+    max-width: var(--width-queue);
+}
+
+.main--detail {
+    max-width: var(--width-detail);
+}
+
+.main--sign-in {
+    max-width: var(--width-sign-in);
+    margin-inline: auto;
+}
+
+@media (min-width: 64rem) {
+    .main {
+        padding-block-start: var(--space-6);
+    }
+}
+
+/* Heading row: the H1 with an optional action beside it (New Request on My
+ * Requests); below 40rem the action moves under the heading. */
+
+.page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+}
+
+.page-header h1 {
+    margin: 0;
+}
+
+@media (min-width: 40rem) {
+    .page-header {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3) var(--space-5);
+    }
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-min-height);
+    margin-bottom: var(--space-2);
+}
+
+.eyebrow {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+.section {
+    margin-top: var(--space-6);
+}
+
+.section > h2:first-child {
+    margin-top: 0;
+}
+
+/* Footer: muted text on the page background, never a dark fill. */
+
+.site-footer {
+    padding-block: var(--space-5);
+    color: var(--color-text-muted);
+    background-color: var(--color-page);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.site-footer p {
+    margin: 0;
+}
+
+@media (forced-colors: active) {
+    .site-header__inner :focus-visible {
+        outline-color: Highlight;
+    }
+
+    .site-nav a[aria-current="page"],
+    .site-nav a.is-current {
+        text-decoration-color: LinkText;
+    }
+
+    .site-header__sign-out[aria-disabled="true"] {
+        border-color: GrayText;
+    }
+}
+
+@media print {
+    .skip-link,
+    .site-nav,
+    .site-header__sign-out-form,
+    .back-link {
+        display: none !important;
+    }
+
+    .site-header {
+        color: var(--color-text);
+        background-color: transparent;
+        border-bottom: 1px solid var(--color-border-subtle);
+    }
+
+    .site-header__name,
+    .site-header__role {
+        color: var(--color-text);
+    }
+
+    .main {
+        max-width: none;
+        padding-block: var(--space-4);
+    }
+}

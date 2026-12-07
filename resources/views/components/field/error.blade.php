@@ -1,0 +1,2 @@
+@props(['id', 'message'])
+<p id="{{ $id }}" {{ $attributes->class('field__error') }}><span class="visually-hidden">Error: </span>{{ $message }}</p>{{-- A field error after a visually hidden "Error:", linked with aria-describedby after the hint (ids such as title-error). --}}

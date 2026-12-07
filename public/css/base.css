@@ -1,0 +1,187 @@
+/*
+ * base.css | Element defaults for the Campus IT Service Request Tracker
+ *
+ * Loads after tokens.css and before layout.css and components.css. It uses
+ * the roles and tone pairs in tokens.css only, never a literal colour or a
+ * brand token; the uoft-brand skill (.claude/skills/uoft-brand/SKILL.md)
+ * holds the rules. The root font size is never set, so rem sizes follow the
+ * reader's own default and the pages reflow at 200% and 400% zoom.
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-body);
+    color: var(--color-text);
+    background-color: var(--color-page);
+    overflow-wrap: break-word;
+}
+
+/* Headings take --color-heading and the bold weight; their Title Case is
+ * written in the source, never applied by CSS. */
+
+h1,
+h2,
+h3 {
+    margin: 0 0 var(--space-4);
+    color: var(--color-heading);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
+}
+
+h1 {
+    font-size: var(--font-size-h1);
+}
+
+h2 {
+    margin-top: var(--space-6);
+    font-size: var(--font-size-h2);
+}
+
+h3 {
+    font-size: var(--font-size-h3);
+}
+
+p,
+ul,
+ol,
+dl {
+    margin: 0 0 var(--space-4);
+}
+
+/* Links are always underlined: their colour differs from body text by too
+ * little to mark them on its own (WCAG 1.4.1). A hover thickens the line. */
+
+a {
+    color: var(--color-link);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+}
+
+a:active {
+    color: var(--color-link-hover);
+}
+
+@media (hover: hover) {
+    a:hover {
+        color: var(--color-link-hover);
+        text-decoration-thickness: 2px;
+    }
+}
+
+/* Focus: an outline on every focusable element, never a shadow or a wash,
+ * which forced colours would remove. The header band swaps the colour for
+ * --color-focus-inverse (layout.css). */
+
+:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+}
+
+code {
+    font-family: var(--font-mono);
+    font-size: 1em;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    line-height: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+svg {
+    flex-shrink: 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* Hides text visually and keeps it for screen readers: hidden "State:",
+ * "Success:" and "Error:" prefixes, and the comma inside <x-meta>. */
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.text-muted {
+    color: var(--color-text-muted);
+}
+
+.text-small {
+    font-size: var(--font-size-small);
+}
+
+/* Notes, descriptions and other text typed by people: line breaks kept,
+ * escaped by Blade, never Markdown. */
+
+.note-text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Forced colours keeps borders and outlines but repaints colours; system
+ * colours are the only colour keywords allowed, and only here. */
+
+@media (forced-colors: active) {
+    :focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+/* Print uses the page's text role on the surface role, with no navigation
+ * or controls (layout.css and components.css hide those). */
+
+@media print {
+    body {
+        display: block;
+        color: var(--color-text);
+        background-color: var(--color-surface);
+    }
+
+    a {
+        color: var(--color-text);
+    }
+}

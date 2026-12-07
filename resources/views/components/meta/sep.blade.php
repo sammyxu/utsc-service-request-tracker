@@ -1,0 +1,1 @@
+<span class="sep"><span aria-hidden="true"> | </span><span class="visually-hidden">, </span></span>{{-- The " | " between inline items: sighted readers see the pipe, screen readers hear a pause. --}}
