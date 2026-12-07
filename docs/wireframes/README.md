@@ -60,7 +60,7 @@ All web routes are in `routes/web.php` (sign-in routes in `routes/auth.php`), in
 
 - `GET /up` (route name `health`) is registered in `bootstrap/app.php` outside the `web` group, so it starts no session.
 - The two confirm routes render only when their change applies now; otherwise they return 404 or 403, or redirect to the detail page with an information message ([S7](S7-confirm-steps.md)).
-- The assignment form uses method spoofing (`@method('PUT')`); every form carries `@csrf`, and every state-change and assignment form posts a hidden `form_id` ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Assign to Me posts nothing else; the Take Over confirm form posts `take_over_from` and an optional `note`.
+- The assignment form uses method spoofing (`@method('PUT')`); every form carries the CSRF token through `<x-csrf />`, never `@csrf`, which adds `autocomplete="off"`, an attribute the HTML standard (and so the Nu HTML Checker) does not allow on a hidden input; and every state-change and assignment form posts a hidden `form_id` ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Assign to Me posts nothing else; the Take Over confirm form posts `take_over_from` and an optional `note`.
 - **Redirects** (Post/Redirect/Get throughout): sign-in goes to the intended URL, else `/requests` | a guest on a protected page goes to `/sign-in` with "Sign in to continue." (after a POST from an expired session: "Your session ended, so your last change was not saved. Sign in, then try again."; after signing in, the user returns to the page they came from) | a signed-in user on `/sign-in` goes to `/requests` | sign-out goes to `/sign-in` with "You have signed out." | create, assign and change go to `/requests/{id}` with a success message ([S9](S9-messages-and-session-warning.md#copy)) | a rejected change returns to `/requests/{id}` in its current state with the error summary, except validation errors from a confirm step, which return to that confirm step; typed notes are kept.
 
 ## Layout and Navigation
@@ -119,9 +119,9 @@ These rules cover every screen, message and document (RC.12).
 
 WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost nothing (RC.11). Screen files add their own notes.
 
-- **Tables:** real tables with `<caption>`, `<th scope="col">` and the Title cell as `<th scope="row">`. Below 40rem the table sits in a focusable sideways-scrolling region (`role="region"`, labelled by the caption, `tabindex="0"`) with a sticky Number column and the hint "Scroll sideways to see more columns."
+- **Tables:** real tables with `<caption>`, `<th scope="col">` and the Title cell as `<th scope="row">`. The table's title and summary line sit above the scroll region: the visible title is `aria-hidden="true"`, and the `<caption>`, with the same text, is visually hidden, so screen readers hear it once. Below 40rem the table sits in a focusable sideways-scrolling region (`role="region"`, labelled by the caption, `tabindex="0"`) with a sticky Number column and the hint "Scroll sideways to see more columns."
 - **Badges:** state and priority badges always carry text plus a decorative icon (`aria-hidden="true"`), with a distinct icon shape for each state and each priority, because some share a tone; colour never stands alone; outside tables, a visually hidden "State:" or "Priority:" prefix. No icon is an upward chevron, which would read as the U of T caret.
-- **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing inputs; radio-group errors on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
+- **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing text inputs, textareas and selects, never on radios (ARIA does not allow it on the radio role); a radio group's error, its message and `aria-describedby`, sits on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
 - **Focus:** `outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset);` (3px and 2px) on `:focus-visible`; inside the U of T Blue header the ring uses `--color-focus-inverse` (U of T Yellow), because a U of T Blue ring would not show there; DOM order equals visual order; buttons, text inputs, textareas and selects at least 44 px tall, and each radio's label row (`--control-min-height`); no sticky header (2.4.11).
 - **Headings and names:** one H1 per page; unique page titles per page, filter and page number; links named by the request title (never "View" or "Click here"); accessible names start with the visible text (extra context as trailing hidden text, for example "Assign to Me (SR-0046)").
 - **Messages:** they arrive with a page load and take focus; the error summary also keeps `role="alert"` (the GOV.UK pattern), and there are no other live regions. No animation by default (the dialog fades in and rises into place only inside `prefers-reduced-motion: no-preference`).
@@ -131,22 +131,22 @@ WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost noth
 
 ### Badge Colours
 
-This table is the home of the mapping; the values live only in `public/css/tokens.css`. Each state, priority and message type maps to a tone pair there: the ink (`--tone-<hue>-ink`) is the text and icon, and a message's border, and the tint (`--tone-<hue>-tint`) is the background. Badges carry a transparent 1px border that shows only in forced colours. M4 adds an Icon column naming each badge's Heroicon. Every ink is at least 6:1 on its tint, which the checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) verifies; its `--tokens` option lists the hex values. A new state needs a mapping and an icon, not a new token, and until it is mapped it shows in grey. In Progress and Medium share amber, and On Hold, Low and unmapped states share grey, so every badge carries its text and a distinct icon. The error summary and field errors use `--color-danger` (U of T Magenta) on white rather than a tone pair.
+This table is the home of the mapping; the values live only in `public/css/tokens.css`. Each state, priority and message type maps to a tone pair there: the ink (`--tone-<hue>-ink`) is the text and icon, and a message's border, and the tint (`--tone-<hue>-tint`) is the background. Badges carry a transparent 1px border that shows only in forced colours. The Icon column names each Heroicon (v2.2.0, 20 solid, MIT), drawn as `<x-icon.{name} />`. Every ink is at least 6:1 on its tint, which the checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) verifies; its `--tokens` option lists the hex values. A new state needs a mapping and an icon, not a new token, and until it is mapped it shows in grey with the question-mark icon. In Progress and Medium share amber, and On Hold, Low and unmapped states share grey, so every badge carries its text and a distinct icon. The error summary and field errors use `--color-danger` (U of T Magenta) on white rather than a tone pair.
 
-| Badge, Message or Banner | Tone |
-|---|---|
-| New | Blue |
-| In Progress | Amber |
-| On Hold | Grey |
-| Resolved | Green |
-| Closed | Slate |
-| High | Magenta |
-| Medium | Amber |
-| Low | Grey |
-| Any unmapped state | Grey |
-| Success message | Green |
-| Information message | Teal |
-| Environment banner | Amber |
+| Badge, Message or Banner | Tone | Icon |
+|---|---|---|
+| New | Blue | `sparkles` |
+| In Progress | Amber | `play-circle` |
+| On Hold | Grey | `pause-circle` |
+| Resolved | Green | `check-circle` |
+| Closed | Slate | `lock-closed` |
+| High | Magenta | `exclamation-triangle` |
+| Medium | Amber | `minus-circle` |
+| Low | Grey | `arrow-down-circle` |
+| Any unmapped state | Grey | `question-mark-circle` (an unmapped priority falls back to it too) |
+| Success message | Green | `check-circle` |
+| Information message | Teal | `information-circle` |
+| Environment banner | Amber | None |
 
 ## Visual Tokens
 
@@ -165,15 +165,15 @@ External `type="module"` files in `public/js`, loaded with `<script type="module
 
 | File | About | Does |
 |---|---|---|
-| `session-timeout.js` | 30 lines | Must (M4). Opens `#session-timeout` (`showModal()`, focus on its H2) 5 minutes before `data-lifetime-minutes` elapses since page load; Stay Signed In posts to `/session/keep-alive` with the `X-CSRF-TOKEN` header from the meta tag and restarts the timer; any response other than 204 shows the failure text; never pings unprompted; `textContent` only |
+| `session-timeout.js` | 95 lines | Must (M4). Opens `#session-timeout` (`showModal()`, focus on its H2) 5 minutes before `data-lifetime-minutes` elapses since page load, and checks again when a background tab becomes visible, because its timer can fire late; Stay Signed In, and Esc on the warning, post to `/session/keep-alive` with the `X-CSRF-TOKEN` header from the meta tag and restart the timer on a 204; any other response shows the failure text and Go Back, which (like Esc from then on) closes the dialog so typed text can be copied from the page; never pings unprompted, and stays idle until the layout renders `data-keep-alive-url`, which it does once the `session.keep-alive` route exists; `textContent` only |
 | `confirm-dialog.js` | 15 lines | Post-Must queue. Intercepts the one-button GET form `[data-confirm-dialog]` and calls `showModal()` on the matching `<dialog>` (initial focus on its heading); falls back to the confirm page when `showModal` is missing |
-| `submit-once.js` | 15 lines | Blocks a second submit, sets `aria-disabled`, changes the button text to "Submitting…" via `textContent` |
+| `submit-once.js` | 45 lines | Loaded on every page. Blocks a second submit of any POST form; the clicked button keeps its name and value (`aria-disabled`, never `disabled`, which would drop them) and its text changes to "Submitting…" via `textContent`; a page restored from the back-forward cache gets its buttons back, child nodes and all, so hidden context such as " (SR-0046)" stays hidden |
 | `focus-on-load.js` | 5 lines | Only if `autofocus` on the summary or flash proves unreliable |
 
 ## Views and Components
 
-- **Views** (`resources/views/`): S1 `auth/sign-in` | S2 and S5 `service-requests/index` | S3 `service-requests/create` | S4 and S6 `service-requests/show` | S7 `service-requests/confirm-transition` and `confirm-take-over` | S8 `errors/{403, 404, 419, 429, 500, 503, 4xx}` | layouts `layouts/{app, minimal}` (minimal: 500 and 503, with no database, session or auth calls).
-- **Components** (`resources/views/components/`): badge/state, badge/priority, button, confirm-step, demo-accounts, error-summary, field/text, field/textarea, field/radios, flash, history, icon/{name}, latest-note, meta, pagination, queue-filters, request-actions, request-status, request-table, session-timeout; plus the class component `App\View\Components\Time` (`<x-time :at="$date" />`).
+- **Views** (`resources/views/`): S1 `auth/sign-in` | S2 and S5 `service-requests/index` | S3 `service-requests/create` | S4 and S6 `service-requests/show` | S7 `service-requests/confirm-transition` and `confirm-take-over` | S8 `errors/{401, 402, 403, 404, 419, 429, 500, 503, 4xx}` (401 and 402 render the 4xx fallback, so Laravel's own views for those codes never win) | layouts `layouts/{app, minimal}` with the partials `layouts/partials/{head, header, footer}` (minimal: 500 and 503, with no database, session or auth calls; whether Sign In also uses it is [DP-10](../plans-and-milestones/01-requirements-review.md#design-points-to-settle-during-the-build)).
+- **Components** (`resources/views/components/`), built in the M4 foundation: back-link, badge/state, badge/priority, button, confirm-step, csrf, details and details/item, empty-state, environment-banner, error-page, error-summary, eyebrow, field/text, field/textarea, field/select, field/radios, field/hint, field/error, flash, history and history/item, icon/{name}, latest-note, messages, meta and meta/sep, page-header, pagination, request-status, session-timeout, table, unsaved-note. The screens build demo-accounts, queue-filters, request-actions and request-table from these, and add the class component `App\View\Components\Time` (`<x-time :at="$date" />`).
 - **Copy:** `lang/en/{actions, app, auth, errors, history, requests, transitions}.php`.
 
 ## Requirements and Tests

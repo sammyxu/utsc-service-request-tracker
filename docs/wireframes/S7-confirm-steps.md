@@ -91,7 +91,7 @@ Dialog version: Avery Agent takes over SR-0015 from Alex Agent (Guided Tour step
 ## Behaviour and Interactions
 
 - Triggers are one-button GET forms with `data-confirm-dialog` on S4 and S6. `requests.transitions.confirm` renders only for a final state that `Lifecycle::availableTo()` offers the viewer now; `requests.assignee.confirm` has `can:assign`.
-- The form posts to `requests.transitions.store` (Take Over: `requests.assignee.update` with `@method('PUT')`) with `@csrf`, hidden `to_state` and `expected_state` (Take Over: `take_over_from`), `form_id` `confirm-closed` or `take-over`, and `note` with id `close-note` or `take-over-note`.
+- The form posts to `requests.transitions.store` (Take Over: `requests.assignee.update` with `@method('PUT')`) with `<x-csrf />`, hidden `to_state` and `expected_state` (Take Over: `take_over_from`), `form_id` `confirm-closed` or `take-over`, and `note` with id `close-note` or `take-over-note`.
 - Dialog enhancement: `confirm-dialog.js` intercepts the trigger and calls `showModal()` on the matching `<dialog>`, rendered from the same partial; it falls back to the page when `showModal` is missing.
 - Success redirects to the detail page with a success message ([S9](S9-messages-and-session-warning.md)). The server enforces the rules with or without the step.
 

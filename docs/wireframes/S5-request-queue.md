@@ -97,7 +97,7 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 2. The only H1.
 3. `<x-queue-filters>`: a `<form method="get">` labelled by its H2.
 4. Labels sit above the selects; State lists All States, then each state from `ServiceRequestState::cases()`. Only Apply Filters submits.
-5. Caption (`id="requests-caption"`) and summary line (`id="requests-summary"`, the table's `aria-describedby`), which reads back the applied filters.
+5. Caption (`id="requests-caption"`) and summary line (`id="requests-summary"`, the table's `aria-describedby`), which reads back the applied filters. Both sit above the scroll region: the visible title is `aria-hidden="true"`, and the real `<caption>`, with the same text, is visually hidden, so screen readers hear it once.
 6. Title cell: `<th scope="row">`, the request title as typed, wrapping, never truncated; the row's only link.
 7. The sort column (`aria-sort="descending"`): `updated_at` descending, then `id` descending.
 8. A name, with " (you)" after the signed-in agent's, or "Unassigned", never a dash; requester emails appear only on [S6](S6-request-detail-agent.md).

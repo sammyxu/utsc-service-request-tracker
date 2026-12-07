@@ -491,13 +491,13 @@ All messages are sentence case, Canadian English, without contractions, and iden
 
 | Field | Rules | Messages |
 |---|---|---|
-| `email` | `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
-| `password` | `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
+| `email` | `bail`, `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
+| `password` | `bail`, `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
 | `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be 100 characters or fewer." |
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 
-`lang/en/auth.php` overrides `failed` and `throttle` with these two messages. A field sent as an array fails the `string` rule with its message, never a 500; the `sign-in` limiter key treats a non-string email as empty (SD-04).
+`lang/en/auth.php` overrides `failed` and `throttle` with these two messages; it also holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue` and `session_ended`, worded in [S9](../wireframes/S9-messages-and-session-warning.md#copy)). A field sent as an array fails the `string` rule with its message, never a 500; `bail` stops each field at its first failure, so it gets one message, not two (the reasoning of DP-03). The `sign-in` limiter key treats a non-string email as empty (SD-04).
 
 ### Submit a Request
 

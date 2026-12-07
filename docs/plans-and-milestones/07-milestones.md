@@ -86,7 +86,7 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 - [x] A bare clone runs `composer install` then `composer test` with no `.env`.
 - [x] `composer setup` works.
 - [x] T-170, T-171, T-172, T-174 and T-177 are green.
-- [ ] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally. CI has run once on GitHub, on `a34e7cd` pushed to `main`: `quality` passed, and `tests (8.3)` failed only T-177, because that commit still had the stock `.env.example` (replaced in `ce56a6f`). CI runs again on the next push.
+- [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally. CI has run once on GitHub, on `a34e7cd` pushed to `main`: `quality` passed, and `tests (8.3)` failed only T-177, because that commit still had the stock `.env.example` (replaced in `ce56a6f`). **Later on 2026-12-07:** both CI checks passed on `build/v1` at `9654ac2`, which includes M0 (a manual run).
 
 **Commit:** `chore: bootstrap Laravel 13 with security defaults`
 
@@ -116,7 +116,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 - [x] All listed tests are green, including the lifecycle matrix (T-013), integrity (T-016), compare-and-swap (T-033), append-only (T-106) and invariants (T-036).
 - [x] Larastan level 8 is clean.
 - [x] The README Lifecycle section is drafted (T-166).
-- [ ] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally (173 tests); `build/v1` is not pushed, so CI runs on its first push.
+- [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally (173 tests). After M2 and the M4 foundation were merged, both CI checks passed on GitHub for `build/v1` at `9654ac2` (a manual run).
 
 **Commit:** `feat: add lifecycle, actions and append-only history`
 
@@ -126,25 +126,25 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 
 **Tasks**
 
-- [ ] `routes/auth.php`, `SessionController` and `SignInRequest`.
-- [ ] The `sign-in` rate limiter (`LimiterKey`; a non-string email counts as empty).
-- [ ] `lang/en/auth.php` overrides; guest and user redirects.
-- [ ] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)).
-- [ ] `DatabaseSeeder` and `DemoSeeder` (with `DemoSeeder::PASSWORD` and `DemoSeeder::ACCOUNTS`) with the environment guard; the seed data in the [Domain and Data Design](03-domain-and-data-design.md) lists the four accounts and the 20 sample requests. The sample requests' story paths follow the official lifecycle.
-- [ ] The README Demo Accounts table between its markers (`<!-- demo-accounts:start -->` and `<!-- demo-accounts:end -->`).
-- [ ] **Should:** the Demo Accounts panel and `config/demo.php` (D-24, pending Q-10).
+- [x] `routes/auth.php`, `SessionController` and `SignInRequest`.
+- [x] The `sign-in` rate limiter (`LimiterKey`; a non-string email counts as empty).
+- [x] `lang/en/auth.php` overrides; guest and user redirects.
+- [x] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)). **Done 2026-12-07** as a self-contained view, with its own markup and on neither layout; it moves onto the shared layout and components in M4, and which layout it then uses is DP-10 ([Design Points](01-requirements-review.md#design-points-to-settle-during-the-build)), still open for Sam.
+- [x] `DatabaseSeeder` and `DemoSeeder` (with `DemoSeeder::PASSWORD` and `DemoSeeder::ACCOUNTS`) with the environment guard; the seed data in the [Domain and Data Design](03-domain-and-data-design.md) lists the four accounts and the 20 sample requests. The sample requests' story paths follow the official lifecycle.
+- [x] The README Demo Accounts table between its markers (`<!-- demo-accounts:start -->` and `<!-- demo-accounts:end -->`).
+- [x] **Should:** the Demo Accounts panel and `config/demo.php` (D-24; Q-10, answered 2026-12-06).
 
 **Tests:** T-130 to T-135, T-154, T-157, T-160 to T-165, T-168. T-164 checks that every seeded history is a legal path of the lifecycle fixture.
 
 **Exit Criteria**
 
-- [ ] All listed tests are green.
-- [ ] All four demo accounts (Riley Requester, Robin Requester, Avery Agent and Alex Agent) sign in.
-- [ ] The README Demo Accounts table passes T-165.
-- [ ] Seeding twice gives the same data.
-- [ ] The seeder refuses production (T-162).
-- [ ] Seeded paths are legal (T-164).
-- [ ] `composer ci` and CI are green.
+- [x] All listed tests are green.
+- [x] All four demo accounts (Riley Requester, Robin Requester, Avery Agent and Alex Agent) sign in.
+- [x] The README Demo Accounts table passes T-165.
+- [x] Seeding twice gives the same data.
+- [x] The seeder refuses production (T-162).
+- [x] Seeded paths are legal (T-164).
+- [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green on `build/v1` after the M2 and M4 foundation merges (261 tests), and both CI checks passed at `9654ac2` (a manual run).
 
 **Commit:** `feat: add session sign-in and demo seeders`
 
@@ -182,21 +182,21 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 **Tasks**
 
-- [ ] `base.css`, `layout.css` and `components.css` on `public/css/tokens.css`, which already exists (roles and tone pairs only, never a literal colour; badge and message tones as in [Badge Colours](../wireframes/README.md#badge-colours)); after any token change, re-run `php .claude/skills/uoft-brand/scripts/contrast.php` until it exits 0; layouts, header, nav and footer.
-- [ ] Blade components (icons as anonymous components).
+- [x] `base.css`, `layout.css` and `components.css` on `public/css/tokens.css`, which already exists (roles and tone pairs only, never a literal colour; badge and message tones as in [Badge Colours](../wireframes/README.md#badge-colours)); after any token change, re-run `php .claude/skills/uoft-brand/scripts/contrast.php` until it exits 0; layouts, header, nav and footer. **Done 2026-12-07** in the M4 foundation: `tokens.css` unchanged, and the checker exits 0.
+- [ ] Blade components (icons as anonymous components). **Foundation 2026-12-07:** the shared components and 11 Heroicons are built ([Views and Components](../wireframes/README.md#views-and-components)); the screens add `demo-accounts`, `queue-filters`, `request-actions`, `request-table` and `<x-time>`.
 - [ ] My Requests ([S2](../wireframes/S2-my-requests.md)); Request Queue with filters ([S5](../wireframes/S5-request-queue.md)).
 - [ ] New Request with the error summary ([S3](../wireframes/S3-new-request.md)).
 - [ ] Detail pages with the status block, Latest Note and actions per viewer ([S4](../wireframes/S4-request-detail-requester.md), [S6](../wireframes/S6-request-detail-agent.md)); the actions come from the lifecycle rules.
 - [ ] Confirm pages with `form_id` routing of errors ([S7](../wireframes/S7-confirm-steps.md)); they cover Close Request, Confirm Resolution and Take Over.
 - [ ] History; messages ([S9](../wireframes/S9-messages-and-session-warning.md)).
-- [ ] Error pages: 403 with the policy's message, 404, 419, 429, 500, 503 and 4xx ([S8](../wireframes/S8-error-pages.md)).
-- [ ] The session time-out warning (`session-timeout.js`, `POST /session/keep-alive`).
-- [ ] `submit-once.js`.
+- [ ] Error pages: 403 with the policy's message, 404, 419, 429, 500, 503 and 4xx ([S8](../wireframes/S8-error-pages.md)). **Foundation 2026-12-07:** the views are built (with 401 and 402, which render the 4xx fallback) and render through Laravel's exception handler (T-152); the mapping in `bootstrap/app.php` ([S8](../wireframes/S8-error-pages.md#behaviour-and-interactions)) is still to come.
+- [ ] The session time-out warning (`session-timeout.js`, `POST /session/keep-alive`). **Foundation 2026-12-07:** the script and the dialog are built (T-183's layout half); the keep-alive route is still to come.
+- [x] `submit-once.js`. **Done 2026-12-07** in the M4 foundation.
 - [ ] README Guided Tour (fixed seed numbers and lifecycle moves).
 - [ ] Manual accessibility pass (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen, Nu HTML Checker (requirements in the [wireframes README](../wireframes/README.md)).
 - [ ] **Should:** the environment banner.
 
-**Tests:** T-004 to T-006, T-136 to T-159 (except T-154 and T-157), T-175, T-176, T-181, T-182, T-183, T-198, T-199. T-004 to T-006 are the web twins of the three brief tests; T-183 covers the session time-out warning.
+**Tests:** T-004 to T-006, T-136 to T-159 (except T-154 and T-157), T-175, T-176, T-181, T-182, T-183, T-198, T-199. T-004 to T-006 are the web twins of the three brief tests; T-183 covers the session time-out warning. **Foundation 2026-12-07:** T-151, T-152, T-153, T-175, T-176, T-198 and T-183's layout half are written and green; each screen adds its page to T-151's dataset.
 
 **Exit Criteria**
 

@@ -59,7 +59,7 @@ The guard cannot live in `beforeRefreshingDatabase()`: `RefreshDatabase` declare
 
 ### PHPUnit Configuration
 
-`phpunit.xml` removes `BCRYPT_ROUNDS`; adds `ARGON_MEMORY=1024`, `ARGON_TIME=1`, `ARGON_THREADS=1`, `APP_DEBUG=false` and `LOG_CHANNEL=null`; sets no `APP_KEY`; keeps in-memory SQLite, `CACHE_STORE=array` and `SESSION_DRIVER=array`; turns on `failOnRisky`, `failOnWarning`, `failOnDeprecation`, `failOnEmptyTestSuite` and `beStrictAboutOutputDuringTests`; and defines the Unit, Feature and Arch suites ([Security and Privacy Design](05-security-and-privacy-design.md) lists every configuration change).
+`phpunit.xml` removes `BCRYPT_ROUNDS`; adds `ARGON_MEMORY=1024`, `ARGON_TIME=1`, `ARGON_THREADS=1`, `APP_DEBUG=false` and `LOG_CHANNEL='null'` (quoted: `env()` reads a bare `null` as PHP null, which names no channel and sends log lines to the emergency log); sets no `APP_KEY`; keeps in-memory SQLite, `CACHE_STORE=array` and `SESSION_DRIVER=array`; turns on `failOnRisky`, `failOnWarning`, `failOnDeprecation`, `failOnEmptyTestSuite` and `beStrictAboutOutputDuringTests`; and defines the Unit, Feature and Arch suites ([Security and Privacy Design](05-security-and-privacy-design.md) lists every configuration change).
 
 ### Speed
 
@@ -96,11 +96,15 @@ The functions are in `tests/Pest.php`, which also registers the two lifecycle da
 | `caught(Closure $callback)` | Runs the callback and returns the exception it throws, so a test can assert its class, exact message and details; fails if nothing is thrown |
 | `withoutCorrelationId(array $json)` | Drops `correlation_id` before comparing bodies |
 | `html(TestResponse $response)` | DomCrawler over the response |
+| `visibleText(Crawler $nodes)` | The text a sighted user reads: the nodes' text without anything inside `.visually-hidden`, so items separated through `<x-meta>` read "Riley Requester \| Requester" |
 | `withBearer(string $token)` | Calls `$this->app['auth']->forgetGuards()`, then sends `Authorization: Bearer` (see [Gotchas](#gotchas)) |
 | `Tests\Support\LifecycleFixture` | Reads the test oracle, never changes it, and provides the `'state pairs'` and `'allowed rules'` datasets ([Test Oracle](#test-oracle)) |
 | `Tests\Support\Invariants` | `assertHold(int $serviceRequestId)` checks the T-036 invariants on the raw rows, so a cast cannot hide a bad value; state codes come from the oracle or literals, never application code |
 | `Tests\Support\ReadmeTable` | Reads a README table between its comment markers, normalizing `\r\n` first (T-165 to T-167) |
 | `Tests\Support\GuardPatterns`, `Tests\Support\RepositoryFiles` | The source scans: the `.github/guards/` pattern files, read as CI's `grep -iE` reads them, and the committable files, listed without calling git |
+| `Tests\Support\FolderFiles` | The committable files of any type under given folders, for the scans that read views, scripts and stylesheets (T-175, T-176, T-198) |
+| `Tests\Support\LayoutPages` | Test-only pages on the two layouts, rendered inside the `web` group, with stand-in routes for the navigation and Sign Out only while the real ones do not exist, so the layout and component tests run before the screens (T-151, T-152, T-183) |
+| `Tests\Support\Badges` | The badge rows of [Badge Colours](../wireframes/README.md#badge-colours) written out as literals (code, label, tone), never read from the application, and a renderer for one badge (T-153) |
 
 ### Test Oracle
 
@@ -144,7 +148,18 @@ How the tests read the actor column (T-013, T-017 and T-079 assert it):
 
 ### Suite Layout
 
-Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The file-by-file tree is in the [Project Plan](02-project-plan.md).
+Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The [Project Plan](02-project-plan.md) shows where `tests/` sits in the repository; the files written so far (M0 to M2 and the M4 foundation) are these, with the test IDs each holds:
+
+| Folder | Files (Test IDs) |
+|---|---|
+| `tests/Unit` | `Lifecycle/StatesTest.php` (T-010 to T-012) \| `Lifecycle/RuleTableTest.php` (T-013, T-015, T-016) \| `Lifecycle/WhoMayActTest.php` (T-014, T-017) \| `Models/ServiceRequestNumberTest.php` (T-063) \| `Support/DisplayTimeTest.php` (T-180) |
+| `tests/Arch` | `ArchTest.php` (T-172, T-173) \| `SourceScanTest.php` (T-173, T-174, T-177) \| `ViewAndScriptScanTest.php` (T-175, T-176, T-198) |
+| `tests/Feature/Domain` | `CompareAndSwapTest.php` (T-033) \| `AtomicityTest.php` (T-034) \| `TimestampsTest.php` (T-035) \| `InvariantsTest.php` (T-036) \| `PolicyTest.php` (T-077) \| `AppendOnlyHistoryTest.php` (T-106, T-107) |
+| `tests/Feature/Web` | `SignInTest.php` (T-130 to T-135) \| `DemoAccountsPanelTest.php` (T-157) \| `PageShellTest.php` (T-151) \| `ErrorPagesTest.php` (T-152) \| `BadgeTest.php` (T-153) \| `SessionTimeoutTest.php` (T-183, the layout half) |
+| `tests/Feature/Platform` | `CryptographyTest.php` (T-170, T-171) \| `StrictModelsTest.php` (T-178) \| `RouteAuditTest.php` (T-173) \| `CsrfTest.php` (T-154) |
+| `tests/Feature/Database` | `ForeignKeysTest.php` (T-169) \| `MigrationsTest.php` (T-168) \| `SeederTest.php` (T-160 to T-164) |
+| `tests/Feature/Docs` | `ReadmeLifecycleTest.php` (T-166) \| `ReadmeDemoAccountsTest.php` (T-165) |
+| `tests/Feature/Brief` and `tests/Feature/Api` | None yet: `Brief/BriefMinimumTest.php` (T-001 to T-006) and the API tests come with M3 and M4 |
 
 ## The Three Brief Tests
 
@@ -393,7 +408,7 @@ Pages are queried with DomCrawler by label, heading and button name; screens are
 | T-132 | WEB | failed sign-in: the same generic message for a wrong password and an unknown email, on Email Address; email kept, password cleared; an `email[]` array gives the field error, never a 500 | R1.2 | Must | M2 |
 | T-133 | WEB | sign-in throttling: the sixth attempt in a minute is refused even with the right password, with the throttle message; afterwards no rate-limiter cache key contains the email, the IP or a 32-hex-character MD5 value | R1.2 | Should | M2 |
 | T-134 | WEB | Sign Out (POST only) ends the session and regenerates the session id at sign-in; the session config is lifetime 60, encrypted, HttpOnly, SameSite Lax, secure outside `local` and `testing`, and the session cookie carries no `Expires` or `Max-Age` | R1.3 | Should | M2 |
-| T-135 | WEB | guests are redirected to Sign In from every protected page, with "Sign in to continue." | R1.3, RG.8 | Must | M2 |
+| T-135 | WEB | guests are redirected to Sign In from every protected page, with "Sign in to continue.", and go back to the page they asked for after signing in; a form posted after the session ended gets the session-ended message, then goes back to its page | R1.3, RG.8 | Must | M2 |
 | T-136 | WEB | My Requests lists only the requester's requests with Number, Title, State, Priority, Requester, Assigned Agent, Submitted, Last Updated | R3.1, R3.5, RG.5 | Must | M4 |
 | T-137 | WEB | My Requests empty state | R3.8 | Could | M4 |
 | T-138 | WEB | New Request form: labelled fields; categories exactly Hardware, Software, Account & Access, Network, Other; priorities Low, Medium, High; none preselected; an agent's `GET /requests/new` gets the 403 page showing "Only requesters can submit requests." | R2.2, R2.3, R2.4, R2.9 | Must | M4 |
@@ -409,9 +424,9 @@ Pages are queried with DomCrawler by label, heading and button name; screens are
 | T-148 | WEB | the detail page shows number, title, description, category, state, priority, requester, assigned agent and dates; agents also see the requester email; requesters never see agent emails | R3.5, R3.6 | Must | M4 |
 | T-149 | WEB | History shows entries oldest first with actor, role, Toronto time, the change sentence and the note | R6.2, R6.4 | Must | M4 |
 | T-150 | WEB | user content is escaped in title, description and note (`<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`) | RC.7 | Must | M4 |
-| T-151 | WEB | page shell on each page: `lang="en-CA"`, the title pattern, one H1, the skip link, labelled controls, `th scope`, and `<x-meta>` separators with the visually hidden comma | RC.11, RG.10, R1.4 | Should | M4 |
-| T-152 | WEB | 404 and 500 pages are generic; the 500 page shows the reference and never the exception message; the 419 page renders (through `abort(419)`) | RC.5 | Should | M4 |
-| T-153 | WEB | badges always carry text (state never conveyed by colour alone) | RC.11 | Could | M4 |
+| T-151 | WEB | page shell on each page: `lang="en-CA"`, the title pattern, one H1, the skip link (first in `<body>`, targeting `<main>`), labelled controls, named buttons, unique ids, `th scope`, the footer, and `<x-meta>` separators with the visually hidden comma; the header's role navigation, current item (`aria-current="page"`, or the bar alone on a page below it) and user block, and only the product name when signed out; while an error summary shows, the "Error: " title prefix, summary links in field order, `aria-invalid` and `aria-describedby` on failing controls, and a radio group's error on its fieldset. Until the screens exist it runs on the error pages and on test-only pages on both layouts; each screen adds its page to the dataset | RC.11, RG.10, R1.4 | Should | M4 |
+| T-152 | WEB | 404 and 500 pages are generic; the 500 page shows the reference and never the exception message; the 419 page renders (through `abort(419)`); the 403 page starts with the policy's message (the fallback reason when there is none or it is Laravel's default), the 429 page gives the `Retry-After` wait (pluralized; "Wait a minute" without it), 503 has no link, and every other 4xx, 401 and 402 included, gets the fallback; the 4xx pages link by viewer | RC.5 | Should | M4 |
+| T-153 | WEB | badges always carry text (state never conveyed by colour alone), a decorative icon and, outside tables, the hidden "State:" or "Priority:" prefix; `components.css` gives each badge the tone in [Badge Colours](../wireframes/README.md#badge-colours), badges that share a tone have distinct icons, and no icon is an upward chevron | RC.11 | Could | M4 |
 | T-154 | INT | `PreventRequestForgery` is in the `web` middleware group (feature tests skip CSRF checks) | R1.3 | Should | M2 |
 | T-155 | WEB | confirm pages for Close Request, Confirm Resolution and Take Over render and post the right fields and `form_id`; non-final targets are 404; a note over 2,000 characters returns to the confirm page with "Note must be 2,000 characters or fewer." on its note field; a confirm page for a change no longer available, or a Take Over that no longer applies, redirects to the detail page with its information message | R4.4, R5.1 | Should | M4 |
 | T-156 | WEB | a stale `expected_state` shows the stale message in the error summary and keeps the typed note | R5.6 | Should | M4 |
@@ -448,8 +463,8 @@ Several mirror the [Guard Greps](#guard-greps).
 | T-172 | STATIC | Pest `arch()->preset()->security()` plus no `dd`, `dump`, `ray`, `var_dump` | RC.7 | Must | M0 |
 | T-173 | STATIC | custom arch and route audit: controllers do not use `DB` or call `ServiceRequest::find*()`; `App\Lifecycle` uses no HTTP or `DB`; actions are final and use no `Request` or `Auth`; no `env()` outside `config/`; every route except `home` (GET /, redirect only), `login`, `login.store`, the token-issuance route and `health` (/up) carries `auth` or `auth:sanctum`; no route name starts with `storage.` or `sanctum.`; every route whose URI contains `requests/{` names the parameter `serviceRequest`. Split over three files: the layer rules in `tests/Arch/ArchTest.php` (which also checks that actions have one public `handle()` and read no session), the request-lookup and `env()` scans in `tests/Arch/SourceScanTest.php`, and the route audit in `tests/Feature/Platform/RouteAuditTest.php` | R1.5, R5.5, R7.10, RG.8 | Should | M1 |
 | T-174 | STATIC | weak-crypto scan: the case-insensitive patterns in `.github/guards/weak-crypto.txt` (MD5, SHA-1, DES, 3DES, RC4, ECB, AES-CBC) find nothing in project code | RC.1, RC.2 | Should | M0 |
-| T-175 | STATIC | Blade views contain no `{!! !!}`, and no `HtmlString` appears in `app` or `resources/views` | RC.7 | Should | M4 |
-| T-176 | STATIC | `public/js` and `resources` contain no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval` or `new Function` | RC.7 | Should | M4 |
+| T-175 | STATIC | Blade views contain no `{!! !!}`, inline `<script>` without `src`, event-handler attribute or `style` attribute (the CI view guards), and no `HtmlString` appears in `app` or `resources/views` | RC.7 | Should | M4 |
+| T-176 | STATIC | `public/js` and `resources` contain no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function`, and every `<script>` in a view is an external module from `public/js` | RC.7 | Should | M4 |
 | T-177 | STATIC | `.env.example` has an empty `APP_KEY`, `APP_DEBUG=false` and no secret values; no tracked file contains an app key literal (`phpunit.xml`, `compose.yaml`, `.github/` and tests included); `.dockerignore`, once it exists, lists `.env` and `database/*.sqlite*` | RC.3 | Should | M0 |
 | T-178 | INT | strict models outside production (lazy loading and missing attributes throw) | R2.7 | Could | M1 |
 | T-179 | WEB | security headers on an HTML page, a JSON response and a 404; the CSP has no `unsafe-eval` or `unsafe-inline`; `/up` returns JSON with no third-party URLs | RC.7 | Should | M5 |
@@ -462,7 +477,7 @@ Several mirror the [Guard Greps](#guard-greps).
 | T-180 | U | the Toronto display format across the display-format fixtures in [Domain and Data Design](03-domain-and-data-design.md) | R3.5 | Should | M1 |
 | T-181 | WEB | pages render Toronto time inside `<time datetime="...Z">` | R3.5 | Should | M4 |
 | T-182 | WEB | history order stays correct across the fall-back hour | R6.4 | Could | M4 |
-| T-183 | WEB | session time-out warning: signed-in pages render `#session-timeout` with the configured lifetime and the CSRF meta tag, and guests get neither; `POST /session/keep-alive` returns 204 with `Cache-Control: no-store` when signed in and never 204 when signed out | RC.11 | Must | M4 |
+| T-183 | WEB | session time-out warning: signed-in pages render `#session-timeout` with the configured lifetime and the CSRF meta tag, and guests get neither; `POST /session/keep-alive` returns 204 with `Cache-Control: no-store` when signed in and never 204 when signed out. It has two halves: the layout half (the dialog, its copy and Go Back, the lifetime, the CSRF meta tag and the script on signed-in pages only, and `data-keep-alive-url` once the route exists) came with the M4 foundation; the keep-alive half comes with its route | RC.11 | Must | M4 |
 
 ### Browser Suite, Opt-In (T-190 to T-194)
 
@@ -481,7 +496,7 @@ Stretch only, never part of `composer test`. Until it exists, the manual accessi
 The brief's lifecycle table arrived on 2026-12-07, before M1, so the suite is written against it from the start: the PROVISIONAL prefix that 42 rows carried is gone (T-022 was withdrawn; the other 41 are plain rows). These rows depend on the lifecycle and are the ones to review if it ever changes ([Changing the Lifecycle](03-domain-and-data-design.md#changing-the-lifecycle)):
 
 1. **They read the fixture,** so they follow it once it is transcribed again: T-010, T-012, T-013, T-014, T-015, T-016, T-017, T-020, T-021, T-024, T-079, T-144, T-164 and T-166 (which compares the README Lifecycle table with the fixture).
-2. **They name states, rules or labels** in their arrangement or expected copy, so they are edited by hand: T-001, T-002, T-004, T-005, T-011, T-023, T-025, T-026, T-028, T-029, T-030, T-033, T-035, T-036, T-037, T-045, T-050, T-087, T-088, T-100, T-102, T-143, T-145, T-147, T-155, T-159, T-193, T-195, T-196, T-197, T-198 and T-199. T-016's action-key list is also edited by hand.
+2. **They name states, rules or labels** in their arrangement or expected copy, so they are edited by hand: T-001, T-002, T-004, T-005, T-011, T-023, T-025, T-026, T-028, T-029, T-030, T-033, T-035, T-036, T-037, T-045, T-050, T-087, T-088, T-100, T-102, T-143, T-145, T-147, T-153, T-155, T-159, T-193, T-195, T-196, T-197, T-198 and T-199. T-016's action-key list is also edited by hand.
 
 ### How the Decisions Affect the Tests
 
@@ -579,7 +594,10 @@ secure-http['"]?\s*:\s*false
 | Trap | How the Suite Handles It |
 |---|---|
 | `getJson()` sends `Accept: application/json` and hides the redirect-to-Sign-In bug | T-110 and T-111 send `Accept: */*` |
-| Feature tests skip CSRF checks | T-154 asserts that the middleware is registered instead |
+| Feature tests skip CSRF checks | T-154 asserts that the middleware is registered, then runs it once with that skip switched off |
+| `PreventRequestForgery` skips its check only while the environment is `testing`, so it runs in any test that switches the environment away | Such a test posts each form's own fields, `_token` included, as a browser would (T-157, which switches to `local`) |
+| Sign In regenerates the session, which also issues a new CSRF token | A later post in the same test, such as Sign Out after Sign In, takes the token from the page it landed on |
+| Sessions are stored as JSON, and a session assertion between two requests makes the next request lose the error bag (a test-only effect) | A test that renders the page after a failed post makes no session assertion before it, and reads the errors from the page |
 | `Sanctum::actingAs()` skips token parsing | T-073, T-074 and T-123 use real tokens or a real session |
 | Laravel's `RequestGuard` caches the resolved user for the rest of the test, and Sanctum's request refresh does not clear it | Before any request that must be authenticated by a different, revoked or expired bearer token, call `$this->app['auth']->forgetGuards()`; the `withBearer(string $token)` helper does this |
 | A bcrypt hash literal fails Argon2id verification, and a production-cost Argon2id literal fails the cheap-cost configuration check | Never paste password-hash literals into tests |

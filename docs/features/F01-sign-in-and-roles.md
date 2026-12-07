@@ -136,13 +136,13 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 
 | Field | Rules | Messages |
 |---|---|---|
-| `email` | `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
-| `password` | `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
+| `email` | `bail`, `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
+| `password` | `bail`, `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
 | `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be 100 characters or fewer." |
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 
-`lang/en/auth.php` overrides `failed` and `throttle`. Seeder refusal: `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`.
+`lang/en/auth.php` overrides `failed` and `throttle`, and holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue`, `session_ended`). Seeder refusal: `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`.
 
 ## Edge Cases
 

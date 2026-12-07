@@ -1,12 +1,12 @@
 # S8 | Error Pages
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** Any URL (rendered on error) | **Seen By:** Both
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** Any URL (rendered on error) | **Seen By:** Both
 
 > **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request). **Still open, on its default:** Q-11 (how error pages name IITS support; default "IT support")
 
 ## In Short
 
-- One template for 403, 404, 419, 429, 500 and 503, plus a fallback for any other 4xx; guests can see them too.
+- One template for 403, 404, 419, 429, 500 and 503, plus a fallback for any other 4xx, 401 and 402 included; guests can see them too.
 - Every page shows a code eyebrow, a Title Case heading, a sentence-case body, the Reference with its time, and a link that suits the viewer.
 - 500 and 503 use a minimal layout that makes no database, session or authentication calls, and never show exception details, whatever `APP_DEBUG` says.
 - Another requester's request gets the same 404 as a request that does not exist.
@@ -92,7 +92,8 @@ The `<title>` follows the shared pattern, for example "Access Denied | Campus IT
 ## Behaviour and Interactions
 
 - `bootstrap/app.php` maps `AccessDeniedHttpException` to the 403 page with the policy's message, `NotFoundHttpException` to the 404 page (Laravel's "No query results for model" text never shows), maintenance to 503 and any other `Throwable` to the generic 500; every error response carries `X-Correlation-ID`.
-- Views live in `resources/views/errors`. The 5xx views read `Context::get('correlation_id')` and never print `$exception->getMessage()`.
+- Views live in `resources/views/errors`. `401` and `402` render the 4xx fallback, because Laravel's own views for those codes would otherwise win over `errors/4xx`. The 5xx views read `Context::get('correlation_id')` and never print `$exception->getMessage()`.
+- A renderer may pass `$reason` (403), `$retryAfter` (429), `$statusCode` (any other 4xx), `$reference` and `$viewer` (the signed-in viewer, for the header and the role-aware link). Without them the views read the exception's message, its `Retry-After` header and its status code, and `Context::get('correlation_id')`; with no viewer, a page shows the signed-out header, and a role-aware link is "Go to Sign In".
 - No forms and no JavaScript; the only control is the link.
 
 ## Accessibility Notes

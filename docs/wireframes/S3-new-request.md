@@ -175,7 +175,7 @@ Every validation message and rule is in [Submit a Request](../plans-and-mileston
 
 ## Behaviour and Interactions
 
-- `GET /requests/new` (`requests.create`; `auth`, `can:create,App\Models\ServiceRequest`) renders the form. It posts to `POST /requests` (`requests.store`) with `@csrf`, `title`, `description`, `category` and `priority`; radio values are the option codes above.
+- `GET /requests/new` (`requests.create`; `auth`, `can:create,App\Models\ServiceRequest`) renders the form. It posts to `POST /requests` (`requests.store`) with `<x-csrf />`, `title`, `description`, `category` and `priority`; radio values are the option codes above.
 - `StoreServiceRequestRequest` is shared with `POST /api/v1/requests`, so both channels give identical messages; its `authorize()` inspects the policy, so the 403 page shows the policy's own message rather than Laravel's default.
 - **Failure:** redirect back to `/requests/new` (Post/Redirect/Get) with the errors and old input; the error summary takes focus, and the page title becomes "Error: New Request | Campus IT Service Request Tracker".
 - **Success:** `SubmitServiceRequest` creates the request in the initial state plus its `created` history entry, in one transaction. The server sets the state, requester, assigned agent, number and dates, and ignores posted values for them (R2.7). Redirect to `/requests/{id}` ([S4](S4-request-detail-requester.md)).

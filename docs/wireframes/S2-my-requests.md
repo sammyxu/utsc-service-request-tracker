@@ -88,7 +88,7 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 1. Shared header ([wireframes README](README.md)): My Requests is the current item (`aria-current="page"`, 3px underline bar); New Request leads to [S3](S3-new-request.md).
 2. The only H1; nothing on this page produces a message block above it.
 3. A link to `/requests/new` styled as a button, because it navigates; hidden while the list is empty.
-4. `<caption id="requests-caption">`, naming the signed-in requester.
+4. The table's title, naming the signed-in requester. It and the summary line sit above the scroll region: the visible title is `aria-hidden="true"`, and the real `<caption id="requests-caption">`, with the same text, is visually hidden, so screen readers hear it once.
 5. `id="requests-summary"`, referenced by the table's `aria-describedby`; separators render through `<x-meta>`.
 6. Title cell: `<th scope="row">`, the request title as typed (never re-cased), wrapping and never truncated. It is the row's only link, so tab stops equal rows.
 7. The sort column (`aria-sort="descending"`): `updated_at` descending, then `id` descending. Dates render through `<x-time>` and wrap after the comma.

@@ -1,6 +1,6 @@
 # S1 | Sign In
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /sign-in | **Seen By:** Both (signed out)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /sign-in | **Seen By:** Both (signed out)
 
 > **Settled 2026-12-06:** D-24 (Demo Accounts panel, local only) | Q-10 (is the panel acceptable?)
 
@@ -88,7 +88,7 @@ Failed attempt: Riley's email with a wrong password (sample input).
 7. A sentence-case paragraph naming the production replacement (A-03).
 8. H2. Rendered only when `config('demo.show_accounts')` is true **and** `app()->environment('local')`; no other environment shows it, whatever the flag says.
 9. One card per account, rendered from `DemoSeeder::ACCOUNTS` and `DemoSeeder::PASSWORD`, so the panel cannot drift from the seeds. The name and role line is an H3.
-10. Each button is a small form (`@csrf`, hidden `email` and `password`) posting to `POST /sign-in`, so validation, throttling and session regeneration are the same as typing.
+10. Each button is a small form (`<x-csrf />`, hidden `email` and `password`) posting to `POST /sign-in`, so validation, throttling and session regeneration are the same as typing.
 11. Footer, as on every page.
 12. Error summary, first in `<main>` and focused on load; its link moves focus to Email Address. Page title "Error: Sign In | Campus IT Service Request Tracker".
 13. The message sits between the label and the input; the typed email is kept, and the input gets `aria-invalid="true"`.
@@ -126,7 +126,7 @@ The four accounts and the demo password policy are in [Demo Accounts](../plans-a
 
 ## Behaviour and Interactions
 
-- The form posts to `POST /sign-in` (`login.store`; `guest` and `throttle:sign-in` middleware) with `@csrf`, `email` and `password`. It has `novalidate` while the inputs keep `required`, so every message comes from the server (D-30).
+- The form posts to `POST /sign-in` (`login.store`; `guest` and `throttle:sign-in` middleware) with `<x-csrf />`, `email` and `password`. It has `novalidate` while the inputs keep `required`, so every message comes from the server (D-30).
 - `Auth\SignInRequest` validates; the password is never trimmed or logged. `SessionController` calls `Auth::attempt($credentials, false)`, so there is never a remember cookie, then `session()->regenerate()` (SD-03).
 - **Success:** redirect to the intended URL, else `/requests`, which renders My Requests for requesters and Request Queue for agents. The header then shows ":name | :role" (R1.4).
 - **Failure:** redirect back to Sign In (Post/Redirect/Get). When throttled, the `ThrottleRequestsException` from `login.store` also redirects back, with the throttle message on Email Address; the API answers 429 instead.

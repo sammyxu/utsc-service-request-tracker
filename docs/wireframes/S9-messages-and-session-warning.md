@@ -4,6 +4,8 @@
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle, for the per-change messages)
 
+> **Awaiting Sam's confirmation:** Go Back after a failed keep-alive ([8]), built in the M4 foundation. The alternative is to reopen the dialog as a non-modal one (`close()`, then `show()`), which would need CSS to keep it off the header band.
+
 ## In Short
 
 - Success and information messages appear at the top of `<main>` after a redirect, take focus, and stay until the next page load.
@@ -63,6 +65,7 @@ The session time-out warning, on any signed-in page:
 |     +----------------------------------------------------------------------+
 |     | Your session has already ended. Copy anything you have typed, then   |
 |     | sign in again.  [7]                                                  |
+|     | [ Go Back ]  [8]                                                     |
 |     +----------------------------------------------------------------------+
 +----------------------------------------------------------------------------------+
 ```
@@ -74,8 +77,9 @@ The session time-out warning, on any signed-in page:
 3. Information message: visually hidden "Information:" prefix; otherwise as [1].
 4. Error summary: `role="alert"`, focused on load, one link per message in field order to the field id; radio groups link to their first option (`#category-hardware`, `#priority-low`).
 5. `<dialog id="session-timeout" aria-labelledby="session-timeout-title" data-lifetime-minutes="{{ config('session.lifetime') }}">`, rendered by every signed-in layout and opened with `showModal()`, focus on its H2.
-6. Stay Signed In (primary) posts to `POST /session/keep-alive` and restarts the timer; Sign Out submits the sign-out form.
+6. Stay Signed In (primary) posts to `POST /session/keep-alive` and restarts the timer; Esc on the warning does the same. Sign Out submits the sign-out form.
 7. Failure text, set with `textContent` after any response other than 204.
+8. Go Back (secondary), a `<form method="dialog">` shown only with the failure text: it closes the dialog, so typed text can be copied from the page. Esc does the same.
 
 ## Copy
 
@@ -87,6 +91,7 @@ The session time-out warning, on any signed-in page:
 | Dialog body | For your security, you will be signed out in about 5 minutes because there has been no activity. Anything you have typed but not submitted will be lost. | Sentence case |
 | Dialog buttons | Stay Signed In \| Sign Out | Title Case |
 | Dialog failure text | Your session has already ended. Copy anything you have typed, then sign in again. | Sentence case |
+| Dialog dismiss control (failure only) | Go Back | Title Case |
 
 Success and information messages (sentence case; `:number` is "SR-0042"):
 
@@ -113,21 +118,22 @@ Success and information messages (sentence case; `:number` is "SR-0042"):
 
 - **One message block per page:** `<main>` opens with the error summary or the message, never both, then the H1. Static notices on [S6](S6-request-detail-agent.md) are paragraphs in Actions, not messages.
 - **Expired session:** a post sent after the session ended lands on Sign In with "Your session ended, so your last change was not saved. Sign in, then try again." and returns to its page after sign-in.
-- **Keep-alive fails:** the session has already ended, or the response is anything but 204, so the dialog shows the failure text.
+- **Keep-alive fails:** the session has already ended, or the response is anything but 204, so the dialog shows the failure text and Go Back.
 - **No JavaScript:** messages work unchanged; the session still ends at the idle limit, without a warning, and the README Accessibility section says so.
 
 ## Behaviour and Interactions
 
 - Messages are flashed on the redirect (Post/Redirect/Get) and shown once. If `autofocus` proves unreliable, `focus-on-load.js` (5 lines) takes over.
 - `session-timeout.js` (Must, M4) opens the dialog 5 minutes before `data-lifetime-minutes` elapses since page load, so 55 minutes after load with `SESSION_LIFETIME=60`.
-- Stay Signed In sends the `X-CSRF-TOKEN` header from `<meta name="csrf-token">`; `session.keep-alive` returns 204 with `Cache-Control: no-store`, any authenticated request refreshes the session, and the timer restarts, any number of times. The script never pings unprompted.
+- Stay Signed In sends the `X-CSRF-TOKEN` header from `<meta name="csrf-token">`; `session.keep-alive` returns 204 with `Cache-Control: no-store`, any authenticated request refreshes the session, and the timer restarts, any number of times. The script never pings unprompted, and checks again when a background tab becomes visible, because its timer can fire late.
+- Esc on the warning counts as Stay Signed In: it closes the dialog and posts the keep-alive; a 204 restarts the timer, and any other response reopens the dialog with the failure text and Go Back. In the failure state, Esc only closes the dialog.
 - Sign Out is the normal `POST /sign-out` form, which redirects to Sign In with "You have signed out." Session settings: [Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md).
 
 ## Accessibility Notes
 
 - Messages arrive with a page load and take focus; apart from the error summary's `role="alert"`, there are no live regions. Text works without the icon or colour.
 - WCAG 2.2.1 (Level A): warned 5 minutes ahead and extendable with one button, any number of times; `session-timeout.js` is the one script conformance relies on.
-- The dialog is modal and named by its H2; it fades in and rises into place only inside `prefers-reduced-motion: no-preference`.
+- The dialog is modal until the keep-alive fails, after which Go Back or Esc closes it; it is named by its H2, and it fades in and rises into place only inside `prefers-reduced-motion: no-preference`.
 
 ## Requirements and Tests
 

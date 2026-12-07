@@ -139,7 +139,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 ## Behaviour and Interactions
 
 - Confirm Resolution is a one-button GET form (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` (`requests.transitions.confirm`), opening [S7](S7-confirm-steps.md).
-- Reopen Request posts to `requests.transitions.store` with `@csrf`, `to_state` `in_progress`, hidden `expected_state` `resolved`, `form_id` `reopen` and `note`.
+- Reopen Request posts to `requests.transitions.store` with `<x-csrf />`, `to_state` `in_progress`, hidden `expected_state` `resolved`, `form_id` `reopen` and `note`.
 - Post/Redirect/Get back to `/requests/{id}`, focused on the success message ([S9](S9-messages-and-session-warning.md)) or the error summary.
 - `old()` values and note errors fill only the form whose `form_id` equals `old('form_id')`. No JavaScript is needed; `submit-once.js` blocks a second submit.
 

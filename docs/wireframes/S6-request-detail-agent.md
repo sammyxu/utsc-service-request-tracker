@@ -144,8 +144,8 @@ Status lines, agent column:
 
 ## Behaviour and Interactions
 
-- Assign to Me: a `PUT /requests/{id}/assignee` form (`requests.assignee.update`, `@method('PUT')`, `@csrf`) that posts nothing else.
-- The shared form posts to `requests.transitions.store` with `@csrf`, hidden `expected_state`, `form_id` `change`, `note` and the clicked button's `to_state`.
+- Assign to Me: a `PUT /requests/{id}/assignee` form (`requests.assignee.update`, `@method('PUT')`, `<x-csrf />`) that posts nothing else.
+- The shared form posts to `requests.transitions.store` with `<x-csrf />`, hidden `expected_state`, `form_id` `change`, `note` and the clicked button's `to_state`.
 - Close Request and Take Over are one-button GET forms (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` and `.../assignee/take-over`, opening [S7](S7-confirm-steps.md).
 - Post/Redirect/Get back here with a success message ([S9](S9-messages-and-session-warning.md)). The server re-checks every submission; hidden buttons are never the only guard.
 

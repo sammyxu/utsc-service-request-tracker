@@ -668,7 +668,7 @@ README notice under the table (sentence case): "These accounts exist only for lo
 - Hashed with Argon2id at seed time (`Hash::make()`); no hash literals anywhere in the repository.
 - **The guard:** `DatabaseSeeder` calls `DemoSeeder` only when `app()->environment(['local', 'testing'])`; `DemoSeeder::run()` checks again and otherwise throws `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`, so `db:seed --class=DemoSeeder --force` cannot bypass it.
 - The skeleton's `test@example.com` / `password` user is removed.
-- Accounts use `updateOrCreate` by email; sample requests are created only when `service_requests` is empty, so `db:seed` twice changes nothing and `migrate:fresh --seed` always rebuilds the same set.
+- Each account is found by email or created (`firstOrNew`), and its name and role are set again; `DemoSeeder::PASSWORD` is hashed again only when the account is new or its stored hash no longer verifies the demo password. Sample requests are created only when `service_requests` is empty. So `db:seed` twice changes nothing (a literal `updateOrCreate` with `Hash::make()` would write a new hash and `updated_at` on every run), and `migrate:fresh --seed` always rebuilds the same set.
 - Names are obviously fictional with the role in the name; emails use `example.com`; no phone numbers, room numbers, asset tags, UTORids, student or employee numbers, SINs or other identifiers.
 
 #### Sample Requests
@@ -750,7 +750,7 @@ I have restarted the laptop and tried both HDMI ports.
 
 #### Factories (Tests Only)
 
-`UserFactory` with states `requester()` and `agent()` (names from a sequence, "Test Requester 1" or "Test Agent 1", with emails `test.requester1@example.com` or `test.agent1@example.com`; no Faker name or email providers, because `safeEmail()` also yields `example.org` and `example.net`; default password hashed once per run); `ServiceRequestFactory` with states `inState(ServiceRequestState $state)` and `assignedTo(User $agent)` that also set the matching timestamps; `HistoryEntryFactory` for unit tests only. Feature tests that check history or invariants build data through the actions, never through factories alone. No Faker identifier providers (no SIN, phone or student-number generators).
+`UserFactory` with states `requester()` and `agent()` (names from a sequence, "Test Requester 1" or "Test Agent 1", with emails `test.requester1@example.com` or `test.agent1@example.com`; no Faker name or email providers, because `safeEmail()` also yields `example.org` and `example.net`; default password hashed once per run; `remember_token` null, as on a user read from the database, because Sign Out reads it under strict models); `ServiceRequestFactory` with states `inState(ServiceRequestState $state)` and `assignedTo(User $agent)` that also set the matching timestamps; `HistoryEntryFactory` for unit tests only. Feature tests that check history or invariants build data through the actions, never through factories alone. No Faker identifier providers (no SIN, phone or student-number generators).
 
 ## Canonical Names
 
