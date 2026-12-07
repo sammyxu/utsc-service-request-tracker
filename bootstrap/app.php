@@ -8,6 +8,7 @@ use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RejectApiOptions;
 use App\Http\Middleware\RejectMalformedJson;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiErrorResponse;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -55,8 +56,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('requests.index'));
 
-        // First of all, so every response and every log line carries the correlation ID.
-        $middleware->prepend(AssignCorrelationId::class);
+        // First of all, so every response and every log line carries the correlation ID;
+        // then the security headers, so every response leaves with them, errors included.
+        $middleware->prepend([AssignCorrelationId::class, SecurityHeaders::class]);
 
         // After HandleCors, which answers CORS preflights: a plain OPTIONS on an API URL is the JSON 405.
         $middleware->append(RejectApiOptions::class);
