@@ -23,7 +23,7 @@
 - Enforce each rule once: web and API share the same Form Requests, policy and actions (D-03).
 - Let reviewers install, run and verify everything from the README with PHP and Composer alone (or Docker). `composer test` works straight after `composer install` on a bare clone, with no Node, database server or network access.
 - Meet the project constraints, not required by the brief but binding on the design (RC.1 to RC.12 in the [Requirements Review](01-requirements-review.md)), from Argon2id and AES-256-GCM to WCAG 2.1 AA and Canadian English.
-- Keep the lifecycle cheap to change: two rule files and one hand-written fixture, then the seeds, copy and docs.
+- Keep the lifecycle cheap to change: two rule files and one independently transcribed fixture, then the seeds, copy and docs.
 - Disclose AI use honestly and specifically, from a log kept from day one (D-33).
 
 ### Non-Goals
@@ -123,8 +123,8 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 | D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
 | D-03 | One Domain Core Shared by Web and API | Shared Form Requests, policy, list query and actions; the UI never calls the API | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
-| D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed by hand: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
-| D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the hand-transcribed `tests/Fixtures/lifecycle.php` | Decided |
+| D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed independently: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
+| D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the independently transcribed `tests/Fixtures/lifecycle.php` | Decided |
 | D-07 | Only the Assigned Agent Makes Agent Changes, and Start Work Assigns an Unassigned Request | Other agents get 403 `not_assignee` and must Take Over first; Start Work on an unassigned New request assigns it to the agent who starts it (the brief's row 1); Assign to Me stays for assigning without starting | Confirmed by Sam (2026-12-06; row 1 confirmed 2026-12-07) |
 | D-08 | Assignment Is a Field: Assign to Me and Explicit Take Over | `assigned_agent_id`; both through `PUT .../assignee`; Take Over has a confirm step; no unassign in v1 | Decided |
 | D-09 | Append-Only History Written in the Same Transaction | `created`, `assignee_changed`, `state_changed`; model guard, no routes, SQLite triggers | Decided |
@@ -173,7 +173,7 @@ Sam confirmed all seven on 2026-12-06, choosing the recommended option each time
 ### Consequential Trade-Offs
 
 - **D-03:** every rule is enforced once and channel parity is structural (R7.10); a UI consuming the API would add the SPA cookie dance, `innerHTML` risk and more code.
-- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed by hand from the brief's verbatim table in the [Requirements Review](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03's rule table or the code, so a misreading of the brief in 03 fails as well. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for seven rules) were rejected.
+- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed independently from the brief's verbatim table in the [Requirements Review](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03's rule table or the code, so a misreading of the brief in 03 fails as well. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for seven rules) were rejected.
 - **D-08 and D-10:** a field keeps assigning separate from moving, and Take Over prevents deadlock when the assigned agent is away. Compare-and-swap is portable, whereas `lockForUpdate()` is a no-op on SQLite.
 - **D-09:** the query builder bypasses model guards, so SQLite triggers back them up; hash-chained or WORM history was judged disproportionate.
 - **D-21:** changing the hash driver after users exist breaks sign-in under `HASH_VERIFY`, so the literal `'argon2id'` lands before the first seed.
@@ -405,7 +405,7 @@ Likelihood and impact are planning estimates, before mitigation.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| The lifecycle is transcribed wrongly from the brief's table | Low | High | The table is quoted verbatim in 01; the fixture is transcribed by hand, apart from the rule files (D-06); T-013 compares the rules with the fixture and T-166 the README table |
+| The lifecycle is transcribed wrongly from the brief's table | Low | High | The table is quoted verbatim in 01; the fixture is transcribed independently (an isolated agent, then Sam's line-by-line review), apart from the rule files (D-06); T-013 compares the rules with the fixture and T-166 the README table |
 | The lifecycle changes after M1 (a clarified brief or a reviewer's request) | Low | Medium | Changing the Lifecycle (03): two rule files and the fixture, then seeds, copy and docs; no controller, policy, route, view logic or migration changes |
 | The build takes longer than the time available (GAP-3, Q-03; Sam has about 30 hours or more) | Medium | High | Must first in every milestone; the post-Must queue cut from the end; the cut line at hour 20 |
 | Reviewers expect AI disclosure that section 5 would have specified (GAP-2, Q-02; section 5 cannot be obtained) | Medium | Medium | Full disclosure: log and trailers from M0 (D-33); fixture and brief tests hand-written; the README AI Usage section says section 5 was not in the copy received |
@@ -452,11 +452,11 @@ The aim is an honest, specific README AI Usage section that is quick to write. S
 
 1. **Log from day one** in [`docs/ai-usage-log.md`](../ai-usage-log.md): one row per significant AI-assisted step (Date | Tool and Model | Task | AI Output Used For | Decision | How Verified | Commit). Decision is Accepted, Changed or Rejected; How Verified names the evidence, such as a test ID or a Packagist lookup.
 2. **Commit trailers:** AI-assisted commits end with a `Co-Authored-By:` trailer naming the assistant; fully hand-written commits carry none.
-3. **By hand:** `tests/Fixtures/lifecycle.php`, the three brief tests, `app/Lifecycle/Lifecycle.php`, the actions, the policy and the sign-in and token controllers, marked "Hand-written" or "Reviewed line by line" in the log.
+3. **By hand or reviewed line by line:** the three brief tests, written by hand by Sam; `tests/Fixtures/lifecycle.php`, drafted by an isolated agent and reviewed line by line by Sam (Sam's choice on 2026-12-07); and `app/Lifecycle/Lifecycle.php`, the actions, the policy and the sign-in and token controllers. Each is marked "Hand-written" or "Reviewed line by line" in the log.
 4. **Checks:** the suite and CI gates, Larastan level 8, the Guided Tour and probe list, a Packagist check of every AI-suggested package, and no generated code merged unread.
 5. **Data shared:** no secrets, real credentials or real personal data; the only credential AI tools see is the published demo password, and the `.env` file is never shared.
 6. **README structure** (H3 headings): Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools. A one-sentence introduction says the copy of the brief received did not include section 5; there is no placeholder.
-7. **Without section 5:** the plan keeps its own safeguards: the hand-written parts in item 3, full disclosure, and no code that Sam could not explain line by line to reviewers.
+7. **Without section 5:** the plan keeps its own safeguards: the parts in item 3, full disclosure, and no code that Sam could not explain line by line to reviewers.
 8. **Assistant guidance:** `AGENTS.md` (with `CLAUDE.md` pointing to it) records the conventions AI tools must follow and sends styling work to the uoft-brand skill (`.claude/skills/uoft-brand/`, ported from the Call Stipends project with its contrast checker); AI Usage discloses both.
 
 ## Future Improvements

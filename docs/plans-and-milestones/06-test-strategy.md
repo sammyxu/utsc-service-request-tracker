@@ -10,7 +10,7 @@
 
 - Pest 4 on in-memory SQLite: `composer test` works offline straight after `composer install`, with no `.env` file, in about 6 to 10 seconds (about 3 with `--parallel`).
 - The brief's three required tests are named in the brief's own words and live in `tests/Feature/Brief/BriefMinimumTest.php`, each with a web twin (T-001 to T-006); `composer test -- --group=brief` runs all seven cases (T-002 is a two-case dataset).
-- Lifecycle behaviour is checked against `tests/Fixtures/lifecycle.php`, a fixture transcribed by hand and never generated from application code, so a wrong rule cannot pass its own test.
+- Lifecycle behaviour is checked against `tests/Fixtures/lifecycle.php`, a fixture transcribed independently from the brief's table and never generated from application code, so a wrong rule cannot pass its own test.
 - The catalogue holds 156 default-suite test IDs (78 Must, 69 Should, 9 Could; about 300 cases once datasets expand) plus 5 opt-in browser tests. The Must tier alone proves every brief feature.
 - CI requires `quality` and the PHP 8.3 `tests` leg from M0. The 85% line-coverage gate is enforced from M5. The PHP 8.4 and 8.5 legs, `readme-smoke` and `docker-smoke` join with the post-Must queue.
 - Lifecycle tests follow the brief's table, which Sam supplied on 2026-12-07 (Q-01), so the provisional lifecycle is never built or tested.
@@ -19,7 +19,7 @@
 
 Feature 9 of the brief sets the floor: "At minimum, test: a valid transition succeeds; an invalid transition is rejected; a requester cannot view another requester's request." The rest of the suite builds on it (R9.4).
 
-1. **Test-first lifecycle.** The domain is proven by tests before any UI exists. In M1, Sam writes `tests/Fixtures/lifecycle.php` by hand, then T-010 and T-013, and watches them fail (red); only then come `ServiceRequestState`, `TransitionRule` and `Lifecycle` (green). The official table (Q-01, supplied on 2026-12-07) goes straight into the fixture, so the provisional table is never built.
+1. **Test-first lifecycle.** The domain is proven by tests before any UI exists. Before M1, `tests/Fixtures/lifecycle.php` was transcribed from the brief's table (on 2026-12-07, drafted by an isolated agent and reviewed line by line by Sam); in M1, T-010 and T-013 come next and fail (red); only then come `ServiceRequestState`, `TransitionRule` and `Lifecycle` (green). The official table (Q-01, supplied on 2026-12-07) goes straight into the fixture, so the provisional table is never built.
 2. **An independent, hand-written fixture.** `ServiceRequestState` and `Lifecycle` are the only production code that names state pairs (D-06). Tests compare them with the fixture, which is transcribed by hand from the brief's lifecycle table (never from 03's Transition Rules) and never generated from application code. A mistyped rule therefore fails against the fixture instead of agreeing with itself. Limits (5, 120, 10, 5,000, 2,000) and copy are also literals in tests. The fixture and the three brief tests are hand-written, and the [AI usage log](../ai-usage-log.md) records them that way.
 3. **The brief's tests, in the brief's own words.** The three required tests use the brief's exact words as names, share one file and carry the `brief` group, so reviewers find them by name and run them with one command (D-25).
 4. **Every denial has a positive control.** The permitted actor succeeds on the same data, so a refusal cannot pass simply because the arrangement is broken.
@@ -99,7 +99,7 @@ All in `tests/Pest.php`.
 
 ### Test Oracle
 
-`tests/Fixtures/lifecycle.php` is transcribed by hand from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and from nothing else: not from the [Transition Rules](03-domain-and-data-design.md#transition-rules) in 03, which the rule files follow. A misreading of the brief in 03 therefore fails T-013 instead of agreeing with itself, and Sam checks the fixture line by line against The Brief (D-06). It is never generated from application code. Tests read it through `Tests\Support\LifecycleFixture`, which provides two datasets: `'state pairs'` (25 cases) and `'allowed rules'` (7 cases). Its shape, with the header it must carry:
+`tests/Fixtures/lifecycle.php` is transcribed independently from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and from nothing else: not from the [Transition Rules](03-domain-and-data-design.md#transition-rules) in 03, which the rule files follow. A misreading of the brief in 03 therefore fails T-013 instead of agreeing with itself, and Sam checks the fixture line by line against The Brief (D-06). On 2026-12-07 it was drafted by an isolated agent that read only that table, Sam's decisions and the transcription rules below (never 03, the change specification or application code), and its values matched a separate derivation made while planning the change. It is never generated from application code. Tests read it through `Tests\Support\LifecycleFixture`, which provides two datasets: `'state pairs'` (25 cases) and `'allowed rules'` (7 cases). Its shape, with the header it must carry:
 
 ```php
 <?php
@@ -490,7 +490,7 @@ Sam confirmed every item below on 2026-12-06, and D-05 and D-07 again on 2026-12
 | D-16 (Q-06) | 404, identical to a missing id, for another requester's request | T-003, T-006, T-024, T-044 | A one-line switch (Q-06); the brief test T-003 and its twin assert the chosen status |
 | D-24 (Q-10) | A local-only Demo Accounts panel behind two guards | T-157 | Without the panel, T-157 goes and the README table (T-165) remains |
 | D-01, D-02 (Q-03, Q-07) | Laravel 13 on PHP 8.3+; server-rendered Blade with no Node build | The tooling; every WEB row | Pest 4 follows from the PHP 8.3 floor; WEB rows read server-rendered HTML with DomCrawler, so one test style covers web and API |
-| Q-02 | An AI-assisted build, fully disclosed; fixture and brief tests hand-written | `tests/Fixtures/lifecycle.php`, T-001 to T-003 | Section 5 cannot be obtained, so this default stands |
+| Q-02 | An AI-assisted build, fully disclosed; the brief tests hand-written by Sam; the fixture drafted by an isolated agent and reviewed line by line by Sam (Sam's choice, 2026-12-07) | `tests/Fixtures/lifecycle.php`, T-001 to T-003 | Section 5 cannot be obtained, so this default stands |
 | Q-03 | About 30 hours or more of focused work, as Sam confirmed | Should and Could rows | The cut line (next section) still applies if M3 has not exited by hour 20 |
 
 Q-06 puts the assertions affected by the two status-code switches at about 60.

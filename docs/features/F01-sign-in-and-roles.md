@@ -184,8 +184,9 @@ Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-mile
 | T-165 | DOC | Each README demo account signs in with its role | Must |
 | T-170, T-171 | INT | Hash driver `argon2id`; cipher AES-256-GCM | Must |
 | T-173, T-174 | STATIC | Route audit; weak-crypto scan | Should |
+| T-197 | API | Owner acts only on Resolved: no transitions offered and 403 `forbidden` on the lifecycle's pairs in New, In Progress and On Hold; Confirm Resolution and Reopen Request succeed in Resolved | Should |
 
-RG.5 and RG.6 are proven by T-136, T-139, T-142 and T-146, owned by F02 to F04.
+RG.5 and RG.6 are proven by T-136, T-139, T-142, T-146 and T-199, owned by F02 to F04.
 
 ## Open Questions and Assumptions
 

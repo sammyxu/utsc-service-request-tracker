@@ -65,7 +65,7 @@ Legend: `[ Button ]` | `{State badge}` | `_link_` | `[____]` field | `[1]` callo
 +----------------------------------------------------------------------------------+
 ```
 
-Rejected change: Alex Agent closed SR-0013 while Riley typed a reopen note (sample text).
+Rejected change: Riley confirmed the resolution of SR-0013 in another tab while this tab still held a reopen note Riley had started typing (sample text).
 
 ```text
 +----------------------------------------------------------------------------------+

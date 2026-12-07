@@ -46,7 +46,7 @@ _Planned for the post-Must queue: a Docker path for reviewers without PHP 8.3. I
 
 ## Demo Accounts
 
-The demo seeder creates four fictional accounts, two per role: Riley Requester and Robin Requester are requesters, and Avery Agent and Alex Agent are agents. Two agents let you see assignment, Take Over and the rule that only the assigned agent changes a request's state. The table below matches the seeder exactly, and a test signs in with every row, so it cannot drift.
+The demo seeder creates four fictional accounts, two per role: Riley Requester and Robin Requester are requesters, and Avery Agent and Alex Agent are agents. Two agents let you see assignment, Take Over and the rule that only a request's assigned agent makes agent changes (an agent who starts work on an unassigned request becomes its assigned agent). The table below matches the seeder exactly, and a test signs in with every row, so it cannot drift.
 
 <!-- demo-accounts:start -->
 <!-- demo-accounts:end -->
@@ -147,7 +147,7 @@ The brief leaves some points open, and parts of it were missing from my copy, so
 | 3 | Only requesters submit requests. Agents get 403, and there is no submitting on someone's behalf. | "A requester creates a request" |
 | 4 | Requests cannot be edited or deleted after submission, which keeps the history trustworthy. A request that is no longer needed is resolved with a note, then closed. | History integrity |
 | 5 | Agents assign requests only to themselves. Taking over another agent's request is an explicit, recorded action. There is no unassign action in this version. | "assign a request to themselves" |
-| 6 | Where the lifecycle table says "Agent", I read it as the request's assigned agent. An agent who starts work on an unassigned request becomes its assigned agent, as the table says; to work on a request assigned to someone else, an agent takes it over first, and History records the handover. | One accountable person per request; the table's row 1 assigns the agent who starts work (D-07, confirmed by Sam on 2026-12-07) |
+| 6 | Where the lifecycle table says "Agent", I read it as the request's assigned agent. An agent who starts work on an unassigned request becomes its assigned agent, as the table says; to work on a request assigned to someone else, an agent takes it over first, and History records the handover. | One accountable person per request; the table's row 1 assigns the agent who starts work (D-07, which I confirmed on 2026-12-07) |
 | 7 | Requesters act only on their own resolved requests: Confirm Resolution closes the request, and Reopen Request, which needs a reason, sends it back to the same agent. The table describes the requester's close as confirming that the issue is fixed, so the button says Confirm Resolution. | The table's rows 5 and 6 |
 | 8 | Notes are optional except a hold reason, resolution notes and a reason for reopening, which the table requires. Notes are at most 2,000 characters, and every note is visible to the requester. | The table names three required notes; the requester needs to know why |
 | 9 | History records the submission, each assignment change and every state change, oldest first. Starting work on an unassigned request records two entries: the assignment, then the state change. Rejected attempts go to the application log, not to History. | "Record every state change" |
@@ -187,7 +187,7 @@ Claude Code (Anthropic) with Claude Opus 5.5 and Claude Sonnet 5.5, in VS Code a
 
 ### What I Wrote or Reviewed by Hand
 
-The parts that decide how the app behaves get a line-by-line review from me: the lifecycle test fixture (`tests/Fixtures/lifecycle.php`), the three brief tests, `app/Lifecycle/Lifecycle.php`, the actions, the policy, and the sign-in and token controllers.
+I write the three brief tests myself. The lifecycle test fixture (`tests/Fixtures/lifecycle.php`) was drafted by an agent that saw only the brief's table and the transcription rules, never the code, and I review it line by line against the brief. `app/Lifecycle/Lifecycle.php`, the actions, the policy, and the sign-in and token controllers also get a line-by-line review from me.
 
 ### How I Checked AI Output
 

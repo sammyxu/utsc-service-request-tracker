@@ -11,7 +11,7 @@
 - The server enforces the lifecycle for web and API alike: an allowed (from, to, role) rule succeeds with exactly one `state_changed` entry (after an `assignee_changed` entry when Start Work assigns an unassigned request); anything else is rejected and nothing is written.
 - The lifecycle is the brief's table, which Sam supplied on 2026-12-07 (D-05): five states, six allowed pairs, seven rules, homed in [03 Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 - Rejections are specific (409 `invalid_transition` or `stale_state`, 403 `forbidden` or `not_assignee`, 422 for a missing required note) and name the request and its current state.
-- Rules are defined once (`ServiceRequestState` plus `Lifecycle`) and checked against a hand-written test fixture.
+- Rules are defined once (`ServiceRequestState` plus `Lifecycle`) and checked against an independently transcribed test fixture.
 - Two of the brief's three mandatory tests live here: T-001 (a valid transition succeeds) and T-002 (an invalid transition is rejected).
 
 ## The Brief Says
@@ -82,11 +82,11 @@ Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name 
 
 ### The Independent Fixture (D-06)
 
-`tests/Fixtures/lifecycle.php` is transcribed by hand, never generated from application code, so a wrong rule cannot pass its own test. Its `allowed` rows are `[from, to, actor, note_required]` with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` (rule 1) or `any_agent` (unused by the official table). Shape, transcription rules and datasets: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#test-oracle).
+`tests/Fixtures/lifecycle.php` is transcribed independently from the brief's table (drafted by an isolated agent and reviewed line by line by Sam), never generated from application code, so a wrong rule cannot pass its own test. Its `allowed` rows are `[from, to, actor, note_required]` with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` (rule 1) or `any_agent` (unused by the official table). Shape, transcription rules and datasets: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#test-oracle).
 
 ### Changing the Lifecycle
 
-The official table was applied before M1 (2026-12-07). If the lifecycle ever changes, follow [Changing the Lifecycle](../plans-and-milestones/03-domain-and-data-design.md#changing-the-lifecycle): transcribe the change into the fixture by hand, run `composer test -- --group=f5`, edit `ServiceRequestState` and `Lifecycle`, then the seeds, copy, README and docs; no controller, policy, route, view logic or migration changes (about two hours).
+The official table was applied before M1 (2026-12-07). If the lifecycle ever changes, follow [Changing the Lifecycle](../plans-and-milestones/03-domain-and-data-design.md#changing-the-lifecycle): transcribe the change into the fixture independently (by hand, or by an isolated agent, then reviewed line by line by Sam), run `composer test -- --group=f5`, edit `ServiceRequestState` and `Lifecycle`, then the seeds, copy, README and docs; no controller, policy, route, view logic or migration changes (about two hours).
 
 ## Screens and Copy
 
@@ -176,7 +176,7 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 
 ## Definition of Done
 
-- [ ] Fixture transcribed by hand with its source in the header; T-010 and T-013 red before the rule files turn them green; T-016, T-017, T-033, T-036 and T-173 green (M1).
+- [ ] Fixture transcribed independently with its source in the header; T-010 and T-013 red before the rule files turn them green; T-016, T-017, T-033, T-036 and T-173 green (M1).
 - [ ] T-001, T-002, T-020, T-021, T-023, T-025, T-028 and T-195 green; rejections write nothing (M3).
 - [ ] T-004, T-005 and T-144 green; rejections reach the error summary with typed notes kept (M4).
 - [ ] Messages match [Validation and Errors](#validation-and-errors) word for word; error bodies carry no debug keys.

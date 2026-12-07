@@ -11,7 +11,7 @@
 - The brief's three minimum tests use the brief's exact words as their names, in `tests/Feature/Brief/BriefMinimumTest.php`: each runs through the API (T-001 to T-003, M3) and has a web twin (T-004 to T-006, M4).
 - `composer test` runs the whole suite offline straight after `composer install`, with no `.env`; `composer test -- --group=brief` runs the seven brief cases.
 - "At minimum" is a floor: the default suite has 156 test IDs (78 Must, 69 Should, 9 Could), about 300 cases, plus 5 opt-in browser tests.
-- Lifecycle tests compare the app with a hand-written oracle, `tests/Fixtures/lifecycle.php`, never generated from application code.
+- Lifecycle tests compare the app with an independently transcribed oracle, `tests/Fixtures/lifecycle.php`, never generated from application code.
 - GitHub Actions runs Pint, Larastan level 8, `composer audit`, guard greps and the suite on every push. The full catalogue, tooling and CI gates live in [Test Strategy](../plans-and-milestones/06-test-strategy.md).
 
 ## The Brief Says
@@ -50,7 +50,7 @@ Types: E explicit | I implicit | S suggested | Constraint (Not Required by the B
 | R9.1 | "a valid transition succeeds" | E | A test named `a valid transition succeeds`: the assigned agent moves In Progress to Resolved with a note through the API; 200, state saved, one history entry (actor, previous, new, note). | T-001, T-004 (M3) |
 | R9.2 | "an invalid transition is rejected" | E | A test named `an invalid transition is rejected`: Closed to In Progress and New to Resolved; 409 `invalid_transition` whose body names both states (`current_state`, `requested_state`) and carries the exact lifecycle-rejection message; state unchanged; no history entry. | T-002, T-005 (M3) |
 | R9.3 | "a requester cannot view another requester's request" | E | A test named `a requester cannot view another requester's request`: 404 identical to a missing id through the API and the web; absent from the other requester's list. | T-003, T-006 (M3) |
-| R9.4 | "At minimum" | I | Further tests cover 401, role 403s, validation per field, agent visibility, filters, assignment, the full transition matrix against a hand-written fixture, note rules, history content and order, the error envelope and the seeder. | Whole catalogue (M1 to M5) |
+| R9.4 | "At minimum" | I | Further tests cover 401, role 403s, validation per field, agent visibility, filters, assignment, the full transition matrix against an independently transcribed fixture, note rules, history content and order, the error envelope and the seeder. | Whole catalogue (M1 to M5) |
 | R9.5 | (one command) | I | `composer test` runs the whole suite offline straight after `composer install`, with no `.env`, deterministically and in seconds: `Tests\TestCase::createApplication()` sets an ephemeral in-memory key when `app.key` is empty, and no `APP_KEY` value is ever committed. | CI `tests` job, run with no `.env` (M0) |
 | R9.6 | (documentation) | I | README Running the Tests gives the command, what is covered and the three required test names. | Manual: README review (M5) |
 | R9.7 | (automation) | S | GitHub Actions runs Pint, Larastan, `composer audit` and the suite on PHP 8.3, 8.4 and 8.5 on every push, with a README badge. | CI, all jobs (M0, M5) |
@@ -95,7 +95,7 @@ The full arrangement of each brief test is in [Test Strategy](../plans-and-miles
 - **Positive Controls:** every denial test also shows the permitted actor succeeding on the same data.
 - **Nothing Written:** every rejection asserts that the state, assigned agent, `updated_at` and history count are unchanged after moving the clock.
 - **Real Paths:** data for history and invariant tests is built through the actions, never with factories alone; limits (5, 120, 10, 5,000, 2,000) and copy are literals in tests.
-- **Oracle:** `tests/Fixtures/lifecycle.php` is transcribed by hand from the brief's table in [The Brief](../plans-and-milestones/01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03 (D-06): five states, one final, seven allowed rows, read as the datasets `'state pairs'` (25 cases) and `'allowed rules'` (7 cases).
+- **Oracle:** `tests/Fixtures/lifecycle.php` is transcribed independently (drafted by an isolated agent and reviewed line by line by Sam) from the brief's table in [The Brief](../plans-and-milestones/01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03 (D-06): five states, one final, seven allowed rows, read as the datasets `'state pairs'` (25 cases) and `'allowed rules'` (7 cases).
 - **Isolation:** in-memory SQLite with `RefreshDatabase`, frozen time, `Sleep::fake()`, `Http::preventStrayRequests()`; `Tests\TestCase::createApplication()` checks the effective database, read the way Laravel's `DatabaseManager` parses the default connection (so a `DB_URL` is applied first), and throws unless it is in-memory (`:memory:`) or its name (for SQLite, the file name, not a folder) contains `test`.
 
 ## Screens and Copy
@@ -193,8 +193,8 @@ GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs P
 
 | ID | Effect on Feature 9 |
 |---|---|
-| Q-01 (answered 2026-12-07: the official table) | The fixture is transcribed by hand from the verbatim copy in [The Brief](../plans-and-milestones/01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03, before M1's rule files; `--group=f5` shows each difference |
-| Q-02 (answered 2026-12-06: cannot be obtained) | The default stands: the fixture and the brief tests are hand-written and logged as such in the [AI Usage Log](../ai-usage-log.md) |
+| Q-01 (answered 2026-12-07: the official table) | The fixture is transcribed independently from the verbatim copy in [The Brief](../plans-and-milestones/01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03, before M1's rule files; `--group=f5` shows each difference |
+| Q-02 (answered 2026-12-06: cannot be obtained) | The default stands, adjusted by Sam on 2026-12-07: the brief tests are hand-written, and the fixture is drafted by an isolated agent and reviewed line by line by Sam; each is logged as such in the [AI Usage Log](../ai-usage-log.md) |
 | Q-03 (answered 2026-12-06: about 30 hours or more) | The full suite is planned; the cut line applies only if the build runs late |
 | Q-04, Q-05 (D-07; answered 2026-12-06; on 2026-12-07 the table answered Q-04, and Sam confirmed Q-05 by reading its "Agent" as the assigned agent) | Requester rules (T-037, T-159, T-197), `not_assignee` (T-021), rule 1 (T-195, T-199) and agents cannot reopen (T-196); T-022 was withdrawn |
 | Q-06 (D-15, D-16; answered 2026-12-06: 422 and 404) | About 60 assertions; T-003 and T-006 assert 404 |
@@ -204,7 +204,7 @@ GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs P
 - [ ] T-001 to T-006 pass in `tests/Feature/Brief/BriefMinimumTest.php`, named exactly as above.
 - [ ] `composer test -- --group=brief` runs seven cases, all green.
 - [ ] `composer test` passes on a bare clone after `composer install`: offline, no `.env`, in seconds.
-- [ ] The fixture is hand-transcribed from the brief's lifecycle table as quoted in 01, not from 03 (D-05, D-06), with its "TEST ORACLE" header naming that source.
+- [ ] The fixture is transcribed independently from the brief's lifecycle table as quoted in 01, not from 03 (D-05, D-06), with its "TEST ORACLE" header naming that source.
 - [ ] All 78 Must tests are green; every Should or Could test that was built is green.
 - [ ] 200, 201, 400, 401, 403 and 404 each appear in a passing test (M3 exit).
 - [ ] CI `quality` and the 8.3 `tests` leg are required from M0; coverage of `app/` is at least 85% from M5.

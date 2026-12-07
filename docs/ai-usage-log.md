@@ -6,7 +6,7 @@
 
 - The log records where AI tools were used on the Campus IT Service Request Tracker, what they produced, and how the output was checked.
 - It is a living record: Sam adds one entry per working session or significant task (see How to Add an Entry).
-- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), the third the walkthrough in which Sam settled the open decisions and brief questions, and the fourth the update of the planning documents to the brief's official lifecycle table. No application code has been written yet.
+- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), the third the walkthrough in which Sam settled the open decisions and brief questions, the fourth the update of the planning documents to the brief's official lifecycle table, the fifth M0 (the Laravel skeleton) and the sixth the lifecycle test fixture.
 - The README's AI Usage section will be written from this log. Section 5 of the brief cannot be obtained (Q-02), so the section follows the plan's default structure.
 - The approach to AI usage is set out in [AI Usage Approach](plans-and-milestones/02-project-plan.md#ai-usage-approach).
 
@@ -61,8 +61,25 @@ Add one entry per working session or significant task: the date, the tool and mo
 - **Asked:** Sam supplied the brief's lifecycle table as a screenshot while M0 was being built, and asked for it to replace the provisional lifecycle in the planning documents before M1.
 - **Process:**
   1. The table was transcribed verbatim into the requirements review, with Sam's decisions: "Agent" means the request's assigned agent (D-07), plus row 1, which assigns an unassigned request to the agent who starts work on it.
-  2. A change specification derived the lifecycle (five states, seven rules over six edges), the 25-pair matrix, the history entries, the seeds, the API copy, the tests, the screens and the assumptions, and listed every passage to change. A PHP rule sketch checked the matrix and the actions per viewer, a replay checked the 20 re-derived seed paths, and Mermaid 11.16 rendered the diagrams.
+  2. A change specification derived the lifecycle (five states, seven rules over six edges), the 25-pair matrix, the history entries, the seeds, the API copy, the tests, the screens and the assumptions, and listed every passage to change. A PHP rule sketch checked the matrix and the actions per viewer, a replay checked all 20 seed paths, including the four re-derived ones (SR-0002, SR-0004, SR-0009 and SR-0011), and Mermaid 11.16 rendered the diagrams.
   3. Writer agents applied it file by file; the provisional callouts, the Cancelled state and the genuine-gap wording were removed.
 - **Decided by Sam:** the table itself, the reading of "Agent" and row 1, and that the rest of the brief is still unavailable. The points the table leaves open are recorded as DP-18 and DP-19, on their proposed defaults.
-- **Produced:** updates to the planning documents, feature specs and wireframes (no application code), and two comment edits in `public/css/tokens.css` (no token values).
+- **Produced:** updates to the planning documents, feature specs and wireframes, and to the lifecycle passages of `AGENTS.md`, the `README.md` skeleton and the uoft-brand skill (`.claude/skills/uoft-brand/SKILL.md`), with no application code; and two comment edits in `public/css/tokens.css` (no token values).
 - **Verified by:** a scripted sweep for leftover cancel and provisional wording (the grep in the specification's Final Check), the link and anchor checker over docs/, `php .claude/skills/uoft-brand/scripts/contrast.php` (exit 0), the rule sketch and seed replay from the specification, and five independent audits with an adversarial verifier each. **Sam's review of the changes is pending.**
+
+### 2026-12-07 | M0 Bootstrap
+
+- **Tool:** Claude Code in VS Code, Claude Opus 5.5, in a multi-agent workflow: one build agent; three reviewers (security configuration, tooling and install, README and conventions), each with an adversarial verifier; two fix rounds; and an exit-criteria checker.
+- **Asked:** build M0 tasks 2 to 10 as the milestones document describes.
+- **Produced:** the Laravel 13 skeleton (framework 13.45, Pest 4, Larastan 3, Sanctum 4.5); the security configuration (Argon2id, AES-256-GCM, encrypted 60-minute sessions, closed CORS, SQLite WAL, binding masking on every connection); `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; the CI workflow with guard greps and gitleaks, and Dependabot; `AGENTS.md`, `CLAUDE.md` and the README skeleton; tests T-170, T-171, T-172, T-174 and T-177.
+- **Changed after review:** 10 of 13 findings were confirmed. Fixed: the test-database guard could be bypassed by a `DB_URL` or by "test" in a folder name (it now checks the effective database); CI dropped coverage because `php artisan test --ci` ignores the options after `--ci` (CI now calls Pest directly); the home route answered every method (now GET and HEAD only); the brief-test naming rule in `AGENTS.md`; README wording. The documentation corrections went into the drop-in pass.
+- **Decided by Sam:** the permission settings stop AI tools from reading or writing `.env*` files, so the agents prepared `.env.example` and Sam copied it into place. Sam committed the work as `a34e7cd` ("MVP1").
+- **Verified by:** `composer ci` green (validate, Pint, Larastan level 8 with 0 errors, 6 of 6 tests, `composer audit` with no advisories); a bare-clone simulation, in which `composer install` and every test except T-177 passed before the new `.env.example` was in place; `composer setup` in a fresh copy; the CI and Dependabot files parsed as YAML. Not yet run: gitleaks locally, and CI on GitHub (nothing is pushed).
+
+### 2026-12-07 | Lifecycle Test Fixture
+
+- **Tool:** Claude Code in VS Code, Claude Opus 5.5: one isolated agent.
+- **Asked:** Sam asked for `tests/Fixtures/lifecycle.php` to be drafted for them, instead of writing it by hand as chosen earlier that day. The three brief tests stay hand-written.
+- **Process:** the brief's table with Sam's decisions (01, The Brief) and the transcription rules (06, Test Oracle) were copied verbatim into one file. The agent read only that file, never 03, the change specification or any code. Pint added `declare(strict_types=1)`.
+- **Produced:** the fixture: five states, initial `new`, final `closed`, seven allowed rows.
+- **Verified by:** `php -l`, Pint, and a value-by-value comparison with the change specification's separate derivation, which the agent never saw: identical. **Sam's line-by-line review against The Brief is pending.**

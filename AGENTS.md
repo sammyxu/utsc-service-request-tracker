@@ -9,6 +9,7 @@ How AI coding assistants (and people) work in this repository. `CLAUDE.md` point
 - Before writing code for a milestone, read the sections the milestone names, the feature specs in `docs/features/` whose Milestones column includes it, and the wireframes it links.
 - Do not edit `docs/`, `.claude/skills/` or `public/css/tokens.css` unless the task names the file. Report doc changes that are needed instead.
 - The lifecycle is the brief's official table (D-05), which Sam supplied on 2026-12-07; it is quoted in `docs/plans-and-milestones/01-requirements-review.md` (The Brief). Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name state pairs, and tests check them against `tests/Fixtures/lifecycle.php`, which is transcribed separately from that table (never from 03's Transition Rules or from application code) and reviewed line by line by Sam.
+- Never edit `tests/Fixtures/lifecycle.php` (drafted on 2026-12-07 by an isolated agent that saw only the brief's table) and never write the three brief tests, T-001 to T-003: Sam writes those by hand. If a test disagrees with the fixture, report it; never change either side to match.
 
 ## Commands
 

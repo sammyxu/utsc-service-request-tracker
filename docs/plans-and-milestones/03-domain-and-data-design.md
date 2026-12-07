@@ -203,7 +203,7 @@ stateDiagram-v2
 
 ### Rules as Code
 
-The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and a hand-written oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list follow the brief's table; [Changing the Lifecycle](#changing-the-lifecycle) says how they would change, and the two classes and their queries would not.
+The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and an independently transcribed oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list follow the brief's table; [Changing the Lifecycle](#changing-the-lifecycle) says how they would change, and the two classes and their queries would not.
 
 `app/Enums/ServiceRequestState.php`: backed enum with cases `New = 'new'`, `InProgress = 'in_progress'`, `OnHold = 'on_hold'`, `Resolved = 'resolved'`, `Closed = 'closed'`; methods `label(): string`, `requiresAssignedAgent(): bool`, `setsResolvedAt(): bool`, `isFinal(): bool` (delegates to `Lifecycle::isFinal($this)`).
 
@@ -269,7 +269,7 @@ Its queries:
 
 **Rule 1 in `TransitionServiceRequest`.** When `$rule->assignsActor($serviceRequest)` is true, the compare-and-swap also requires `assigned_agent_id` to be null and sets it to the actor with `assigned_at`, in the same `UPDATE` (see [Concurrency Handling](#concurrency-handling)); the action then writes an `assignee_changed` entry (from none to the actor, note null) followed by the `state_changed` entry, both stamped with the command's `$now`. After commit it logs `service_request.assigned`, then `service_request.transitioned`. On an assigned request, rule 1 behaves like every other agent rule.
 
-**The test oracle (D-06).** `tests/Fixtures/lifecycle.php` is transcribed by hand from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and never from the [Transition Rules](#transition-rules) above, which the rule files follow; a misreading of the brief in this document therefore fails T-013 instead of agreeing with itself. It returns `states`, `initial`, `final` and `allowed` rows `[from, to, actor, note_required]`, with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`. Its shape, header, transcription rules and the way tests read the actor column are in the [Test Strategy](06-test-strategy.md#test-oracle).
+**The test oracle (D-06).** `tests/Fixtures/lifecycle.php` is transcribed independently from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and never from the [Transition Rules](#transition-rules) above, which the rule files follow; a misreading of the brief in this document therefore fails T-013 instead of agreeing with itself. It returns `states`, `initial`, `final` and `allowed` rows `[from, to, actor, note_required]`, with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`. Its shape, header, transcription rules and the way tests read the actor column are in the [Test Strategy](06-test-strategy.md#test-oracle).
 
 **Integrity tests on the definition (T-016):** every rule uses known states and no rule loops to its own state; no duplicate (from, to, role); every state is reachable from the initial state and every non-final state has an exit; a rule entering a state that requires an assigned agent from one that does not is an agent rule with `assignedAgentOnly`; `assignsIfUnassigned` appears only on such an agent rule (rule 1); every note-required rule has a message; every label is Title Case; every action key is one of the six listed.
 
@@ -340,7 +340,7 @@ Every write is checked against the row as it is at the moment of the update, so 
 6. **SQLite settings:** `journal_mode` `wal`, `busy_timeout` 5000, `foreign_key_constraints` true, `transaction_mode` `IMMEDIATE` (honoured on PHP 8.4+ only; harmless on 8.3; verified, M0 task 10 in the [Milestones](07-milestones.md)). Laravel retries "database is locked" for the outermost transaction.
 7. **No `lockForUpdate()`:** it compiles to nothing on SQLite and the compare-and-swap is portable.
 8. **UI:** Post/Redirect/Get; `submit-once.js` blocks double submission; a stale page gets the specific stale message and keeps the typed note.
-9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)), and its two claim twins do the same for a Start Work on an unassigned request. On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook test reaches that branch.
+9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)), and its two claim twins do the same for a Start Work on an unassigned request. On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook tests reach that branch.
 
 ### Official Table Applied Before M1
 
@@ -348,9 +348,9 @@ Sam supplied the brief's lifecycle table on 2026-12-07, while M0 was being built
 
 ### Changing the Lifecycle
 
-If the lifecycle ever changes (a clarified brief or a reviewer's request), the change is two rule files and one hand-written fixture, then the seeds, copy and docs (about two hours):
+If the lifecycle ever changes (a clarified brief or a reviewer's request), the change is two rule files and one independently transcribed fixture, then the seeds, copy and docs (about two hours):
 
-1. Transcribe the new table **by hand** from its source (the brief, or the reviewer's request), not from this document, into `tests/Fixtures/lifecycle.php`, following the shape and transcription rules in the [Test Strategy](06-test-strategy.md#test-oracle) (states in the table's order, final states, and `[from, to, actor, note_required]` rows, where actor is `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`), and cite that source in the header.
+1. Transcribe the new table **independently** from its source (the brief, or the reviewer's request), not from this document: by hand, or by an agent that sees only that source and the transcription rules, then reviewed line by line by Sam; into `tests/Fixtures/lifecycle.php`, following the shape and transcription rules in the [Test Strategy](06-test-strategy.md#test-oracle) (states in the table's order, final states, and `[from, to, actor, note_required]` rows, where actor is `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`), and cite that source in the header.
 2. Run `composer test -- --group=f5`: failures show every place production differs.
 3. Edit `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()`, `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php` (expand "any state to X" into rows; "assigned agent" means `assignedAgentOnly: true`; "any agent" means `false`; "the assigned agent, or any agent while unassigned" adds `assignsIfUnassigned: true`; "any note" means optional).
 4. Update the `DemoSeeder` story paths so every path stays legal and every state stays covered, then `composer demo:reset`.
@@ -798,7 +798,7 @@ Vocabulary: say request (not ticket), State (not Status), Requester and Agent (t
 | Visible request | A request the caller may see: any request for agents, own requests for requesters | `ServiceRequest::scopeVisibleTo()` \| 404 otherwise \| 404 page otherwise |
 | Domain rule exception | A rule violation raised by an action and rendered as 403, 409 or 422 | `DomainRuleException` subclasses \| `code` \| error summary |
 | Error code | The stable machine-readable error identifier | `ErrorCode` \| `code` \| (not shown) |
-| Test oracle | The hand-written lifecycle fixture the tests compare against | `tests/Fixtures/lifecycle.php` \| n/a \| n/a |
+| Test oracle | The independently transcribed lifecycle fixture the tests compare against | `tests/Fixtures/lifecycle.php` \| n/a \| n/a |
 | My Requests | The requester's list of their own requests | `requests.index` for requesters \| `GET /api/v1/requests` \| "My Requests" |
 | Request Queue | The agent's list of all requests with filters | `requests.index` for agents \| `GET /api/v1/requests` \| "Request Queue" |
 | Error summary | The box at the top of a page listing validation or rejection messages | `<x-error-summary>` \| `errors` \| "There Is a Problem" |
