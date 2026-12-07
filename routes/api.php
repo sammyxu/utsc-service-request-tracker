@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AssigneeController;
 use App\Http\Controllers\Api\V1\HistoryController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\TransitionController;
@@ -30,6 +31,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::delete('tokens/current', [TokenController::class, 'destroy'])->name('tokens.destroy');
 
         Route::get('me', [MeController::class, 'show'])->name('me.show');
+        Route::get('meta', [MetaController::class, 'show'])->name('meta.show');
 
         Route::get('requests', [ServiceRequestController::class, 'index'])
             ->middleware('can:viewAny,'.ServiceRequest::class)

@@ -77,6 +77,8 @@ _Completed in M5: the three required tests by name, coverage, and what the suite
 
 The API lives at `http://localhost:8000/api/v1` and speaks JSON only: every response is JSON, success or error, whatever the `Accept` header says. It uses the same Form Requests, policy and actions as the web pages, so a rule that holds in the browser holds here too. Changes are additive within v1; a breaking change would ship as `/api/v2`.
 
+The same contract is also an OpenAPI 3.1 file, [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token.
+
 ### Authentication
 
 The API takes Sanctum bearer tokens, never the browser's session cookie. I exchange a demo account's email and password for a token, then send it on every call as `Authorization: Bearer <token>`.
@@ -114,6 +116,7 @@ URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19.
 | POST | `/api/v1/tokens` | Exchange email and password for a token | Anyone | 201 | 400 `malformed_json`, 401 `invalid_credentials`, 422 `validation_failed` |
 | DELETE | `/api/v1/tokens/current` | Revoke the token used on this call | Signed In | 204 | 401 |
 | GET | `/api/v1/me` | Current user and role | Signed In | 200 | 401 |
+| GET | `/api/v1/meta` | States, lifecycle rules, categories, priorities, roles | Signed In | 200 | 401 |
 | GET | `/api/v1/requests` | List visible requests (requesters: own; agents: all) | Signed In | 200 | 400 `invalid_query_parameter`, 401 |
 | POST | `/api/v1/requests` | Submit a request | Requester | 201 + `Location` | 400 `malformed_json`, 401, 403 `forbidden`, 422 `validation_failed` |
 | GET | `/api/v1/requests/{id}` | One request with `actions` and `history` | Owner or Agent | 200 | 401, 404 `request_not_found` |

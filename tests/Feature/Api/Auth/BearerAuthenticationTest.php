@@ -25,6 +25,7 @@ $unauthenticated = 'Your API token is missing, invalid or expired. Request a new
 $protectedEndpoints = [
     'DELETE /tokens/current' => ['DELETE', 'api.v1.tokens.destroy', false, [], 'avery', 204],
     'GET /me' => ['GET', 'api.v1.me.show', false, [], 'avery', 200],
+    'GET /meta' => ['GET', 'api.v1.meta.show', false, [], 'avery', 200],
     'GET /requests' => ['GET', 'api.v1.requests.index', false, [], 'avery', 200],
     'POST /requests' => ['POST', 'api.v1.requests.store', false, [
         'title' => 'Request a docking station for my laptop',
