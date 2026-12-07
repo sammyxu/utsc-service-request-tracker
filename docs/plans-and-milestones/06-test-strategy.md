@@ -12,7 +12,7 @@
 - The brief's three required tests are named in the brief's own words and live in `tests/Feature/Brief/BriefMinimumTest.php`, each with a web twin (T-001 to T-006); `composer test -- --group=brief` runs all seven cases (T-002 is a two-case dataset).
 - Lifecycle behaviour is checked against `tests/Fixtures/lifecycle.php`, a fixture transcribed independently from the brief's table and never generated from application code, so a wrong rule cannot pass its own test.
 - The catalogue holds 156 default-suite test IDs (78 Must, 69 Should, 9 Could; about 300 cases once datasets expand) plus 5 opt-in browser tests. The Must tier alone proves every brief feature.
-- CI requires `quality` and the PHP 8.3 `tests` leg from M0. The 85% line-coverage gate is enforced from M5. The PHP 8.4 and 8.5 legs, `readme-smoke` and `docker-smoke` join with the post-Must queue.
+- CI requires `quality` and the PHP 8.3 `tests` leg from M0. The 85% line-coverage gate is enforced from M5. The PHP 8.4 and 8.5 legs and `readme-smoke` run from 2026-12-07 (post-Must queue item 1, built early); `docker-smoke` joins with the Docker path.
 - Lifecycle tests follow the brief's table, which Sam supplied on 2026-12-07 (Q-01), so the provisional lifecycle is never built or tested.
 
 ## Principles
@@ -153,7 +153,7 @@ How the tests read the actor column (T-013, T-017 and T-079 assert it):
 
 ### Suite Layout
 
-Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The [Project Plan](02-project-plan.md) shows where `tests/` sits in the repository; the files written so far (M0 to M3 and the M4 foundation) are these, with the test IDs each holds:
+Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The [Project Plan](02-project-plan.md) shows where `tests/` sits in the repository; the files written so far (M0 to M3, the M4 foundation and the first M5 work) are these, with the test IDs each holds:
 
 | Folder | Files (Test IDs) |
 |---|---|
@@ -161,14 +161,15 @@ Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests 
 | `tests/Arch` | `ArchTest.php` (T-172, T-173) \| `SourceScanTest.php` (T-173, T-174, T-177) \| `ViewAndScriptScanTest.php` (T-175, T-176, T-198) |
 | `tests/Feature/Domain` | `CompareAndSwapTest.php` (T-033) \| `AtomicityTest.php` (T-034) \| `TimestampsTest.php` (T-035) \| `InvariantsTest.php` (T-036) \| `PolicyTest.php` (T-077) \| `AppendOnlyHistoryTest.php` (T-106, T-107) |
 | `tests/Feature/Web` | `SignInTest.php` (T-130 to T-135) \| `DemoAccountsPanelTest.php` (T-157) \| `PageShellTest.php` (T-151) \| `ErrorPagesTest.php` (T-152) \| `BadgeTest.php` (T-153) \| `SessionTimeoutTest.php` (T-183, the layout half) |
-| `tests/Feature/Platform` | `CryptographyTest.php` (T-170, T-171) \| `StrictModelsTest.php` (T-178) \| `RouteAuditTest.php` (T-173) \| `CsrfTest.php` (T-154) |
+| `tests/Feature/Platform` | `CryptographyTest.php` (T-170, T-171) \| `StrictModelsTest.php` (T-178) \| `RouteAuditTest.php` (T-173) \| `CsrfTest.php` (T-154) \| `SecurityHeadersTest.php` (T-179) |
 | `tests/Feature/Database` | `ForeignKeysTest.php` (T-169) \| `MigrationsTest.php` (T-168) \| `SeederTest.php` (T-160 to T-164) |
 | `tests/Feature/Docs` | `ReadmeLifecycleTest.php` (T-166) \| `ReadmeDemoAccountsTest.php` (T-165) \| `ReadmeEndpointsTest.php` (T-167) |
 | `tests/Feature/Api/Auth` | `TokenIssuanceTest.php` (T-070 to T-072) \| `BearerAuthenticationTest.php` (T-073, T-074) \| `TokenStorageTest.php` (T-075) \| `CurrentUserTest.php` (T-076) \| `TokenRevocationTest.php` (T-078) |
 | `tests/Feature/Api/Requests` | `SubmitRequestTest.php` (T-050, T-052, T-061) \| `ViewRequestTest.php` (T-051) \| `SubmitValidationTest.php` (T-053 to T-060, T-064) \| `MalformedJsonTest.php` (T-062) \| `ListRequestsTest.php` (T-085, T-086, T-089, T-090, T-094) \| `ListFiltersTest.php` (T-087, T-088, T-096) \| `ListPaginationTest.php` (T-091 to T-093) \| `Support/` (`Arrange`, `Submission`) |
 | `tests/Feature/Api/Transitions` | `TransitionMatrixTest.php` (T-020, T-021, T-024) \| `WhoMayTransitionTest.php` (T-023, T-037, T-196, T-197) \| `TransitionNotesTest.php` (T-025 to T-027) \| `TransitionRejectionsTest.php` (T-028, T-029, T-031, T-032) \| `PrecedenceTest.php` (T-030) \| `AssigneeTest.php` (T-040 to T-047) \| `StartWorkTest.php` (T-195) \| `Support/` (`Cast`, `Expected`, `Responses`) |
 | `tests/Feature/Api/History` | `HistoryEntriesTest.php` (T-100, T-101, T-103) \| `HistoryOrderTest.php` (T-102) \| `HistoryVisibilityTest.php` (T-104) \| `HistoryMethodsTest.php` (T-105) |
-| `tests/Feature/Api/Contract` | `JsonOnlyTest.php` (T-110, T-111, T-123) \| `RoutingErrorsTest.php` (T-112, T-113) \| `ErrorEnvelopeTest.php` (T-114, T-118) \| `CorrelationIdTest.php` (T-115, T-116) \| `ServerErrorTest.php` (T-117) \| `RepresentationTest.php` (T-119, T-120) \| `RateLimitTest.php` (T-122) |
+| `tests/Feature/Api/Contract` | `JsonOnlyTest.php` (T-110, T-111, T-123) \| `RoutingErrorsTest.php` (T-112, T-113) \| `ErrorEnvelopeTest.php` (T-114, T-118) \| `CorrelationIdTest.php` (T-115, T-116) \| `ServerErrorTest.php` (T-117) \| `RepresentationTest.php` (T-119, T-120) \| `RateLimitTest.php` (T-122) \| `CorsTest.php` (T-121) |
+| `tests/Feature/Api/Reference` | `MetaTest.php` (T-079) |
 | `tests/Feature/Brief` | None yet: `Brief/BriefMinimumTest.php` holds T-001 to T-003, which Sam writes by hand (M3), and their web twins T-004 to T-006 (M4) |
 
 ## The Three Brief Tests
@@ -373,7 +374,7 @@ T-054 to T-060 extend T-053's validation dataset. T-095 was never assigned, so i
 | T-076 | API | `GET /api/v1/me` returns id, name, email, role and role label | R7.13 | Should | M3 |
 | T-077 | INT | policy matrix: `viewAny`, `view`, `create`, `assign`, `transition` for owner, other requester and agent | R1.5, R3.1 | Should | M1 |
 | T-078 | API | `DELETE /api/v1/tokens/current` → 204; the token then gets 401 | R7.12, R7.6 | Must | M3 |
-| T-079 | API | `GET /api/v1/meta` returns states, rules (equal to the fixture; `assigned_agent_only` and `assigns_if_unassigned` from its actor column), categories, priorities and roles | R7.13 | Should | M5 |
+| T-079 | API | `GET /api/v1/meta` returns states, rules (`transitions`, equal to the fixture; `assigned_agent_only` and `assigns_if_unassigned` from its actor column), categories, priorities and roles, the same for a requester and an agent | R7.13 | Should | M5 |
 
 ### History (T-100 to T-107)
 
@@ -403,7 +404,7 @@ T-054 to T-060 extend T-053's validation dataset. T-095 was never assigned, so i
 | T-118 | API | 404, 409 and 422 bodies carry no debug keys with `APP_DEBUG=true` | RC.5 | Should | M3 |
 | T-119 | API | resources never expose `password`, `remember_token` or hashes; `email` only for agent callers | R7.3 | Must | M3 |
 | T-120 | API | timestamps are UTC ISO 8601 with `Z` | R7.3 | Should | M3 |
-| T-121 | API | `Content-Type: application/json`, `nosniff`, and no CORS allow-origin for a foreign origin | R7.1 | Could | M5 |
+| T-121 | API | `Content-Type: application/json`, `nosniff`, and no CORS allow-origin for a foreign origin, on calls and on a CORS preflight (an empty 204); positive control: the same preflight and call get the allow-origin once that origin is allowed | R7.1 | Could | M5 |
 | T-122 | API | the general API limiter returns the 429 envelope with `Retry-After` | R7.11 | Could | M3 |
 | T-123 | API | a signed-in web session (signed in through the `web` guard, as `POST /sign-in` does, and sent as its cookie) gets 401 `unauthenticated` from `GET /api/v1/requests` and `POST /api/v1/requests` (the API ignores session cookies, SD-18) | R1.9, R7.1 | Should | M3 |
 
@@ -477,7 +478,7 @@ Several mirror the [Guard Greps](#guard-greps).
 | T-176 | STATIC | `public/js` and `resources` contain no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function`, and every `<script>` in a view is an external module from `public/js` | RC.7 | Should | M4 |
 | T-177 | STATIC | `.env.example` has an empty `APP_KEY`, `APP_DEBUG=false` and no secret values; no tracked file contains an app key literal (`phpunit.xml`, `compose.yaml`, `.github/` and tests included); `.dockerignore`, once it exists, lists `.env` and `database/*.sqlite*` | RC.3 | Should | M0 |
 | T-178 | INT | strict models outside production (lazy loading and missing attributes throw) | R2.7 | Could | M1 |
-| T-179 | WEB | security headers on an HTML page, a JSON response and a 404; the CSP has no `unsafe-eval` or `unsafe-inline`; `/up` returns JSON with no third-party URLs | RC.7 | Should | M5 |
+| T-179 | WEB | security headers on an HTML page, a JSON response, a 404 and the 500 page, with `Cache-Control: no-store, private` only when signed in; the CSP has no `unsafe-eval` or `unsafe-inline`; `/up` returns JSON with no third-party URLs; production adds HSTS over HTTPS only and `upgrade-insecure-requests` to the page policy | RC.7 | Should | M5 |
 | T-198 | STATIC | no cancellation anywhere: a case-insensitive scan of `app`, `lang`, `resources`, `routes`, `database/seeders` and `database/factories` finds no "cancel" (no Cancelled state, cancel action, button or message; dismiss controls say Go Back). The skeleton's `job_batches.cancelled_at` migration column is framework, so migrations are not scanned | R5.2, R5.5 | Should | M4 |
 
 ### Dates, Times and Session Time-Out (T-180 to T-183)
@@ -537,7 +538,7 @@ The cut line ([Milestones](07-milestones.md)) keeps the three brief tests with t
 |---|---|---|
 | Milestone exit | A green `composer ci` ends every milestone | From M0 |
 | Required to merge | CI `quality` and `tests (8.3)`, the PHP 8.3 leg (see [Workflow and Jobs](#workflow-and-jobs)) | From M0 |
-| Required to merge, later | The PHP 8.4 and 8.5 legs, `readme-smoke` and `docker-smoke` (required whenever the Docker path ships, and dropped with it) | Once the post-Must queue adds them |
+| Required to merge, later | `tests (8.4)`, `tests (8.5)` and `readme-smoke`, which run from 2026-12-07 and passed on GitHub at `c1cd6ec`; `docker-smoke` whenever the Docker path ships (and dropped with it) | Once Sam adds them to branch protection, a repository setting |
 | Status codes | 200, 201, 400, 401, 403 and 404 each appear in a passing test | M3 exit |
 | Coverage | `vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml --min=85` on PHP 8.3 with PCOV, lines on `app/`; the aim for `app/Lifecycle` is 100% | Enforced from M5; earlier runs report coverage only |
 | Mutation | `vendor/bin/pest --mutate --parallel --class=App\\Lifecycle --min=90`; the result goes into AI Usage as evidence that AI-assisted tests were checked | Stretch |
@@ -552,8 +553,8 @@ Larastan stays at level 8 because level 9 costs time on Eloquent `mixed` types; 
 | Job | PHP | Steps |
 |---|---|---|
 | `quality` | 8.3, from M0 | `composer validate --strict`; `composer install`; `composer audit`; `vendor/bin/pint --test`; `vendor/bin/phpstan analyse --no-progress --error-format=github`; the guard greps below; `test -z "$(git ls-files .env)"`; gitleaks (a pinned, checksum-verified release binary) scans the full history with `--redact`, and any finding fails the job |
-| `tests` | 8.3 from M0; 8.4 and 8.5 in the post-Must queue | A matrix over PHP versions with one entry (`8.3`) from M0, so the required check is named `tests (8.3)`. `composer install` only: no `.env` and no `key:generate`, so the job proves R9.5. On 8.3, `vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml` (PCOV; the JUnit report is uploaded), with `--min=85` appended in M5; earlier runs only report coverage. The job calls Pest directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`. On 8.4 and 8.5, `vendor/bin/pest --ci --parallel --order-by=random` |
-| `readme-smoke` | 8.3, post-Must queue | `composer setup`; `php artisan migrate:fresh --seed` again (repeatability); `php artisan serve` in the background; wait for `/up`; read the first requester's email and the demo password from the README Demo Accounts table (between the markers, not hard-coded in the workflow); `POST /api/v1/tokens` returns 201; `GET /api/v1/requests` with the token returns 200 and a non-empty `data`; `GET /sign-in` returns 200; `curl -sI http://127.0.0.1:8000/sign-in` shows no `X-Powered-By` header |
+| `tests` | 8.3 from M0; 8.4 and 8.5 from 2026-12-07 (post-Must queue) | A matrix over PHP versions with `fail-fast: false`: one entry (`8.3`) from M0, so the required check is named `tests (8.3)`, and `8.4` and `8.5` from 2026-12-07, as `tests (8.4)` and `tests (8.5)`. `composer install` only: no `.env` and no `key:generate`, so the job proves R9.5. On 8.3, `vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml` (PCOV; the JUnit report is uploaded), with `--min=85` appended in M5; earlier runs only report coverage. The job calls Pest directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`. On 8.4 and 8.5, `vendor/bin/pest --ci --parallel --order-by=random` |
+| `readme-smoke` | 8.3, from 2026-12-07 (post-Must queue) | `composer setup`; `php artisan migrate:fresh --seed` again (repeatability); `php artisan serve` in the background; wait for `/up` (up to 30 seconds); read the first Requester row's email and password from the README Demo Accounts table (between the markers, by column name, not hard-coded in the workflow); `POST /api/v1/tokens` returns 201; `GET /api/v1/requests` with the token returns 200 and a non-empty `data`; `GET /sign-in` returns 200, and neither its headers nor a HEAD request's (`curl -I`) carry `X-Powered-By`; on failure, the job prints the `php artisan serve` output and the end of `storage/logs` |
 | `docker-smoke` | n/a; post-Must queue, shipping with the Docker path | `docker compose up -d --build`; wait for `/up`; `curl -fsS http://localhost:8000/sign-in`; `docker compose run --rm app php artisan test` |
 
 ### Guard Greps

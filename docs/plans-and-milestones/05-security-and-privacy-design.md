@@ -92,7 +92,7 @@ Check placement and failure order: [Authorization Model](#authorization-model).
 
 | ID | Decision | Mechanism | Tier |
 |---|---|---|---|
-| SD-12 | Output shaped by API Resources only | `ServiceRequestResource` (lists through `ServiceRequestCollection`), `HistoryEntryResource`, `UserSummaryResource` (`email` for agent callers only), `CurrentUserResource`, `TokenResource` (the only place the plaintext token appears); `User` hides `password` and `remember_token` (`#[Hidden]`); the skeleton's `GET /api/user` stub is replaced by `GET /api/v1/me` | MUST |
+| SD-12 | Output shaped by API Resources only | `ServiceRequestResource` (lists through `ServiceRequestCollection`), `HistoryEntryResource`, `UserSummaryResource` (`email` for agent callers only), `CurrentUserResource`, `TokenResource` (the only place the plaintext token appears), `MetaResource` (codes and labels from the enums, rules from `Lifecycle::rules()`); `User` hides `password` and `remember_token` (`#[Hidden]`); the skeleton's `GET /api/user` stub is replaced by `GET /api/v1/me` | MUST |
 | SD-13 | Server-side validation, bounded input | Shared Form Requests (rules and messages in [API Design](04-api-design.md)); control-character `not_regex` rules; `per_page` bounded | MUST |
 | SD-14 | Output encoding, no unescaped HTML | Blade `{{ }}` only; zero `{!! !!}` in `resources/views` and no `HtmlString` in `app` or views (icons are anonymous components holding literal SVG); line breaks via CSS `white-space: pre-wrap`; no Markdown or auto-linking; user data never inside `<script>`, `<style>`, `on*`, `href` or `src`; `old()` values are echoed only when they are strings | MUST |
 | SD-17 | SQL injection: bound parameters only | Query builder and Eloquent; no input in `DB::raw`, `whereRaw`, `orderByRaw`, `DB::statement` or `DB::unprepared`; filter columns whitelisted in `ServiceRequestFilters` | MUST |
@@ -110,21 +110,23 @@ Stay Signed In on the time-out warning posts to `POST /session/keep-alive` (204)
 
 | ID | Decision | Mechanism | Tier |
 |---|---|---|---|
-| SD-15 | Security headers and strict CSP | `App\Http\Middleware\SecurityHeaders` prepended globally, sending the headers in the table below; `header_remove('X-Powered-By')` (the Docker image also sets `expose_php=Off`) | MUST |
+| SD-15 | Security headers and strict CSP | `App\Http\Middleware\SecurityHeaders` prepended globally, straight after `AssignCorrelationId`, so every response, error pages included, leaves with the headers in the table below; `X-Powered-By` removed from the response, and from PHP's own headers with `header_remove()` while `headers_sent()` is false (after a PHP startup warning, such as an oversized body under `composer dev`, the call would warn and turn the 413 into a logged `server_error`); the Docker image also sets `expose_php=Off` | MUST |
 | SD-16 | No eval-style execution; no Alpine, Livewire or Filament | Plain Blade plus optional vanilla modules; Pest `arch()->preset()->security()`; CI greps for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `new Function`, `eval(` | MUST |
 | SD-19 | CORS closed | `php artisan config:publish cors`; `allowed_origins` `[]`; `supports_credentials` false | SHOULD |
 
 | Header | Value | Sent On |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `upgrade-insecure-requests` in production | HTML responses |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `upgrade-insecure-requests` in production | Pages |
 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` | JSON responses |
-| `X-Content-Type-Options` | `nosniff` | HTML and JSON |
-| `Referrer-Policy` | `same-origin` | HTML and JSON |
-| `X-Frame-Options` | `DENY` | HTML and JSON |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | HTML only |
-| `Cross-Origin-Opener-Policy` | `same-origin` | HTML only |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | Production over HTTPS only |
+| `X-Content-Type-Options` | `nosniff` | Pages and JSON |
+| `Referrer-Policy` | `same-origin` | Pages and JSON |
+| `X-Frame-Options` | `DENY` | Pages and JSON |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Pages only |
+| `Cross-Origin-Opener-Policy` | `same-origin` | Pages only |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | Production over HTTPS only (`$request->isSecure()`), pages and JSON |
 | `Cache-Control` | `no-store, private` | Authenticated responses |
+
+**Which Responses Are Which.** A JSON response is any response to a request under `api/` (its empty 204s and CORS preflight answers included) or any response whose `Content-Type` contains `json`, such as `/up`; every other response is a page and gets the page policy, `Permissions-Policy` and `Cross-Origin-Opener-Policy`. An authenticated response is one where a guard the request already used holds a user: the `auth` or `auth:sanctum` middleware, Sign In, or a page that asked who is signed in. The middleware only asks a guard that is already resolved, so it never starts reading a session or a token itself. Every other response keeps its own `Cache-Control`: Laravel's default `no-cache, private`, or what the controller set, as on token responses ([Standard Headers](04-api-design.md#standard-headers)).
 
 The policy is enforceable because there is no Alpine and no build tool, and it blocks injected script even if escaping failed (D-22). Views carry no inline scripts, event-handler attributes or `style=""` ([JavaScript inventory](../wireframes/README.md)).
 
@@ -299,8 +301,9 @@ SD-31 (LATER) builds seams only: `SessionController` and `TokenController` alone
 | Passwords and roles | No local passwords (logged break-glass mode); roles from SSO group membership |
 | Keys | SAML SP signing and encryption keys RSA-3072 or larger, RSA-SHA256 signatures (never RSA-SHA1), assertion encryption AES-256-GCM (never AES-CBC) |
 | Exceptions | Entra's 2048-bit signing keys and any other IdP-imposed exception go into the information risk assessment |
+| TLS proxy | Behind a proxy or load balancer that terminates TLS, the deployment trusts that proxy (`$middleware->trustProxies(at: ...)` in `bootstrap/app.php`), so `$request->isSecure()` sees HTTPS; otherwise HSTS is never sent |
 
-Already wired: secure cookies outside `local` and `testing` (SD-26), HSTS in production (SD-15), debug forced off (SD-23) and destructive commands refused (SD-27). Managed PostgreSQL with least-privilege grants, a `__Host-` cookie, PHP 8.4 or later, central logging, a retention schedule and the information risk assessment are future improvements ([Project Plan](02-project-plan.md)).
+Already wired: secure cookies outside `local` and `testing` (SD-26), HSTS in production over HTTPS (SD-15), debug forced off (SD-23) and destructive commands refused (SD-27). Managed PostgreSQL with least-privilege grants, a `__Host-` cookie, PHP 8.4 or later, central logging, a retention schedule and the information risk assessment are future improvements ([Project Plan](02-project-plan.md)).
 
 ## Verification
 
@@ -322,7 +325,7 @@ Test descriptions, tiers and CI gates are in [Test Strategy](06-test-strategy.md
 | SD-12 | T-119 |
 | SD-13 | T-053 to T-064 |
 | SD-14 | T-140, T-150, T-175 |
-| SD-15 | T-179 |
+| SD-15 | T-179; CI `readme-smoke` (no `X-Powered-By` over real HTTP, which the test client cannot show) |
 | SD-16 | T-172, T-176 |
 | SD-17 | T-173 (controllers do not use `DB`) |
 | SD-18 | T-123, T-134, T-154 |

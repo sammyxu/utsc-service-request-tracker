@@ -356,7 +356,7 @@ If the lifecycle ever changes (a clarified brief or a reviewer's request), the c
 4. Update the `DemoSeeder` story paths so every path stays legal and every state stays covered, then `composer demo:reset`.
 5. Update:
    - the README Lifecycle table and diagram (T-166 compares the table with the fixture)
-   - the OpenAPI `State` schema
+   - `docs/api/openapi.yaml`: the `State` and `TransitionAction` schemas, the `GET /meta` example, the `actions.transitions` examples, the Start Work example, and every 403 and 409 example whose message names a state or a rule (for example SR-0010, SR-0017, SR-0019 and SR-0004)
    - status lines in `lang/en/requests.php` (a generic fallback covers new states)
    - `lang/en/transitions.php` (note labels, hints, confirm-step copy and success messages keyed by action key, with a generic fallback for unknown keys)
    - the badge tone mapping in `public/css/components.css` and each new state's badge icon (each state maps to a tone pair from `public/css/tokens.css`, as in the wireframes' [Badge Colours](../wireframes/README.md#badge-colours) table, and no token is added; a grey fallback shows a new state until it is mapped)
@@ -764,7 +764,7 @@ Use these names verbatim in code, copy and docs.
 | Lifecycle classes | `App\Lifecycle\Lifecycle`, `App\Lifecycle\TransitionRule` |
 | Actions | `SubmitServiceRequest`, `AssignServiceRequest`, `TransitionServiceRequest` (the first two check the caller's role again and throw Laravel's `AuthorizationException` with the policy's message, rendered as 403 `forbidden`, so a seeder or test cannot make an agent a requester or a requester an assigned agent) |
 | Policy | `ServiceRequestPolicy` (`viewAny`, `view`, `create`, `assign`, `transition`) |
-| API resources | `ServiceRequestResource`, `ServiceRequestCollection`, `HistoryEntryResource`, `UserSummaryResource`, `CurrentUserResource`, `TokenResource` |
+| API resources | `ServiceRequestResource`, `ServiceRequestCollection`, `HistoryEntryResource`, `UserSummaryResource`, `CurrentUserResource`, `TokenResource`, `MetaResource` |
 | Exceptions | `DomainRuleException`, `InvalidTransitionException`, `StaleStateException`, `TransitionNotPermittedException`, `NotAssignedAgentException`, `NoteRequiredException`, `AlreadyAssignedException`, `RequestInFinalStateException`; outside the domain, the API's `MalformedJsonException`, `InvalidQueryParameterException` (400) and `InvalidCredentialsException` (401) |
 | Correlation ID | `App\Support\CorrelationId` (header `X-Correlation-ID`, key `correlation_id`) |
 | Seeders | `DatabaseSeeder`, `DemoSeeder` |

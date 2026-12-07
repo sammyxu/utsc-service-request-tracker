@@ -62,7 +62,7 @@ Every endpoint except `POST /api/v1/tokens` needs a Sanctum bearer token (RG.8).
 | Expiry | Tokens expire after 480 minutes (8 hours). No refresh tokens. |
 | Revocation | `DELETE /api/v1/tokens/current` revokes the calling token (204), after which it returns 401. |
 | Pruning | `php artisan sanctum:prune-expired --hours=24` is scheduled daily in `routes/console.php`. |
-| Storage | The plaintext token appears only in the issuance response (`Cache-Control: no-store`); Sanctum stores its SHA-256 digest (A-20). |
+| Storage | The plaintext token appears only in the issuance response (`Cache-Control: no-store, private`); Sanctum stores its SHA-256 digest (A-20). |
 
 ### Issuing a Token
 
@@ -117,7 +117,7 @@ UTORid sign-in via Shibboleth (SAML) creates the same web session. API clients w
 - **Single-request responses:** create, assign and transition return the full request with `history` and fresh `actions` ([Request Representation](#request-representation)). `GET .../history` returns the entries alone, unpaginated, oldest first.
 - **Path parameter:** `{id}` is documentation notation. In `routes/api.php` and `routes/web.php` the parameter is always `{serviceRequest}` (D-11), so the global `Route::pattern('serviceRequest', '[0-9]+')` and the visibility binding `Route::bind('serviceRequest', ...)` through `visibleTo` (SD-07) cover every endpoint. No route declares `{id}`, and no controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`. The OpenAPI file names the path parameter `id`. `/api/v1/requests/abc` matches no route and returns 404 `not_found`. HEAD works on every GET.
 - **Route middleware:** `throttle:sign-in` on token issuance; `auth:sanctum` and `throttle:api` on everything else in v1. The three GET request routes also ask the policy through `can:` middleware (SD-09): `can:viewAny,App\Models\ServiceRequest` on the list, and `can:view,serviceRequest` on one request and on its history; the routes with a body ask it in their Form Request's `authorize()`. `ForceJsonResponse` and `RejectMalformedJson` are prepended to the `api` group; `RejectApiOptions` runs globally, after `HandleCors` (see Methods under [Conventions](#conventions)).
-- **Route names:** `api.v1.tokens.store` | `api.v1.tokens.destroy` | `api.v1.me.show` | `api.v1.requests.index` | `api.v1.requests.store` | `api.v1.requests.show` | `api.v1.requests.history.index` | `api.v1.requests.assignee.update` | `api.v1.requests.transitions.store`. The 404 renderer depends on the prefix: under `api.v1.requests.` a 404 is `request_not_found`, anywhere else `not_found` ([Security and Privacy Design](05-security-and-privacy-design.md#error-handling-and-the-correlation-id)).
+- **Route names:** `api.v1.tokens.store` | `api.v1.tokens.destroy` | `api.v1.me.show` | `api.v1.meta.show` | `api.v1.requests.index` | `api.v1.requests.store` | `api.v1.requests.show` | `api.v1.requests.history.index` | `api.v1.requests.assignee.update` | `api.v1.requests.transitions.store`. The 404 renderer depends on the prefix: under `api.v1.requests.` a 404 is `request_not_found`, anywhere else `not_found` ([Security and Privacy Design](05-security-and-privacy-design.md#error-handling-and-the-correlation-id)).
 
 ### Request Bodies
 
@@ -145,7 +145,7 @@ The assigned agent set by `PUT .../assignee` is always the caller: there is no w
 {"data": {"id": 3, "name": "Avery Agent", "email": "avery.agent@example.com", "role": "agent", "role_label": "Agent"}}
 ```
 
-`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only", "assigns_if_unassigned"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()`. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
+`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only", "assigns_if_unassigned"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()` (`MetaController` and `MetaResource`). The reply is the same for every caller. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
 
 ### Method Not Allowed (405)
 
@@ -469,7 +469,7 @@ An empty `page` or `per_page` also counts as absent.
 | `Allow` | 405 |
 | `WWW-Authenticate: Bearer` | API 401 |
 | `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` | Throttled routes; `Retry-After` on 429 |
-| `Cache-Control: no-store` | Token responses; `no-store, private` on every authenticated response |
+| `Cache-Control: no-store, private` | Token responses (`TokenController` sets `no-store`, and Symfony adds `private`) and every authenticated response (`SecurityHeaders`) |
 | Security headers | SD-15 in [Security and Privacy Design](05-security-and-privacy-design.md) |
 
 ## Documentation Deliverables
@@ -479,15 +479,15 @@ The README is the primary API document; the OpenAPI file is a Should in the [pos
 | README Subsection | Content |
 |---|---|
 | Authentication | The token flow in [Authentication](#authentication) |
-| Endpoints | The table in [Endpoints](#endpoints) without its Tier column, with a Who column using "Anyone", "Signed In", "Requester", "Agent", "Owner or Agent" and "Per the Lifecycle", and the note "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." The table sits between `<!-- api-endpoints:start -->` and `<!-- api-endpoints:end -->`; T-167 checks that it lists exactly the `api/*` routes, so the `GET /api/v1/meta` row is left out until the post-Must queue builds that route. |
+| Endpoints | The table in [Endpoints](#endpoints) without its Tier column, with a Who column using "Anyone", "Signed In", "Requester", "Agent", "Owner or Agent" and "Per the Lifecycle", and the note "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." The table sits between `<!-- api-endpoints:start -->` and `<!-- api-endpoints:end -->`; T-167 checks that it lists exactly the `api/*` routes, so the `GET /api/v1/meta` row joined it with the route on 2026-12-07. |
 | Codes and Labels | Category, priority and state codes beside their labels, for example `account_access` \| Account & Access; the API accepts codes only |
 | Status Codes | The [Status-Code Policy](#status-code-policy) plus the four questions above |
 | Errors | The [Error Envelope](#error-envelope) |
 | Curl Walkthrough | The [Curl Walkthrough](#curl-walkthrough) below |
 
-If it ships, the README also points to `docs/api/openapi.yaml`.
+Since 2026-12-07, when the file shipped, the README also points to `docs/api/openapi.yaml`.
 
-**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Lifecycle state code, from the brief's lifecycle table; `closed` is final."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
+**`docs/api/openapi.yaml`** (Should, post-Must queue; built 2026-12-07): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Lifecycle state code, from the brief's lifecycle table; `closed` is final."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`, which passes with no errors and one expected warning, `no-server-example.com`, because the only server is localhost. Postman and Insomnia import it, so there is no Postman collection.
 
 ## Validation Rules and Messages
 
@@ -748,4 +748,4 @@ curl -s -i -X DELETE "$BASE/tokens/current" -H "Authorization: Bearer $TOKEN"
 
 Expect 204 with no body; the same token then gets 401.
 
-If the OpenAPI file ships, the README adds: "Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token."
+With the OpenAPI file, the README adds: "Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token."

@@ -79,7 +79,7 @@ Extras that make required features easier to verify:
 - `docs/api/openapi.yaml` (OpenAPI 3.1) (F7; post-Must queue).
 - Branded error pages (403, 404, 419, 429, 500, 503, plus a 4xx fallback) with the Reference.
 - Demo Accounts panel on Sign In (local only; D-24) and the environment banner.
-- Docker path (`compose.yaml`) with `docker-smoke`, the GitHub Actions `tests` legs on 8.4 and 8.5, and `readme-smoke` (post-Must queue; `quality` and the 8.3 leg run from M0).
+- Docker path (`compose.yaml`) with `docker-smoke`, the GitHub Actions `tests` legs on 8.4 and 8.5, and `readme-smoke` (post-Must queue; `quality` and the 8.3 leg run from M0, and the 8.4 and 8.5 legs and `readme-smoke` from 2026-12-07).
 - README Guided Tour, Brief Coverage table, Security Notes and Accessibility sections.
 - README-consistency test for the lifecycle table (T-166); the demo-accounts and endpoint-table checks (T-165, T-167) are Must.
 - [`docs/ai-usage-log.md`](../ai-usage-log.md).
@@ -145,7 +145,7 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 | D-24 | Demo Accounts Panel on Sign In (Local Only) | Posts to `POST /sign-in`; needs `demo.show_accounts` and the `local` environment | Confirmed by Sam (2026-12-06) |
 | D-25 | Testing: Pest 4, In-Memory SQLite, Brief Tests in the Brief's Words | `tests/Feature/Brief/BriefMinimumTest.php`; groups `brief` and `f1` to `f10` | Decided |
 | D-26 | Quality Gates: Larastan Level 8, Pint, 85% Coverage | No baseline; coverage on `app/`, enforced from M5 | Decided |
-| D-27 | Documentation: README First, OpenAPI 3.1 File, No Postman Collection | `docs/api/openapi.yaml` waits in the post-Must queue | Decided |
+| D-27 | Documentation: README First, OpenAPI 3.1 File, No Postman Collection | `docs/api/openapi.yaml`, a post-Must queue item, built 2026-12-07 | Decided |
 | D-28 | Delivery: Composer Scripts, Docker Alternative, GitHub Actions | See [Developer Experience](#developer-experience) | Decided |
 | D-29 | Lists: One Role-Scoped Page, 15 per Page, Newest Activity First | `GET /requests` is My Requests or Request Queue; the API returns 400 for invalid filters | Decided |
 | D-30 | Server-Side Validation UX with an Error Summary | `novalidate` forms; server messages only; error summary focused on load | Decided |
@@ -290,7 +290,7 @@ utsc-service-request-tracker/
 │   │                  | RejectApiOptions (a plain OPTIONS on an API URL is the JSON 405)
 │   │                  Requests: the three shared Form Requests | Auth/SignInRequest | Api/IssueTokenRequest
 │   │                  | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
-│   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token
+│   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token | Meta
 │   │                  Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
 │   ├── Lifecycle/     Lifecycle (the official rule table and queries) | TransitionRule (rule value object; permits())
 │   ├── Models/        User | ServiceRequest (number accessor, visibleTo scope) | HistoryEntry (append-only guard)
@@ -401,11 +401,11 @@ For reviewers without PHP 8.3. It is not a production image, and as post-Must qu
 | Job | PHP | Does |
 |---|---|---|
 | `quality` | 8.3 | Composer validate and audit, Pint, Larastan, guard greps, a tracked-`.env` check, gitleaks over the full history |
-| `tests` | 8.3 from M0; 8.4 and 8.5 in the post-Must queue | The suite with no `.env`; the 85% coverage minimum on 8.3 from M5 |
-| `readme-smoke` | 8.3 (post-Must queue) | `composer setup`, then API and Sign In checks with the README's own demo credentials |
+| `tests` | 8.3 from M0; 8.4 and 8.5 from 2026-12-07 (post-Must queue) | The suite with no `.env`; the 85% coverage minimum on 8.3 from M5; random order on 8.4 and 8.5 |
+| `readme-smoke` | 8.3, from 2026-12-07 (post-Must queue) | `composer setup`, then API and Sign In checks with the README's own demo credentials |
 | `docker-smoke` | n/a (ships with the Docker path) | Builds, waits for `/up`, loads Sign In, runs the tests in the container |
 
-Required checks: `quality` and the 8.3 `tests` leg from M0, the others once they exist. Dependabot runs weekly.
+Required checks: `quality` and the 8.3 `tests` leg from M0, the others once they exist and Sam adds them to branch protection. Dependabot runs weekly.
 
 ## Risks and Mitigations
 

@@ -52,7 +52,7 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 | M3 | API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough |
 | M4 | Guided Tour |
 | M5 | Every remaining section completed; AI Usage written from the log; two or three screenshots |
-| Post-Must queue | Quick Start (Docker) and the pointer to `docs/api/openapi.yaml`, if those items ship |
+| Post-Must queue | Quick Start (Docker), if that item ships; the pointer to `docs/api/openapi.yaml` came with the file on 2026-12-07 |
 | M6 | Final read in Canadian English with Title Case headings and " \| " separators |
 
 ## M0 Clarify and Bootstrap (3 Hours)
@@ -160,7 +160,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 - [x] `AssignCorrelationId`, `ForceJsonResponse`, `RejectMalformedJson`. **Done 2026-12-07**, with `RejectApiOptions`, which answers a plain `OPTIONS` on an API URL with the JSON 405 ([Conventions](04-api-design.md#conventions)).
 - [x] Exception rendering (error handling in the [Security and Privacy Design](05-security-and-privacy-design.md)).
 - [x] The `api` limiter; scheduled token pruning.
-- [x] README API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough. **Done 2026-12-07:** the Curl Walkthrough was run over real HTTP; the endpoint table leaves out `GET /api/v1/meta` until the post-Must queue builds it (T-167).
+- [x] README API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough. **Done 2026-12-07:** the Curl Walkthrough was run over real HTTP; the endpoint table left out `GET /api/v1/meta` until the route existed, and the row joined it with the route later that day (T-167).
 
 Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requester's request), both confirmed by Sam on 2026-12-06 through Q-06. Each is a one-line switch, but about 60 assertions and the README Status Codes follow the choice.
 
@@ -215,10 +215,10 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 - [ ] README completion: every planned section (README plan in the [Project Plan](02-project-plan.md)). The Assumptions list holds the 25 active assumptions (A-02 to A-26, numbered 1 to 25; A-01 was withdrawn on 2026-12-07).
 - [ ] AI Usage, written from the [AI usage log](../ai-usage-log.md).
-- [ ] `SecurityHeaders` (CSP, `X-Powered-By` removed).
-- [ ] CORS check.
+- [x] `SecurityHeaders` (CSP, `X-Powered-By` removed). **Done 2026-12-07**, built in parallel with the Must work at Sam's request for speed: the headers in [Headers and CSP](05-security-and-privacy-design.md#headers-and-csp), sent by the global middleware that runs straight after `AssignCorrelationId`; T-179 is green.
+- [x] CORS check. **Done 2026-12-07**, built in parallel with the Must work at Sam's request for speed: T-121 is green for calls and preflights alike, with a positive control.
 - [ ] Two or three screenshots.
-- [ ] Then, once the Must exit criteria below are green, the [post-Must queue](#post-must-queue) in its order.
+- [ ] Then, once the Must exit criteria below are green, the [post-Must queue](#post-must-queue) in its order. **2026-12-07:** items 1, 3 and 4 were built early, beside the Must work, at Sam's request; items 2 and 5 keep their place in the order.
 
 **Tests:** T-121, T-179; queue: T-079.
 
@@ -260,9 +260,17 @@ The queue starts after M5's Must exit and is worked in this order; it takes abou
 |---|---|---|---|
 | 1 | CI `tests` legs on PHP 8.4 and 8.5, and `readme-smoke` | Two more `tests` legs (`vendor/bin/pest --ci --parallel --order-by=random`); `readme-smoke` runs `composer setup`, seeds again, serves the app, gets an API token with the first demo requester from the README table, and checks `/api/v1/requests`, `/sign-in` and the absent `X-Powered-By` header | The jobs pass and become required checks ([Test Strategy](06-test-strategy.md)) |
 | 2 | `confirm-dialog.js` | Upgrades the confirm pages, which already work, to a native `<dialog>` | No test ID is assigned; the confirm pages keep working without it, and T-176 scans `public/js` |
-| 3 | `GET /api/v1/meta` | `MetaController`: states, rules, categories, priorities and roles (the rules come from the lifecycle) | T-079; the route also joins T-073's protected-endpoint list and the README endpoint table, which T-073 and T-167 keep equal to the routes |
+| 3 | `GET /api/v1/meta` | `MetaController`: states, rules (`transitions`), categories, priorities and roles (the rules come from the lifecycle) | T-079; the route also joins T-073's protected-endpoint list and the README endpoint table, which T-073 and T-167 keep equal to the routes |
 | 4 | `docs/api/openapi.yaml` | OpenAPI 3.1, hand-written; the README endpoint table stays | `npx @redocly/cli lint docs/api/openapi.yaml` passes |
 | 5 | Docker path | `Dockerfile`, `.dockerignore`, `docker/entrypoint.sh`, `compose.yaml` and the `docker-smoke` job | `docker compose up --build` on a machine without PHP reaches `/up` and signs in, running as uid 10001; `docker-smoke` passes |
+
+**Progress**
+
+- [x] 1 CI legs and `readme-smoke`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; `tests (8.4)`, `tests (8.5)` and `readme-smoke` passed on GitHub (run 47876596057 at `c1cd6ec`), and they become required checks once Sam adds them to branch protection ([Gates](06-test-strategy.md#gates)).
+- [ ] 2 `confirm-dialog.js`.
+- [x] 3 `GET /api/v1/meta`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; T-079 is green, and the route is in T-073's list and the README endpoint table (T-167).
+- [x] 4 `docs/api/openapi.yaml`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; the Redocly lint passes with no errors and one expected warning, `no-server-example.com`, because the only server is localhost.
+- [ ] 5 Docker path.
 
 ## Cut Line and Short Time Boxes
 

@@ -187,7 +187,7 @@ The Must tier alone proves every brief feature. The cut line never drops the bri
 
 ### Continuous Integration
 
-GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs Pint, Larastan, `composer audit`, the guard greps (TLS-off for RC.8), the `.env` check and gitleaks; `tests` runs `composer install` with no `.env` on 8.3 from M0, with coverage enforced from M5, and on 8.4 and 8.5 from the post-Must queue; `readme-smoke` and `docker-smoke` join from the queue.
+GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs Pint, Larastan, `composer audit`, the guard greps (TLS-off for RC.8), the `.env` check and gitleaks; `tests` runs `composer install` with no `.env` on 8.3 from M0, with coverage enforced from M5, and on 8.4 and 8.5 from 2026-12-07 (post-Must queue item 1); `readme-smoke` also runs from 2026-12-07, and `docker-smoke` joins with the Docker path.
 
 ## Open Questions and Assumptions
 

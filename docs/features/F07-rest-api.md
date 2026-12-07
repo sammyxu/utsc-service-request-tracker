@@ -11,7 +11,7 @@
 - A versioned JSON API under `/api/v1` lets a client get a token, list, view and create requests, assign one to themselves, change its state, read its history and revoke the token. Every response is JSON.
 - Authentication is Sanctum bearer tokens only (8-hour expiry, `srt_` prefix, revocable); a browser session never authenticates the API.
 - 404 if you cannot see the request, 403 if you may not do that, 409 if its state forbids it; 422 for invalid fields, 400 for malformed input. One error envelope; a 500 is always generic.
-- API and web share the same Form Requests, policy and actions (R7.10). The README API Reference is the Must documentation; `/meta` and the OpenAPI file wait in the post-Must queue.
+- API and web share the same Form Requests, policy and actions (R7.10). The README API Reference is the Must documentation; `/meta` and the OpenAPI file, both post-Must queue items, were built on 2026-12-07.
 - The full contract lives in [API Design](../plans-and-milestones/04-api-design.md).
 
 ## The Brief Says
@@ -65,7 +65,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 
 ## Rules and Behaviour
 
-- **Tokens (D-14):** `Authorization: Bearer <token>` only (Sanctum `guard` `[]`, no `statefulApi()`). Issuance uses `Auth::guard('web')->validate()` (timeboxed) and returns the plaintext once (`Cache-Control: no-store`); tokens expire after 480 minutes, with no refresh tokens and a daily `sanctum:prune-expired --hours=24`. Authorization reads the current role on every call.
+- **Tokens (D-14):** `Authorization: Bearer <token>` only (Sanctum `guard` `[]`, no `statefulApi()`). Issuance uses `Auth::guard('web')->validate()` (timeboxed) and returns the plaintext once (`Cache-Control: no-store, private`); tokens expire after 480 minutes, with no refresh tokens and a daily `sanctum:prune-expired --hours=24`. Authorization reads the current role on every call.
 - **Throttling:** `sign-in` on token issuance (5 per minute per email and IP, 20 per minute per IP); `api` elsewhere (60 per minute per user); keys are HMAC-SHA-256 digests (A-20).
 - **Visibility before permission (D-16):** the route binding resolves `{serviceRequest}` through `visibleTo`, so an invisible request is 404 on every endpoint; 403 is for visible requests the role or assignment does not allow.
 - **First failure wins:** 400 `malformed_json` → 401 → 429 → 404 → 403 → 422 → domain checks (lifecycle before role) → 2xx.
@@ -87,7 +87,7 @@ The base path is `/api/v1`, and every response is JSON. The ten endpoints group 
 
 Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods, a plain `OPTIONS` included, get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
-**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
+**OpenAPI file (post-Must queue; built 2026-12-07):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`, which passes with one expected warning, `no-server-example.com` ([Documentation Deliverables](../plans-and-milestones/04-api-design.md#documentation-deliverables)).
 
 ## Data
 
@@ -195,4 +195,4 @@ Sam settled these questions on 2026-12-06, and Q-01 and Q-05 again on 2026-12-07
 - [ ] The README API Reference is complete, and its endpoint table passes T-167.
 - [ ] `composer ci` is green; M3 closes with `feat: add versioned JSON API`.
 - [ ] The Curl Walkthrough runs as written on fresh seeds (M6).
-- [ ] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint.
+- [x] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint. **Done 2026-12-07:** T-079 is green, and the lint passes with one expected warning, `no-server-example.com`.

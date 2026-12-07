@@ -177,7 +177,7 @@ T-165 (Must, M2), T-166 (Should, M1) and T-167 (Must, M3) check the marked table
 
 ## Open Questions and Assumptions
 
-- **Q-01 (answered 2026-12-07: Sam supplied the table):** the Lifecycle, Guided Tour, Curl Walkthrough, A-07 to A-13 and A-24 to A-26 follow the official lifecycle; A-01 is withdrawn. **Q-02 (section 5 cannot be obtained):** AI Usage follows the default. **Q-03 (defaults confirmed, about 30 hours or more):** Docker, OpenAPI and `readme-smoke` ship if the post-Must queue reaches them.
+- **Q-01 (answered 2026-12-07: Sam supplied the table):** the Lifecycle, Guided Tour, Curl Walkthrough, A-07 to A-13 and A-24 to A-26 follow the official lifecycle; A-01 is withdrawn. **Q-02 (section 5 cannot be obtained):** AI Usage follows the default. **Q-03 (defaults confirmed, about 30 hours or more):** OpenAPI and `readme-smoke` shipped on 2026-12-07; Docker ships if the post-Must queue reaches it.
 - **Q-06 (answered 2026-12-06: 422 and 404):** the Status Codes section. **Q-08 (answered: no contact):** no "I asked IITS" line. **Q-09 (default; private repository confirmed):** screenshots, curated `docs/`, no licence file.
 - **A-17, A-22:** see What It Means.
 
