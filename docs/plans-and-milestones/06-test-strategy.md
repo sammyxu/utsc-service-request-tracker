@@ -61,6 +61,8 @@ The guard cannot live in `beforeRefreshingDatabase()`: `RefreshDatabase` declare
 
 `phpunit.xml` removes `BCRYPT_ROUNDS`; adds `ARGON_MEMORY=1024`, `ARGON_TIME=1`, `ARGON_THREADS=1`, `APP_DEBUG=false` and `LOG_CHANNEL='null'` (quoted: `env()` reads a bare `null` as PHP null, which names no channel and sends log lines to the emergency log); sets no `APP_KEY`; keeps in-memory SQLite, `CACHE_STORE=array` and `SESSION_DRIVER=array`; turns on `failOnRisky`, `failOnWarning`, `failOnDeprecation`, `failOnEmptyTestSuite` and `beStrictAboutOutputDuringTests`; and defines the Unit, Feature and Arch suites ([Security and Privacy Design](05-security-and-privacy-design.md) lists every configuration change).
 
+A test that asserts log records points `logging.default` at a channel with a Monolog `TestHandler` for its own run and reads the records from it (T-116, T-117). The correlation ID is in each record's `extra` member, added by Laravel's `ContextLogProcessor`; Laravel's `MessageLogged` event carries only the context passed to the log call, so listening for it would miss the ID.
+
 ### Speed
 
 - The cheap Argon2id cost in `phpunit.xml` makes hashing take about 0.5 ms instead of about 160 ms, while the driver stays Argon2id.
@@ -84,20 +86,21 @@ PCOV in CI. Locally, Xdebug stays off (`XDEBUG_MODE=off`) for speed; `composer t
 
 ### Helpers
 
-The functions are in `tests/Pest.php`, which also registers the two lifecycle datasets; the classes are in `tests/Support/`.
+The functions and expectations are in `tests/Pest.php`, which also registers the two lifecycle datasets; the shared classes are in `tests/Support/`, and a feature folder may keep classes of its own in a `Support/` subfolder (the last two rows).
 
 | Helper | Notes |
 |---|---|
-| `apiAs(User $user)` | Wraps `Sanctum::actingAs()` |
+| `apiAs(User $user)` | Wraps `Sanctum::actingAs()` with every ability and returns the running test case, so a request can follow (`apiAs($avery)->getJson(...)`) |
 | `submitRequest()`, `assignToMe()`, `transition()` | Arrangement helpers named for the three write paths |
-| `toBeApiError(int $status, string $code, ?string $message = null)` | Status, `code` and, when given, the exact `message` |
-| `toHaveFieldError(string $field, string $message)` | One field's validation message |
+| `toBeApiError(int $status, string $code, ?string $message = null)` | Status, `Content-Type: application/json`, `code` and, when given, the exact `message`; no `exception`, `file`, `line`, `trace` or `debug` member; and a `correlation_id` equal to the `X-Correlation-ID` header |
+| `toHaveFieldError(string $field, string $message)` | That field's messages in `errors` are exactly `[$message]` |
 | `snapshot(ServiceRequest $serviceRequest)` | State, agent, `updated_at` and history count |
 | `caught(Closure $callback)` | Runs the callback and returns the exception it throws, so a test can assert its class, exact message and details; fails if nothing is thrown |
 | `withoutCorrelationId(array $json)` | Drops `correlation_id` before comparing bodies |
 | `html(TestResponse $response)` | DomCrawler over the response |
 | `visibleText(Crawler $nodes)` | The text a sighted user reads: the nodes' text without anything inside `.visually-hidden`, so items separated through `<x-meta>` read "Riley Requester \| Requester" |
-| `withBearer(string $token)` | Calls `$this->app['auth']->forgetGuards()`, then sends `Authorization: Bearer` (see [Gotchas](#gotchas)) |
+| `withBearer(string $token)` | Calls `$this->app['auth']->forgetGuards()`, then sends `Authorization: Bearer` and returns the running test case (see [Gotchas](#gotchas)) |
+| `currentTest()` | The running feature test case, for helpers that send requests |
 | `Tests\Support\LifecycleFixture` | Reads the test oracle, never changes it, and provides the `'state pairs'` and `'allowed rules'` datasets ([Test Oracle](#test-oracle)) |
 | `Tests\Support\Invariants` | `assertHold(int $serviceRequestId)` checks the T-036 invariants on the raw rows, so a cast cannot hide a bad value; state codes come from the oracle or literals, never application code |
 | `Tests\Support\ReadmeTable` | Reads a README table between its comment markers, normalizing `\r\n` first (T-165 to T-167) |
@@ -105,6 +108,8 @@ The functions are in `tests/Pest.php`, which also registers the two lifecycle da
 | `Tests\Support\FolderFiles` | The committable files of any type under given folders, for the scans that read views, scripts and stylesheets (T-175, T-176, T-198) |
 | `Tests\Support\LayoutPages` | Test-only pages on the two layouts, rendered inside the `web` group, with stand-in routes for the navigation and Sign Out only while the real ones do not exist, so the layout and component tests run before the screens (T-151, T-152, T-183) |
 | `Tests\Support\Badges` | The badge rows of [Badge Colours](../wireframes/README.md#badge-colours) written out as literals (code, label, tone), never read from the application, and a renderer for one badge (T-153) |
+| `tests/Feature/Api/Requests/Support/`: `Arrange`, `Submission` | The submit, view and list tests: a valid create body, the list URL, and a submission checked exactly against literal messages (the three `malformed_json` messages included) |
+| `tests/Feature/Api/Transitions/Support/`: `Cast`, `Expected`, `Responses` | The transition and assignment tests: the four people and requests brought to a state through the actions along the oracle's rows; the expected error bodies, with literal copy and states named by the oracle; and the shared response and nothing-written checks |
 
 ### Test Oracle
 
@@ -148,7 +153,7 @@ How the tests read the actor column (T-013, T-017 and T-079 assert it):
 
 ### Suite Layout
 
-Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The [Project Plan](02-project-plan.md) shows where `tests/` sits in the repository; the files written so far (M0 to M2 and the M4 foundation) are these, with the test IDs each holds:
+Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests are split into `Brief`, `Api`, `Domain`, `Web`, `Platform`, `Database` and `Docs`. The [Project Plan](02-project-plan.md) shows where `tests/` sits in the repository; the files written so far (M0 to M3 and the M4 foundation) are these, with the test IDs each holds:
 
 | Folder | Files (Test IDs) |
 |---|---|
@@ -158,8 +163,13 @@ Tests live in `tests/Unit`, `tests/Arch` and `tests/Feature`; the feature tests 
 | `tests/Feature/Web` | `SignInTest.php` (T-130 to T-135) \| `DemoAccountsPanelTest.php` (T-157) \| `PageShellTest.php` (T-151) \| `ErrorPagesTest.php` (T-152) \| `BadgeTest.php` (T-153) \| `SessionTimeoutTest.php` (T-183, the layout half) |
 | `tests/Feature/Platform` | `CryptographyTest.php` (T-170, T-171) \| `StrictModelsTest.php` (T-178) \| `RouteAuditTest.php` (T-173) \| `CsrfTest.php` (T-154) |
 | `tests/Feature/Database` | `ForeignKeysTest.php` (T-169) \| `MigrationsTest.php` (T-168) \| `SeederTest.php` (T-160 to T-164) |
-| `tests/Feature/Docs` | `ReadmeLifecycleTest.php` (T-166) \| `ReadmeDemoAccountsTest.php` (T-165) |
-| `tests/Feature/Brief` and `tests/Feature/Api` | None yet: `Brief/BriefMinimumTest.php` (T-001 to T-006) and the API tests come with M3 and M4 |
+| `tests/Feature/Docs` | `ReadmeLifecycleTest.php` (T-166) \| `ReadmeDemoAccountsTest.php` (T-165) \| `ReadmeEndpointsTest.php` (T-167) |
+| `tests/Feature/Api/Auth` | `TokenIssuanceTest.php` (T-070 to T-072) \| `BearerAuthenticationTest.php` (T-073, T-074) \| `TokenStorageTest.php` (T-075) \| `CurrentUserTest.php` (T-076) \| `TokenRevocationTest.php` (T-078) |
+| `tests/Feature/Api/Requests` | `SubmitRequestTest.php` (T-050, T-052, T-061) \| `ViewRequestTest.php` (T-051) \| `SubmitValidationTest.php` (T-053 to T-060, T-064) \| `MalformedJsonTest.php` (T-062) \| `ListRequestsTest.php` (T-085, T-086, T-089, T-090, T-094) \| `ListFiltersTest.php` (T-087, T-088, T-096) \| `ListPaginationTest.php` (T-091 to T-093) \| `Support/` (`Arrange`, `Submission`) |
+| `tests/Feature/Api/Transitions` | `TransitionMatrixTest.php` (T-020, T-021, T-024) \| `WhoMayTransitionTest.php` (T-023, T-037, T-196, T-197) \| `TransitionNotesTest.php` (T-025 to T-027) \| `TransitionRejectionsTest.php` (T-028, T-029, T-031, T-032) \| `PrecedenceTest.php` (T-030) \| `AssigneeTest.php` (T-040 to T-047) \| `StartWorkTest.php` (T-195) \| `Support/` (`Cast`, `Expected`, `Responses`) |
+| `tests/Feature/Api/History` | `HistoryEntriesTest.php` (T-100, T-101, T-103) \| `HistoryOrderTest.php` (T-102) \| `HistoryVisibilityTest.php` (T-104) \| `HistoryMethodsTest.php` (T-105) |
+| `tests/Feature/Api/Contract` | `JsonOnlyTest.php` (T-110, T-111, T-123) \| `RoutingErrorsTest.php` (T-112, T-113) \| `ErrorEnvelopeTest.php` (T-114, T-118) \| `CorrelationIdTest.php` (T-115, T-116) \| `ServerErrorTest.php` (T-117) \| `RepresentationTest.php` (T-119, T-120) \| `RateLimitTest.php` (T-122) |
+| `tests/Feature/Brief` | None yet: `Brief/BriefMinimumTest.php` holds T-001 to T-003, which Sam writes by hand (M3), and their web twins T-004 to T-006 (M4) |
 
 ## The Three Brief Tests
 
@@ -295,9 +305,9 @@ Unit tests comparing `ServiceRequestState`, `TransitionRule` and `Lifecycle` wit
 | T-025 | API | note-required rules refuse a missing or whitespace-only note (422 on `note`, the rule's message, nothing written) for rules 2, 4 and 7 (Put on Hold, Resolve Request, Reopen Request) | R6.3, R5.1 | Must | M3 |
 | T-026 | API | note-optional rules (1, 3, 5 and 6) succeed without a note; the entry's note is null | R6.3 | Should | M3 |
 | T-027 | API | note length: 2,000 characters accepted, 2,001 refused | R6.3 | Should | M3 |
-| T-028 | API | unknown or malformed `to_state` (`done`, `cancelled`, `IN_PROGRESS`, `In Progress`, empty, `42`, an array) → 422 with "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed.", never 500 | R5.4 | Must | M3 |
+| T-028 | API | unknown or malformed `to_state` (`done`, `cancelled`, `IN_PROGRESS`, `In Progress`, `42`, an array) → 422 with "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed.", never 500; an empty `to_state` becomes null, so it gets the required message, "Choose the state to move this request to." ([Change State](04-api-design.md#change-state)) | R5.4 | Must | M3 |
 | T-029 | API | same-state copy: "SR-000N is already In Progress." | R5.3 | Should | M3 |
-| T-030 | API | combined errors follow the documented precedence, role before assignment included (another agent asking Resolved to In Progress gets 403 `forbidden`, not `not_assignee`) (see [API Design](04-api-design.md)) | R5.3, R7.7 | Should | M3 |
+| T-030 | API | combined errors follow the documented precedence, role before assignment included (another agent asking Resolved to In Progress gets 403 `forbidden`, not `not_assignee`) (see [API Design](04-api-design.md)). Under the official lifecycle the transition policy's 403 cannot be reached over HTTP (agents and the owning requester pass it, and another requester gets 404 first), so the policy-before-422 step is shown through `PUT .../assignee` | R5.3, R7.7 | Should | M3 |
 | T-031 | API | `expected_state`: stale → 409 `stale_state` with `current_state`; matching → 200 | R5.6 | Should | M3 |
 | T-032 | API | double submit: the second identical call → 409 and writes nothing (state, `updated_at` and history count unchanged from after the first call) | R5.6, R6.1 | Should | M3 |
 | T-033 | INT | compare-and-swap: a one-shot `DB::beforeExecuting()` hook sets the row to On Hold just before the `UPDATE` of an In Progress to Resolved change sent without `expected_state` → `StaleStateException` naming On Hold (409 `stale_state`, `expected_state` `in_progress`, `current_state` `on_hold`); after the rollback, state, assigned agent, `updated_at` and history count equal the snapshot, and with no competing change the same command then succeeds. The same pattern covers: the hook giving the row to another agent, state unchanged, before that non-claim change (`StaleStateException` naming In Progress); an Assign to Me losing to another agent's Assign to Me (409 `already_assigned` naming that agent, with `assigned_agent`; row 8 of the assignment rules); a Take Over twin whose hook closes the request first (409 `request_in_final_state`: "SR-000N is Closed, a final state, so its assignment cannot change."); and two claim twins, a Start Work on an unassigned New request whose hook gives the row to another agent, once as that agent's Assign to Me (still New: naming New) and once as their Start Work (naming In Progress). Two reload cases arm the hook just before the action's reload, as if a change committed while the command waited for the row: a Take Over that waits while a Put on Hold is saved one second later, and a Confirm Resolution that waits while a Take Over is saved one second later; each succeeds with `updated_at` (and `closed_at`) and its new entries stamped at the later second, history in order, and the T-036 invariants holding (see [Concurrency Handling](03-domain-and-data-design.md#concurrency-handling)) | R5.6 | Must | M1 |
@@ -319,7 +329,7 @@ Unit tests comparing `ServiceRequestState`, `TransitionRule` and `Lifecycle` wit
 
 ### Submitting, Viewing and Listing Requests (T-050 to T-064, T-085 to T-096)
 
-T-054 to T-060 extend T-053's validation dataset.
+T-054 to T-060 extend T-053's validation dataset. T-095 was never assigned, so it has no row.
 
 | ID | Layer | Intent | Requirement IDs | Tier | Milestone |
 |---|---|---|---|---|---|
@@ -335,7 +345,7 @@ T-054 to T-060 extend T-053's validation dataset.
 | T-059 | API | surrounding whitespace trimmed; accents and emoji round-trip | R2.11 | Should | M3 |
 | T-060 | API | several invalid fields → every error at once | R2.6 | Should | M3 |
 | T-061 | API | an agent cannot create (403 `forbidden`, "Only requesters can submit requests.") | R2.9, R1.5 | Must | M3 |
-| T-062 | API | malformed JSON, a non-object body and a JSON-looking body sent without a JSON `Content-Type` → 400 `malformed_json` with the matching message | R7.7, R7.11 | Must | M3 |
+| T-062 | API | malformed JSON, a non-object body (a non-empty array, a string, a number, `true` or `null`) and a JSON-looking body sent without a JSON `Content-Type` → 400 `malformed_json` with the matching message, on all four body endpoints, writing nothing; an empty body or an empty `[]` counts as `{}` and reaches validation instead | R7.7, R7.11 | Must | M3 |
 | T-063 | U | request numbers format as SR-0001 and SR-12345 | R3.5 | Should | M1 |
 | T-064 | API | control characters in the title → "Remove unsupported characters from the title." | R2.5 | Should | M3 |
 | T-085 | API | a requester's list holds only their own requests; totals count only theirs | R3.1, R7.2 | Must | M3 |
@@ -344,7 +354,7 @@ T-054 to T-060 extend T-053's validation dataset.
 | T-088 | API | an invalid state filter (`done`, `cancelled`, `NEW`, `In Progress`, `state[]=new`) → 400 `invalid_query_parameter` listing the five valid states, never 500 | R3.4, R7.7 | Must | M3 |
 | T-089 | API | requesters cannot widen scope with `requester_id` or `assigned_agent_id` parameters; their state filter stays scoped | R3.1 | Must | M3 |
 | T-090 | API | list items carry number, title, state, priority, requester, assigned agent and dates | R3.5 | Must | M3 |
-| T-091 | API | pagination: `meta` and `links` keep filters; `per_page` default 15, maximum 100 (101 → 400); a page past the end → empty `data` | R3.7 | Should | M3 |
+| T-091 | API | pagination: `meta` and `links` keep filters; `per_page` default 15, maximum 100 (101 → 400); a page past the end → empty `data`, including a page too large to address, which is read as the highest page ([Filters, Sorting and Pagination](04-api-design.md#filters-sorting-and-pagination)) | R3.7 | Should | M3 |
 | T-092 | API | sorted by `updated_at` descending with `id` tie-break, stable when timestamps are equal | R3.7 | Should | M3 |
 | T-093 | API | the query count does not grow with the number of rows | R3.7 | Could | M3 |
 | T-094 | API | an empty list → 200 with `data: []` | R3.8 | Should | M3 |
@@ -354,10 +364,10 @@ T-054 to T-060 extend T-053's validation dataset.
 
 | ID | Layer | Intent | Requirement IDs | Tier | Milestone |
 |---|---|---|---|---|---|
-| T-070 | API | token issuance with demo credentials: 201; `token`, `token_type` Bearer, `expires_at` about 8 hours ahead, user with role | R1.9, R7.12, RC.9 | Must | M3 |
+| T-070 | API | token issuance with demo credentials (factory accounts with the demo accounts' names, emails and published password, so the test needs no seeder): 201; `token`, `token_type` Bearer, `expires_at` about 8 hours ahead, user with role | R1.9, R7.12, RC.9 | Must | M3 |
 | T-071 | API | wrong password and unknown email → identical 401 `invalid_credentials` bodies | R1.2 | Must | M3 |
 | T-072 | API | token endpoint throttled: the sixth attempt in a minute → 429 `rate_limited` with `Retry-After` | R1.2 | Should | M3 |
-| T-073 | API | every protected endpoint without a token → 401 `unauthenticated` with `WWW-Authenticate: Bearer` | R1.9, R7.7 | Must | M3 |
+| T-073 | API | every protected endpoint without a token → 401 `unauthenticated` with `WWW-Authenticate: Bearer`; a second case keeps the endpoint list equal to the API's routes (all but token issuance), so a new route such as `/meta` must join the list | R1.9, R7.7 | Must | M3 |
 | T-074 | API | garbage, revoked and expired (`travel(481)->minutes()`) tokens → 401 | R1.9 | Must | M3 |
 | T-075 | INT | tokens are stored as digests (the plaintext never appears in the database) | R7.12 | Could | M3 |
 | T-076 | API | `GET /api/v1/me` returns id, name, email, role and role label | R7.13 | Should | M3 |
@@ -374,7 +384,7 @@ T-054 to T-060 extend T-053's validation dataset.
 | T-102 | API | entries run oldest first with `id` tie-break across a scripted lifecycle, the two same-second entries of a Start Work that assigns included | R6.4, R6.5 | Must | M3 |
 | T-103 | API | each entry exposes actor, actor role, time, previous state, new state and note | R6.2, R6.3, R6.5, R6.8 | Must | M3 |
 | T-104 | API | the owning requester reads the history, agent notes included; `GET .../history` equals the embedded list | R6.4, R6.5 | Must | M3 |
-| T-105 | API | no route changes history: `PUT`, `PATCH`, `DELETE` → 405 | R6.6 | Should | M3 |
+| T-105 | API | no route changes history: `PUT`, `PATCH`, `DELETE` → 405 (`POST` on `/history` is in T-112's 405 dataset) | R6.6 | Should | M3 |
 | T-106 | INT | the history model is append-only: `update()` and `delete()` throw | R6.6 | Must | M1 |
 | T-107 | INT | SQLite triggers refuse raw `UPDATE` and `DELETE` on `history_entries` | R6.6, R8.3 | Should | M1 |
 
@@ -384,18 +394,18 @@ T-054 to T-060 extend T-053's validation dataset.
 |---|---|---|---|---|---|
 | T-110 | API | a client sending `Accept: */*` gets a JSON 401, not a redirect | R7.1, RG.3 | Must | M3 |
 | T-111 | API | the same client gets a JSON 422 for validation, not a redirect | R7.1 | Must | M3 |
-| T-112 | API | unknown API route → JSON 404 `not_found`; wrong method → JSON 405 with `Allow` (and the transitions hint for `PATCH` on a request) | R7.6, R7.7 | Must | M3 |
-| T-113 | API | non-numeric and out-of-range ids → 404, never 500 | R7.3 | Should | M3 |
+| T-112 | API | unknown API route → JSON 404 `not_found`; wrong method → JSON 405 with `Allow` (and the transitions hint for `PUT` and `PATCH` on a request), over every row of the [Method Not Allowed](04-api-design.md#method-not-allowed-405) table, `POST` on `/history` included; a plain `OPTIONS` → the same 405, while a CORS preflight still gets 204 | R7.6, R7.7 | Must | M3 |
+| T-113 | API | non-numeric and out-of-range ids → 404, never 500: a non-numeric id (`abc`, `SR-0001`, `-1`, `1.5`) matches no route, so it gets `not_found`; zero and digits that name no request, even past the 64-bit range, reach the binding, so they get `request_not_found` | R7.3 | Should | M3 |
 | T-114 | API | one envelope (`message`, `code`, `correlation_id`) for 400, 401, 403, 404, 405, 409, 422 and 429 | R7.11, R7.7 | Must | M3 |
 | T-115 | API | every response carries `X-Correlation-ID`; error bodies repeat it as `correlation_id` | R7.11, RC.5 | Must | M3 |
 | T-116 | API | inbound `X-Correlation-ID` and `X-Request-Id` headers are ignored and replaced | RC.5 | Should | M3 |
-| T-117 | API | an unexpected exception → 500 with the generic message and correlation ID even with `APP_DEBUG=true`; no message, class, SQL, path or trace in the body; reported with the same ID; with T-034's failing history insert and the note `SENTINEL-NOTE-42`, the log record carries the correlation ID but no request body, password, token, email or `SENTINEL-NOTE-42` | RC.5, R7.11 | Must | M3 |
+| T-117 | API | an unexpected exception → 500 with the generic message and correlation ID even with `APP_DEBUG=true`; no message, class, SQL, path or trace in the body; reported with the same ID; with T-034's failing history insert and the note `SENTINEL-NOTE-42`, the log record carries the correlation ID (in its `extra` member; see [PHPUnit Configuration](#phpunit-configuration)) but no request body, password, token, email or note. The sentinels are matched by their prefixes, `SENTINEL-NOTE` and `SENTINEL-PASSWORD`, because stack traces shorten string arguments to 15 characters and the 16-character note would be logged as `SENTINEL-NOTE-4...` | RC.5, R7.11 | Must | M3 |
 | T-118 | API | 404, 409 and 422 bodies carry no debug keys with `APP_DEBUG=true` | RC.5 | Should | M3 |
 | T-119 | API | resources never expose `password`, `remember_token` or hashes; `email` only for agent callers | R7.3 | Must | M3 |
 | T-120 | API | timestamps are UTC ISO 8601 with `Z` | R7.3 | Should | M3 |
 | T-121 | API | `Content-Type: application/json`, `nosniff`, and no CORS allow-origin for a foreign origin | R7.1 | Could | M5 |
 | T-122 | API | the general API limiter returns the 429 envelope with `Retry-After` | R7.11 | Could | M3 |
-| T-123 | API | a signed-in web session (after `POST /sign-in`) gets 401 `unauthenticated` from `GET /api/v1/requests` and `POST /api/v1/requests` (the API ignores session cookies, SD-18) | R1.9, R7.1 | Should | M3 |
+| T-123 | API | a signed-in web session (signed in through the `web` guard, as `POST /sign-in` does, and sent as its cookie) gets 401 `unauthenticated` from `GET /api/v1/requests` and `POST /api/v1/requests` (the API ignores session cookies, SD-18) | R1.9, R7.1 | Should | M3 |
 
 ### Web UI (T-130 to T-159, T-199)
 
@@ -594,6 +604,9 @@ secure-http['"]?\s*:\s*false
 | Trap | How the Suite Handles It |
 |---|---|
 | `getJson()` sends `Accept: application/json` and hides the redirect-to-Sign-In bug | T-110 and T-111 send `Accept: */*` |
+| `getJson()`, `putJson()` and `deleteJson()` without data send `[]` as the body (`json_encode([])`) | The API reads an empty `[]` as `{}` ([Conventions](04-api-design.md#conventions)); tests of a non-object body send a non-empty array, a string, a number or `null` (T-062) |
+| After an API call, `auth:sanctum` has made `sanctum` the default guard for the rest of the test, so a bare `actingAs($user)` signs in to Sanctum, not to the session | A test that needs a web session signs in through the `web` guard (`actingAs($user, 'web')` or `Auth::guard('web')->login()`, as T-123 does) or with a real `POST /sign-in` |
+| Laravel's `MessageLogged` event does not carry the `Context` data, so the correlation ID is not in its context | Log assertions read a Monolog `TestHandler` channel, where the ID is in each record's `extra` member (T-116, T-117; [PHPUnit Configuration](#phpunit-configuration)) |
 | Feature tests skip CSRF checks | T-154 asserts that the middleware is registered, then runs it once with that skip switched off |
 | `PreventRequestForgery` skips its check only while the environment is `testing`, so it runs in any test that switches the environment away | Such a test posts each form's own fields, `_token` included, as a browser would (T-157, which switches to `local`) |
 | Sign In regenerates the session, which also issues a new CSRF token | A later post in the same test, such as Sign Out after Sign In, takes the token from the page it landed on |

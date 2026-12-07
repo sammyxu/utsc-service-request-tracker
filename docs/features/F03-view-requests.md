@@ -80,7 +80,7 @@ F03 only reads. Roles, permissions and the lifecycle live in [03 Domain and Data
 - **One enforcement point.** `Route::bind('serviceRequest', ...)` resolves through `visibleTo`, and `Route::pattern('serviceRequest', '[0-9]+')` keeps ids digits only (SD-07). No controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`.
 - **Visibility before permission.** The binding runs before the policy: "If you cannot see it, you get 404. If you can see it but cannot do that, you get 403."
 - **Lists.** One query object (`ListServiceRequests` with `ServiceRequestFilters`) serves both channels, sorting by `updated_at` descending, then `id` descending; pagination links keep the filters (`->withQueryString()`).
-- **Filters.** `state` (`?state=` counts as absent) and `assigned` (`me` | `unassigned`). Unknown parameter names are ignored; non-string values such as `state[]=new` never cause a 500.
+- **Filters.** `state` and `assigned` (`me` | `unassigned`); an empty value (`?state=`, `?assigned=`) counts as absent. Unknown parameter names are ignored; non-string values such as `state[]=new` never cause a 500.
 
 | Action | Guest | Owning Requester | Another Requester | Agent |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ The top-level `message` names every bad parameter: "1 query parameter is invalid
 ## Edge Cases
 
 - `/requests/SR-0042` and `/requests/abc` return 404; numbers are never parsed in v1. A very large id is a 404, never a 500 (T-113).
-- `?state=` counts as absent; `state[]=new`, `NEW`, `In Progress` and `done` are 400 in the API and ignored on the web.
+- `?state=` and `?assigned=` count as absent; `state[]=new`, `NEW`, `In Progress` and `done` are 400 in the API and ignored on the web.
 - A requester's `requester_id`, `assigned_agent_id` or `assigned=me` never widens the list.
 - Rows with equal `updated_at` keep a stable order through the `id` tie-break, so pages never repeat or skip a row.
 

@@ -126,8 +126,8 @@ Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.m
 
 | Field | Rules | Messages |
 |---|---|---|
-| `take_over_from` | `nullable`, `integer` | "Enter the ID of the agent you are taking over from." |
-| `note` | `nullable`, `string`, `max:2000`, control-character rule | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+| `take_over_from` | `bail`, `nullable`, `numeric`, `integer` (a JSON `true` is refused, never read as 1) | "Enter the ID of the agent you are taking over from." (`numeric` and `integer`) |
+| `note` | `bail`, `nullable`, `string`, `max:2000`, control-character rule (CRLF normalized to LF) | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 
 | Code (Status) | Situation | Message |
 |---|---|---|

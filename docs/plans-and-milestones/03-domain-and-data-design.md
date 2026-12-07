@@ -760,11 +760,13 @@ Use these names verbatim in code, copy and docs.
 |---|---|
 | Model, table, route parameter | `ServiceRequest`, `service_requests`, `{serviceRequest}` |
 | History model and table | `HistoryEntry`, `history_entries` |
-| Enums | `Role`, `ServiceRequestState`, `Category`, `Priority`, `HistoryEvent`, `ErrorCode` |
+| Enums | `Role`, `ServiceRequestState`, `Category`, `Priority`, `HistoryEvent`, `ErrorCode`, `AssignedFilter` (the list's Assigned To filter: `me`, `unassigned`) |
 | Lifecycle classes | `App\Lifecycle\Lifecycle`, `App\Lifecycle\TransitionRule` |
 | Actions | `SubmitServiceRequest`, `AssignServiceRequest`, `TransitionServiceRequest` (the first two check the caller's role again and throw Laravel's `AuthorizationException` with the policy's message, rendered as 403 `forbidden`, so a seeder or test cannot make an agent a requester or a requester an assigned agent) |
 | Policy | `ServiceRequestPolicy` (`viewAny`, `view`, `create`, `assign`, `transition`) |
-| Exceptions | `DomainRuleException`, `InvalidTransitionException`, `StaleStateException`, `TransitionNotPermittedException`, `NotAssignedAgentException`, `NoteRequiredException`, `AlreadyAssignedException`, `RequestInFinalStateException` |
+| API resources | `ServiceRequestResource`, `ServiceRequestCollection`, `HistoryEntryResource`, `UserSummaryResource`, `CurrentUserResource`, `TokenResource` |
+| Exceptions | `DomainRuleException`, `InvalidTransitionException`, `StaleStateException`, `TransitionNotPermittedException`, `NotAssignedAgentException`, `NoteRequiredException`, `AlreadyAssignedException`, `RequestInFinalStateException`; outside the domain, the API's `MalformedJsonException`, `InvalidQueryParameterException` (400) and `InvalidCredentialsException` (401) |
+| Correlation ID | `App\Support\CorrelationId` (header `X-Correlation-ID`, key `correlation_id`) |
 | Seeders | `DatabaseSeeder`, `DemoSeeder` |
 | Lifecycle fixture | `tests/Fixtures/lifecycle.php` |
 

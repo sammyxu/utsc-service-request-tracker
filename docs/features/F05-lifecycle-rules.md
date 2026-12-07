@@ -107,7 +107,7 @@ The official table was applied before M1 (2026-12-07). If the lifecycle ever cha
 
 Home: [04 API Design](../plans-and-milestones/04-api-design.md).
 
-`to_state` (`required`, `Rule::enum(ServiceRequestState::class)`): "Choose the state to move this request to." when missing, otherwise "Choose a valid state: new | in_progress | on_hold | resolved | closed." `expected_state` (`nullable`, same enum): "Choose a valid expected state: new | in_progress | on_hold | resolved | closed." Note length and characters: [F06 History](F06-history.md#validation-and-errors).
+`to_state` (`required`, `Rule::enum(ServiceRequestState::class)`): "Choose the state to move this request to." when missing or empty (`""` becomes null), otherwise "Choose a valid state: new | in_progress | on_hold | resolved | closed." `expected_state` (`nullable`, same enum): "Choose a valid expected state: new | in_progress | on_hold | resolved | closed." Note length and characters: [F06 History](F06-history.md#validation-and-errors).
 
 | Rules | Where the Note Is Typed | Required-Note Error (422 on `note`) |
 |---|---|---|

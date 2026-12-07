@@ -280,18 +280,25 @@ utsc-service-request-tracker/
 │   ├── Actions/       SubmitServiceRequest (creates the request in the initial state plus the `created` entry)
 │   │                  | AssignServiceRequest (Assign to Me and Take Over; compare-and-swap; `assignee_changed` entry)
 │   │                  | TransitionServiceRequest (the only writer of `state`; compare-and-swap; `state_changed` entry, after an `assignee_changed` entry when Start Work assigns)
-│   ├── Enums/         Category | ErrorCode | HistoryEvent | Priority | Role | ServiceRequestState (the five states)
+│   ├── Enums/         AssignedFilter (the list's Assigned To filter) | Category | ErrorCode | HistoryEvent | Priority | Role
+│   │                  | ServiceRequestState (the five states)
 │   ├── Exceptions/    DomainRuleException (abstract) and seven subclasses, one per broken rule (403, 409 or 422)
+│   │                  | MalformedJsonException, InvalidQueryParameterException (400) | InvalidCredentialsException (401)
 │   ├── Http/          Controllers: HealthController | Auth/{Session, KeepAlive} | Web/{ServiceRequest, Assignee, Transition}
 │   │                  | Api/V1/{Token, Me, Meta, ServiceRequest, History, Assignee, Transition}
 │   │                  Middleware: AssignCorrelationId | SecurityHeaders | ForceJsonResponse | RejectMalformedJson
-│   │                  Requests | Resources | Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
+│   │                  | RejectApiOptions (a plain OPTIONS on an API URL is the JSON 405)
+│   │                  Requests: the three shared Form Requests | Auth/SignInRequest | Api/IssueTokenRequest
+│   │                  | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
+│   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token
+│   │                  Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
 │   ├── Lifecycle/     Lifecycle (the official rule table and queries) | TransitionRule (rule value object; permits())
 │   ├── Models/        User | ServiceRequest (number accessor, visibleTo scope) | HistoryEntry (append-only guard)
 │   ├── Policies/      ServiceRequestPolicy (viewAny | view | create | assign | transition)
 │   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding)
 │   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters
-│   ├── Support/       DisplayTime (Toronto display format without ICU) | LimiterKey (HMAC-SHA-256 limiter keys)
+│   ├── Support/       CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
+│   │                  | EnumCodes (an enum's codes, listed for messages) | LimiterKey (HMAC-SHA-256 limiter keys)
 │   └── View/          Components/Time.php (<x-time :at="$date" />)
 ├── bootstrap/app.php  routing, middleware, exceptions (envelope, generic 500, correlation header)
 ├── config/            app | auth | hashing (published) | sanctum | cors (published) | session | database | demo (new)
@@ -299,7 +306,8 @@ utsc-service-request-tracker/
 │                      history_entries, history triggers | seeders: DatabaseSeeder, DemoSeeder
 ├── docker/            entrypoint.sh
 ├── docs/              ai-usage-log.md | api/openapi.yaml | features | mockups | plans-and-milestones | wireframes
-├── lang/en/           actions | app | auth | errors (domain rejections, :who phrases, policy denials) | history | requests | transitions
+├── lang/en/           actions | app | auth | errors (domain rejections, :who phrases, policy denials, and the API envelope's copy under `api`)
+│                      | history | requests | transitions
 ├── public/            css/{tokens, base, layout, components}.css | js/{session-timeout, confirm-dialog, submit-once}.js
 ├── resources/views/   layouts | auth | service-requests | components | errors
 ├── routes/            web | auth | api | console

@@ -123,7 +123,7 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 | POST | `/api/v1/tokens` | Exchange email and password for a token | Anyone | 201 | 400 `malformed_json`, 401 `invalid_credentials`, 422 `validation_failed` | Must |
 | DELETE | `/api/v1/tokens/current` | Revoke the token used on this call | Signed In | 204 | 401 | Must |
 
-- The 201 `data` holds `token`, `token_type` (`Bearer`), `expires_at` and `user` (with `role` and `role_label`). Tokens carry the `srt_` prefix, are stored as SHA-256 digests (A-20), expire after 480 minutes and have no refresh.
+- The 201 `data` holds `token`, `token_type` (`Bearer`), `expires_at` and `user` (with `role` and `role_label`). A token is its id, a `|`, then a secret that starts with the `srt_` prefix (`5|srt_...`); tokens are stored as SHA-256 digests (A-20), expire after 480 minutes and have no refresh.
 - Bearer only (`'guard' => []`, no `statefulApi()`). Without a valid token, protected endpoints return 401 `unauthenticated` with `WWW-Authenticate: Bearer`. `POST /tokens` checks in order: 400 → 429 → 422 → 401 `invalid_credentials` → 201. Contract: [API Design](../plans-and-milestones/04-api-design.md) | [F07 REST API](F07-rest-api.md).
 
 ## Data
@@ -138,7 +138,7 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 |---|---|---|
 | `email` | `bail`, `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
 | `password` | `bail`, `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
-| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be 100 characters or fewer." |
+| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be text." \| "Device name must be 100 characters or fewer." |
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 

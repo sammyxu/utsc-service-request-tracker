@@ -85,7 +85,7 @@ The API has no screens. Its reader-facing surface is the README API Reference: A
 
 The base path is `/api/v1`, and every response is JSON. The ten endpoints group as tokens (issue and revoke) | requests (list, view, create) | history | assignee | transitions | me and meta; tokens last 8 hours and travel as bearer tokens. The endpoint table, with methods, who may call, success codes and error codes, is in [API Design](../plans-and-milestones/04-api-design.md#endpoints), which is the home.
 
-Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
+Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods, a plain `OPTIONS` included, get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
 **OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
 
@@ -110,6 +110,7 @@ Body field rules and 422 messages belong to [F02](F02-submit-a-request.md), [F04
 | 429 `rate_limited` | "Too many requests. Try again in :seconds seconds." (token issuance: "Too many sign-in attempts. Try again in :seconds seconds.") |
 | 500 `server_error` | "Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference :reference." |
 | 503 `service_unavailable` | "The tracker is down for maintenance. Try again in a few minutes." |
+| Other 4xx `http_error` | "The request could not be completed (:status :reason)." |
 
 The `state` parameter's message lists the five state codes (D-05): "Choose a valid state: new | in_progress | on_hold | resolved | closed."
 
@@ -119,7 +120,9 @@ The `state` parameter's message lists the five state codes (D-05): "Choose a val
 |---|---|---|
 | No token and `Accept: */*` | JSON 401, never a redirect | T-110 |
 | JSON body without `Content-Type: application/json` (curl `-d` alone) | 400 `malformed_json` naming the header | T-062 |
-| `/api/v1/requests/abc`, or an out-of-range id | 404, never 500 | T-112, T-113 |
+| An empty body, or an empty JSON array `[]`, sent as JSON | Read as `{}`, so validation answers (422 for a create with no fields), never 400 | T-062 |
+| `/api/v1/requests/abc`, or an out-of-range id | 404, never 500: `not_found` for `abc` (no route matches), `request_not_found` for digits that name no request | T-112, T-113 |
+| A plain `OPTIONS` on a known URL | 405 `method_not_allowed` with `Allow`; a CORS preflight gets 204 with no `Access-Control-Allow-Origin` | T-112 |
 | Another requester's request, on any endpoint | 404 as for a missing id; nothing changes | T-003, T-024 |
 | `?state=done` or `?state[]=new` | 400 `invalid_query_parameter`, never 500 | T-088 |
 | Server-set fields, or scope-widening parameters | Ignored | T-052, T-089 |

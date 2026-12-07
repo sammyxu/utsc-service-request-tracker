@@ -154,13 +154,13 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 
 **Tasks**
 
-- [ ] The v1 route group (every request parameter named `{serviceRequest}`) and route binding (through `visibleTo`, so a request the caller cannot see is a 404).
-- [ ] `TokenController`, `MeController`, `ServiceRequestController`, `HistoryController`, `AssigneeController`, `TransitionController`.
-- [ ] Resources and `ServiceRequestCollection`; `ApiErrorResponse`.
-- [ ] `AssignCorrelationId`, `ForceJsonResponse`, `RejectMalformedJson`.
-- [ ] Exception rendering (error handling in the [Security and Privacy Design](05-security-and-privacy-design.md)).
-- [ ] The `api` limiter; scheduled token pruning.
-- [ ] README API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough.
+- [x] The v1 route group (every request parameter named `{serviceRequest}`) and route binding (through `visibleTo`, so a request the caller cannot see is a 404).
+- [x] `TokenController`, `MeController`, `ServiceRequestController`, `HistoryController`, `AssigneeController`, `TransitionController`.
+- [x] Resources and `ServiceRequestCollection`; `ApiErrorResponse`.
+- [x] `AssignCorrelationId`, `ForceJsonResponse`, `RejectMalformedJson`. **Done 2026-12-07**, with `RejectApiOptions`, which answers a plain `OPTIONS` on an API URL with the JSON 405 ([Conventions](04-api-design.md#conventions)).
+- [x] Exception rendering (error handling in the [Security and Privacy Design](05-security-and-privacy-design.md)).
+- [x] The `api` limiter; scheduled token pruning.
+- [x] README API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough. **Done 2026-12-07:** the Curl Walkthrough was run over real HTTP; the endpoint table leaves out `GET /api/v1/meta` until the post-Must queue builds it (T-167).
 
 Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requester's request), both confirmed by Sam on 2026-12-06 through Q-06. Each is a one-line switch, but about 60 assertions and the README Status Codes follow the choice.
 
@@ -168,11 +168,11 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 **Exit Criteria**
 
-- [ ] All listed tests are green, including the three brief tests T-001 to T-003.
-- [ ] Every Must endpoint and status in the [API Design](04-api-design.md) is tested.
-- [ ] 200, 201, 400, 401, 403 and 404 each appear in a passing test.
-- [ ] The README API Reference is drafted (T-167).
-- [ ] `composer ci` and CI are green.
+- [ ] All listed tests are green, including the three brief tests T-001 to T-003. **2026-12-07:** every listed test except T-001 to T-003 is written and green; Sam writes the three brief tests by hand.
+- [x] Every Must endpoint and status in the [API Design](04-api-design.md) is tested. **2026-12-07:** every endpoint in the [Endpoints](04-api-design.md#endpoints) table except `/meta` (post-Must queue), and every status and code the table gives them, has a passing test, and so do 405, 429 and 500; the API's 413, 503 and `http_error` answers have no catalogue row and no test yet.
+- [x] 200, 201, 400, 401, 403 and 404 each appear in a passing test.
+- [x] The README API Reference is drafted (T-167).
+- [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green on `build/v1` after the M3 merge (703 tests and 13,257 assertions), and both CI checks passed on GitHub at `b3b8b36` (a manual run).
 
 **Commit:** `feat: add versioned JSON API`
 
@@ -260,7 +260,7 @@ The queue starts after M5's Must exit and is worked in this order; it takes abou
 |---|---|---|---|
 | 1 | CI `tests` legs on PHP 8.4 and 8.5, and `readme-smoke` | Two more `tests` legs (`vendor/bin/pest --ci --parallel --order-by=random`); `readme-smoke` runs `composer setup`, seeds again, serves the app, gets an API token with the first demo requester from the README table, and checks `/api/v1/requests`, `/sign-in` and the absent `X-Powered-By` header | The jobs pass and become required checks ([Test Strategy](06-test-strategy.md)) |
 | 2 | `confirm-dialog.js` | Upgrades the confirm pages, which already work, to a native `<dialog>` | No test ID is assigned; the confirm pages keep working without it, and T-176 scans `public/js` |
-| 3 | `GET /api/v1/meta` | `MetaController`: states, rules, categories, priorities and roles (the rules come from the lifecycle) | T-079 |
+| 3 | `GET /api/v1/meta` | `MetaController`: states, rules, categories, priorities and roles (the rules come from the lifecycle) | T-079; the route also joins T-073's protected-endpoint list and the README endpoint table, which T-073 and T-167 keep equal to the routes |
 | 4 | `docs/api/openapi.yaml` | OpenAPI 3.1, hand-written; the README endpoint table stays | `npx @redocly/cli lint docs/api/openapi.yaml` passes |
 | 5 | Docker path | `Dockerfile`, `.dockerignore`, `docker/entrypoint.sh`, `compose.yaml` and the `docker-smoke` job | `docker compose up --build` on a machine without PHP reaches `/up` and signs in, running as uid 10001; `docker-smoke` passes |
 
