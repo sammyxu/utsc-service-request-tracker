@@ -16,7 +16,7 @@
     $appName = (string) config('app.name');
     $title = isset($title) && is_string($title) ? trim($title) : '';
     $hasErrors = isset($errors) && ($errors instanceof \Illuminate\Support\ViewErrorBag || $errors instanceof \Illuminate\Support\MessageBag) && $errors->any();
-    $pageTitle = ($hasErrors && $title !== '' ? 'Error: ' : '').($title !== '' ? $title.' | ' : '').$appName;
+    $pageTitle = $title === '' ? $appName : __($hasErrors ? 'app.page_title_with_errors' : 'app.page_title', ['page' => $title, 'app' => $appName]);
     $width = in_array($width ?? null, ['queue', 'detail', 'form', 'sign-in'], true) ? $width : 'form';
     $showEnvironmentBanner = (bool) ($showEnvironmentBanner ?? false);
 @endphp
@@ -26,7 +26,7 @@
     @include('layouts.partials.head', ['pageTitle' => $pageTitle])
 </head>
 <body>
-    <a class="skip-link" href="#main">Skip to Main Content</a>
+    <a class="skip-link" href="#main">{{ __('app.skip_link') }}</a>
     @include('layouts.partials.header', [
         'appName' => $appName,
         'viewer' => null,

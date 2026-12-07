@@ -11,7 +11,7 @@
     <p class="history__sentence">{{ $slot }}</p>
     @if (is_string($note) && trim($note) !== '')
         <div class="history__note">
-            <p class="history__note-label">Note</p>
+            <p class="history__note-label">{{ __('history.note') }}</p>
             <p class="note-text">{{ $note }}</p>
         </div>
     @endif

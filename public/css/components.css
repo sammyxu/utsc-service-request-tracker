@@ -97,42 +97,57 @@
     cursor: progress;
 }
 
-/* A row of buttons and links. Below 40rem each button takes the full width
- * (New Request's submit, the agent's actions, the confirm step). */
+/* A row of buttons and links that wraps when it runs out of room, the same
+ * at every width (Sign In, the requester's actions, the confirm steps, the
+ * session dialog). The --stack-narrow modifier stacks it below 40rem, each
+ * button full width, only where the wireframes say so: New Request's submit
+ * (S3), the agent's actions (S6) and the queue filters (S5). */
 
 .button-group {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
     margin: var(--space-4) 0 var(--space-5);
 }
 
 .button-group > form {
-    display: flex;
-    flex-direction: column;
     margin: 0;
 }
 
 .button-group__link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     min-height: var(--control-min-height);
 }
 
+.button-group--stack-narrow {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.button-group--stack-narrow > form {
+    display: flex;
+    flex-direction: column;
+}
+
+.button-group--stack-narrow > .button-group__link {
+    justify-content: center;
+}
+
 @media (min-width: 40rem) {
-    .button-group {
+    .button-group--stack-narrow {
         flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
     }
 
-    .button-group > form {
+    .button-group--stack-narrow > form {
         display: block;
     }
 
-    .button-group__link {
+    .button-group--stack-narrow > .button-group__link {
         justify-content: flex-start;
     }
 }
@@ -331,7 +346,28 @@
     background-color: var(--color-surface);
     border: 1px solid var(--color-border-input);
     border-radius: var(--radius);
-    scroll-margin-top: calc(var(--space-7) * 3);
+}
+
+/* An error-summary link scrolls its control to this far below the top, so
+ * the label or legend, the hint and the error above it stay in view (S3).
+ * Below 40rem a long hint and a two-line error wrap to more lines, so the
+ * margin grows, but never so far that a control and its focus ring would
+ * drop below the bottom of a short screen (400% zoom). */
+
+.input,
+.textarea,
+.select,
+.radio__input {
+    scroll-margin-top: min(12.5rem, 100vh - var(--control-min-height) - var(--focus-width) - var(--focus-offset));
+}
+
+@media (min-width: 40rem) {
+    .input,
+    .textarea,
+    .select,
+    .radio__input {
+        scroll-margin-top: calc(var(--space-7) * 3);
+    }
 }
 
 .textarea {
@@ -372,7 +408,6 @@ fieldset.field {
     height: 1.25rem;
     margin: calc((var(--control-min-height) - 1.25rem) / 2) 0 0;
     accent-color: var(--color-accent);
-    scroll-margin-top: calc(var(--space-7) * 3);
 }
 
 .radio__text {
@@ -396,8 +431,10 @@ fieldset.field {
  * Number column. The visible title and the summary line sit above the
  * region; the caption carries the same title for screen readers. The Number
  * column is sized to 6.5rem (a request number needs less), and the region's
- * scroll padding clears that plus a focus ring, so a cell focused while the
- * table is scrolled never hides under the sticky column. */
+ * scroll padding clears that plus a focus ring. Browsers apply the padding
+ * only when they scroll, and they do not scroll a link that is already partly
+ * in view when it takes focus, so public/js/table-scroll.js scrolls the
+ * focused link into view itself: it never sits under the sticky column. */
 
 .table-block {
     margin-bottom: var(--space-5);
@@ -787,6 +824,127 @@ fieldset.field {
 }
 
 .environment-banner p {
+    margin: 0;
+}
+
+/* Screen components (M4): the lists, the detail and confirm pages, and the
+ * shell pages. Roles and tone pairs from tokens.css only, as everywhere in
+ * this file. */
+
+/* Lists: request-table and queue-filters (S2 My Requests, S5 Request Queue,
+ * S3 New Request). */
+
+/* The queue's filter form: below 40rem the selects and the buttons stack
+ * (Apply Filters full width, a stacked button group); from 40rem they sit
+ * in one row, the buttons level with the bottom of the selects. */
+
+.queue-filters__fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.queue-filters__fields > .field,
+.queue-filters__actions {
+    margin: 0;
+}
+
+@media (min-width: 40rem) {
+    .queue-filters__fields {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-4) var(--space-5);
+    }
+
+    .queue-filters__fields > .field {
+        flex: 0 1 16rem;
+    }
+}
+
+/* Submitted and Last Updated: each date wraps after its comma ("6 Dec 2026,"
+ * then "2:30 p.m."), never inside the date. 11.5ch holds the widest date in
+ * tabular numerals ("12 May 2026,") and is too narrow for a date and any
+ * time, and the fixed width keeps a squeezed column from wrapping further. */
+
+.table__date time {
+    display: inline-block;
+    width: 11.5ch;
+}
+
+/* Detail: request-actions and the detail and confirm pages (S4, S6, S7). */
+
+/* A Details pair on a row of its own (Requester Email, S6). Its label
+ * column keeps the width of the label column in the half-width pairs
+ * around it, so the values still line up: 2fr of the 2fr 3fr split of a
+ * half row, less the gaps. */
+
+@media (min-width: 40rem) {
+    .details__item--wide {
+        grid-column: 1 / -1;
+        grid-template-columns:
+            calc(((100% - var(--space-5)) / 2 - var(--space-3)) * 0.4)
+            minmax(0, 1fr);
+    }
+}
+
+/* The hint that goes with an action button ("Starting work assigns this
+ * request to you."): muted like a field hint, at body size. Inside a
+ * button group it sits beside the button, and wraps below it when the row
+ * runs out of room; in a stacked group (S6) it sits below the button under
+ * 40rem. */
+
+.action-hint {
+    color: var(--color-text-muted);
+}
+
+.button-group > .action-hint {
+    margin: 0;
+}
+
+/* Shell: demo-accounts and the shell pages (S1 Sign In, S8, S9). */
+
+/* Sign In (S1): the campus note closes the form part of the page, before
+ * the Demo Accounts panel. */
+
+.sign-in-note {
+    margin-bottom: var(--space-6);
+}
+
+/* Demo Accounts (S1, D-24): the tinted panel holds one card per account, in
+ * seed order, each with its heading, its email and password line and its
+ * Secondary button. The email may wrap anywhere, so a card fits at 320px. */
+
+.demo-accounts__list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.demo-accounts__card {
+    margin-bottom: 0;
+    padding: var(--space-4);
+}
+
+.demo-accounts__name {
+    margin: 0 0 var(--space-1);
+}
+
+.demo-accounts__credentials {
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+/* The password stays on one line, so its hyphen never reads as a line-break
+ * hyphen ("demo-" then "password"). */
+
+.demo-accounts__password {
+    white-space: nowrap;
+}
+
+.demo-accounts__card form {
     margin: 0;
 }
 

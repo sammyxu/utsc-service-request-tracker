@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\LayoutPages;
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
@@ -141,3 +144,137 @@ test('T-152 the error pages link to the right place for each viewer', function (
     'agent' => [LayoutPages::AGENT, 'Avery Agent | , Agent', 'Go to Request Queue', 'requests.index'],
     'signed out' => [null, '', 'Go to Sign In', 'login'],
 ])->group('f7');
+
+// T-152 | Should | M4 | RC.5, RC.6, SD-20
+// Whatever APP_DEBUG says: with it on, Laravel would otherwise show its debug
+// page, with the exception's message, class, file paths and stack trace.
+// The HTTP error pages and the web redirects keep their own answers.
+test('T-152 the 500 page stays generic with APP_DEBUG on, and the other answers keep their own pages and redirects', function () {
+    config(['app.debug' => true]);
+
+    Route::get('/test-only/server-error', fn () => throw new RuntimeException('Secret detail from the failed query'));
+    Route::middleware('web')->get('/test-only/denied', fn () => abort(403, 'Only agents can assign requests.'));
+
+    $response = $this->get('/test-only/server-error');
+
+    $response->assertInternalServerError();
+
+    $page = new Crawler((string) $response->getContent());
+
+    expect($page->filter('title')->text())->toBe('Something Went Wrong | Campus IT Service Request Tracker')
+        ->and($page->filter('h1')->text())->toBe('Something Went Wrong')
+        ->and($page->filter('main > p')->eq(1)->text())->toBe('An unexpected problem stopped this page from loading. It has been logged. Try again in a few minutes. If it keeps happening, contact IT support and quote the reference below.');
+
+    $response->assertDontSee('Secret detail from the failed query')
+        ->assertDontSee('RuntimeException')
+        ->assertDontSee(base_path());
+
+    // An HTTP error keeps its own page and message.
+    $denied = new Crawler((string) $this->get('/test-only/denied')->assertForbidden()->getContent());
+
+    expect($denied->filter('h1')->text())->toBe('You Do Not Have Access to This Page')
+        ->and($denied->filter('main > p')->eq(1)->text())->toBe('Only agents can assign requests. If you think this is a mistake, contact IT support and quote the reference below.');
+
+    $this->get('/no-such-page')->assertNotFound();
+
+    // A guest still goes to Sign In, and a failed sign-in still goes back with its errors.
+    $this->get('/requests')->assertRedirect('/sign-in');
+    $this->from('/sign-in')->post('/sign-in', ['email' => '', 'password' => ''])->assertRedirect('/sign-in');
+})->group('f7');
+
+// T-152 | Should | M4 | RC.5, R1.4, R1.5
+// On the real routes the view composer gives the error pages the signed-in
+// viewer: a policy denial (the can: middleware) and a request the viewer
+// cannot see keep the signed-in header, and the one link suits the role.
+test('T-152 a policy denial and a request the viewer cannot see keep the signed-in header and link by role', function () {
+    $requester = User::factory()->requester()->create(['name' => 'Riley Requester']);
+    $owner = User::factory()->requester()->create();
+    $agent = User::factory()->agent()->create(['name' => 'Avery Agent']);
+    $hidden = submitRequest($owner);
+
+    // An agent on New Request: the 403 page with the policy's message.
+    $denied = new Crawler((string) $this->actingAs($agent)->get('/requests/new')->assertForbidden()->getContent());
+
+    expect($denied->filter('title')->text())->toBe('Access Denied | Campus IT Service Request Tracker')
+        ->and($denied->filter('main > p')->eq(1)->text())->toBe('Only requesters can submit requests. If you think this is a mistake, contact IT support and quote the reference below.')
+        ->and(visibleText($denied->filter('header .site-header__who')))->toBe('Avery Agent | Agent')
+        ->and($denied->filter('header nav a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Request Queue'])
+        ->and($denied->filter('main a')->each(fn (Crawler $a): array => [$a->text(), $a->attr('href')]))->toBe([['Go to Request Queue', route('requests.index')]]);
+
+    // Another requester's request: the 404 page, with the requester's header and link.
+    $missing = new Crawler((string) $this->actingAs($requester)->get("/requests/{$hidden->id}")->assertNotFound()->getContent());
+
+    expect($missing->filter('title')->text())->toBe('Page Not Found | Campus IT Service Request Tracker')
+        ->and(visibleText($missing->filter('header .site-header__who')))->toBe('Riley Requester | Requester')
+        ->and($missing->filter('main a')->each(fn (Crawler $a): array => [$a->text(), $a->attr('href')]))->toBe([['Go to My Requests', route('requests.index')]]);
+
+    // Positive controls: the owner sees the request, and a requester may open New Request.
+    $this->actingAs($owner)->get("/requests/{$hidden->id}")->assertOk();
+    $this->actingAs($requester)->get('/requests/new')->assertOk();
+})->group('f7');
+
+// T-152 | Should | M4 | RC.5, R1.4
+// An unknown address is the same 404 page as a missing request (S8): the
+// fallback route answers it inside the web group, so the session starts and a
+// signed-in viewer keeps their header and link. Without it no route would match,
+// no session would start, and the page would show the signed-out header and
+// "Go to Sign In". (In a test the signed-in user stays in memory between
+// requests, so the session cookie and the matched route prove the web group ran.)
+test('T-152 an unknown address gets the same 404 page as a missing request, and a wrong method keeps its 405', function () {
+    $riley = User::factory()->requester()->create(['name' => 'Riley Requester']);
+    $cookie = (string) config('session.cookie');
+    $mainWithoutReference = function (Crawler $page): string {
+        $main = $page->filter('main');
+
+        foreach ($main->filter('.reference') as $reference) {
+            $reference->parentNode?->removeChild($reference);
+        }
+
+        return $main->html();
+    };
+
+    // Signed in through the form, as in a browser.
+    $this->post('/sign-in', ['email' => $riley->email, 'password' => 'password'])->assertRedirect('/requests');
+
+    $missing = html($this->get('/requests/999999')->assertNotFound());
+
+    // An error page belongs to no nav item, so the header marks none (S8 draws the
+    // shared header alone, where S6 notes that Request Queue keeps its bar).
+    expect($missing->filter('header nav a.is-current, header nav a[aria-current]'))->toHaveCount(0)
+        ->and($missing->filter('header nav a')->each(fn (Crawler $a): string => $a->text()))->toBe(['My Requests', 'New Request']);
+
+    foreach (['/no-such-page', '/requests/SR-0042', '/requests/new/extra', '/apiary'] as $uri) {
+        $page = html($this->get($uri)->assertNotFound()->assertCookie($cookie));
+
+        expect(Route::currentRouteName())->toBe('fallback')
+            ->and(Route::current()?->gatherMiddleware())->toContain('web')->not->toContain('auth')
+            ->and($page->filter('title')->text())->toBe('Page Not Found | Campus IT Service Request Tracker')
+            ->and(visibleText($page->filter('header .site-header__who')))->toBe('Riley Requester | Requester')
+            ->and($page->filter('main a')->each(fn (Crawler $a): array => [$a->text(), $a->attr('href')]))->toBe([['Go to My Requests', route('requests.index')]])
+            ->and($page->filter('header')->outerHtml())->toBe($missing->filter('header')->outerHtml())
+            ->and($mainWithoutReference($page))->toBe($mainWithoutReference($missing));
+    }
+
+    // Any method on an unknown address is a 404 too.
+    $this->post('/no-such-page')->assertNotFound();
+    $this->delete('/no-such-page')->assertNotFound();
+
+    // A known address by the wrong method keeps the router's answers.
+    $this->get('/sign-out')->assertStatus(405)->assertHeader('Allow', 'POST');
+    $this->put('/requests')->assertStatus(405)->assertHeader('Allow', 'GET, HEAD, POST');
+    $this->call('OPTIONS', '/requests')->assertOk()->assertHeader('Allow', 'GET,HEAD,POST');
+
+    // The API's addresses never reach it, so they keep the API's answers and start no session.
+    $this->get('/api/v1/no-such-endpoint')->assertNotFound()->assertCookieMissing($cookie);
+
+    expect(caught(fn () => Route::getRoutes()->match(Request::create('/api/v1/no-such-endpoint'))))->toBeInstanceOf(NotFoundHttpException::class)
+        ->and(caught(fn () => Route::getRoutes()->match(Request::create('/api'))))->toBeInstanceOf(NotFoundHttpException::class);
+
+    // Signed out, an unknown address is still the 404 page, never Sign In.
+    $this->post('/sign-out')->assertRedirect('/sign-in');
+
+    $guest = html($this->get('/no-such-page')->assertNotFound());
+
+    expect($guest->filter('header .site-header__who'))->toHaveCount(0)
+        ->and($guest->filter('main a')->each(fn (Crawler $a): array => [$a->text(), $a->attr('href')]))->toBe([['Go to Sign In', route('login')]]);
+})->group('f7');

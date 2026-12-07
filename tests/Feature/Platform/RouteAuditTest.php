@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Route as Router;
  */
 function routeAuditProblems(RouteCollectionInterface $routes): array
 {
-    // home is GET / (a redirect only); api.v1.tokens.store is POST /api/v1/tokens (M3).
-    $signedOut = ['home', 'login', 'login.store', 'api.v1.tokens.store', 'health'];
+    // home is GET / (a redirect only); api.v1.tokens.store is POST /api/v1/tokens (M3);
+    // fallback answers any other web URL with the 404 page (or a 405), which guests see too (S8).
+    $signedOut = ['home', 'login', 'login.store', 'api.v1.tokens.store', 'health', 'fallback'];
     $problems = [];
 
     foreach ($routes->getRoutes() as $route) {
@@ -69,6 +70,6 @@ test('T-173 every route is signed in unless it must not be, and every request pa
 
     $names = array_map(fn (Route $route): ?string => $route->getName(), Router::getRoutes()->getRoutes());
 
-    expect($names)->toContain('home', 'health')
+    expect($names)->toContain('home', 'health', 'fallback')
         ->and(routeAuditProblems(Router::getRoutes()))->toBe([]);
 })->group('f1', 'f5', 'f7');

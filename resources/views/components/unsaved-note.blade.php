@@ -4,6 +4,6 @@
 --}}
 @props(['note'])
 <div {{ $attributes->class('unsaved-note') }}>
-    <p class="unsaved-note__label">Your note was not saved. Copy it if you still need it:</p>
+    <p class="unsaved-note__label">{{ __('requests.detail.unsaved_note') }}</p>
     <p class="note-text">{{ $note }}</p>
 </div>

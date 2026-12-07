@@ -26,7 +26,7 @@
 @endphp
 @if ($links !== [])
 <div {{ $attributes->class('error-summary') }} role="alert" tabindex="-1" autofocus aria-labelledby="error-summary-title">
-    <h2 class="error-summary__title" id="error-summary-title">There Is a Problem</h2>
+    <h2 class="error-summary__title" id="error-summary-title">{{ __('app.messages.error_summary') }}</h2>
     <ul class="error-summary__list">
         @foreach ($links as $link)
             <li><a href="{{ $link['href'] }}">{{ $link['message'] }}</a></li>

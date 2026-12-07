@@ -4,7 +4,7 @@
     <x-history.item>; the page supplies the H2 "History".
 --}}
 @props(['count'])
-<p class="history__count">{{ trans_choice(':count entry, oldest first|:count entries, oldest first', (int) $count, ['count' => (int) $count]) }}</p>
+<p class="history__count">{{ trans_choice('history.count', (int) $count, ['count' => (int) $count]) }}</p>
 <ol {{ $attributes->class('history') }}>
     {{ $slot }}
 </ol>
