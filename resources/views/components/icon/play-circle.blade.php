@@ -1,0 +1,2 @@
+@props(['label' => null])
+<svg {{ $attributes->class('icon') }} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" focusable="false" @if (filled($label)) role="img" aria-label="{{ $label }}" @else aria-hidden="true" @endif><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm6.39-2.908a.75.75 0 0 1 .766.027l3.5 2.25a.75.75 0 0 1 0 1.262l-3.5 2.25A.75.75 0 0 1 8 12.25v-4.5a.75.75 0 0 1 .39-.658Z" clip-rule="evenodd"/></svg>{{-- Heroicons v2.2.0 (MIT, Tailwind Labs): 20/solid/play-circle. Decorative unless a label is given. --}}

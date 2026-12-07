@@ -1,0 +1,836 @@
+/*
+ * components.css | Blade components for the Campus IT Service Request Tracker
+ *
+ * One block per component in resources/views/components. Roles and tone
+ * pairs from tokens.css only, never a literal colour or a brand token.
+ * The state, priority and message tone mapping lives here, once, and follows
+ * the Badge Colours table in docs/wireframes/README.md. Hover-only changes
+ * sit inside @media (hover: hover), and hover is never the only cue.
+ */
+
+/* Icons: inline Heroicons (MIT), drawn with currentColor and sized with the
+ * text around them. */
+
+.icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* Buttons: one shape for every button. Primary is filled with the accent,
+ * Secondary is outlined in it, and Danger is the filled final "Yes" of a
+ * confirm step. A busy button (aria-disabled) keeps its colours. */
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-min-height);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
+    text-align: center;
+    text-decoration-line: none;
+    cursor: pointer;
+}
+
+.button--primary {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.button--primary:active {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+}
+
+.button--secondary {
+    color: var(--color-accent);
+    background-color: var(--color-surface);
+    border-color: var(--color-accent);
+}
+
+.button--secondary:active {
+    color: var(--color-accent);
+    background-color: var(--color-surface-alt);
+}
+
+.button--danger {
+    color: var(--color-on-danger);
+    background-color: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.button--danger:active {
+    color: var(--color-on-danger);
+    background-color: var(--color-danger-hover);
+    border-color: var(--color-danger-hover);
+}
+
+@media (hover: hover) {
+    .button--primary:hover {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent-hover);
+        border-color: var(--color-accent-hover);
+    }
+
+    .button--secondary:hover {
+        color: var(--color-accent);
+        background-color: var(--color-surface-alt);
+    }
+
+    .button--danger:hover {
+        color: var(--color-on-danger);
+        background-color: var(--color-danger-hover);
+        border-color: var(--color-danger-hover);
+    }
+}
+
+.button[aria-disabled="true"] {
+    cursor: progress;
+}
+
+/* A row of buttons and links. Below 40rem each button takes the full width
+ * (New Request's submit, the agent's actions, the confirm step). */
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-5);
+}
+
+.button-group > form {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.button-group__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-min-height);
+}
+
+@media (min-width: 40rem) {
+    .button-group {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .button-group > form {
+        display: block;
+    }
+
+    .button-group__link {
+        justify-content: flex-start;
+    }
+}
+
+/* The divider between the two forms on an unassigned request (S6). */
+
+.divider {
+    margin: var(--space-5) 0;
+    border: 0;
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Badges: text plus a decorative icon on a tone pair, a pill shape and a
+ * transparent 1px border that forced colours paints, so the pill survives
+ * there. Not interactive: no hover and no motion. Any state or priority
+ * without a mapping below shows in grey. */
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.125rem var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    color: var(--tone-grey-ink);
+    background-color: var(--tone-grey-tint);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-heading);
+    white-space: nowrap;
+}
+
+/* State tones, as in Badge Colours. New takes the blue pair, In Progress
+ * amber, On Hold grey, Resolved green and Closed slate; an unmapped state
+ * keeps the grey default above. */
+
+.badge[data-state="new"] {
+    color: var(--tone-blue-ink);
+    background-color: var(--tone-blue-tint);
+}
+
+.badge[data-state="in_progress"] {
+    color: var(--tone-amber-ink);
+    background-color: var(--tone-amber-tint);
+}
+
+.badge[data-state="on_hold"] {
+    color: var(--tone-grey-ink);
+    background-color: var(--tone-grey-tint);
+}
+
+.badge[data-state="resolved"] {
+    color: var(--tone-green-ink);
+    background-color: var(--tone-green-tint);
+}
+
+.badge[data-state="closed"] {
+    color: var(--tone-slate-ink);
+    background-color: var(--tone-slate-tint);
+}
+
+/* Priority tones, as in Badge Colours. High takes the magenta pair, Medium
+ * amber and Low grey. */
+
+.badge[data-priority="high"] {
+    color: var(--tone-magenta-ink);
+    background-color: var(--tone-magenta-tint);
+}
+
+.badge[data-priority="medium"] {
+    color: var(--tone-amber-ink);
+    background-color: var(--tone-amber-tint);
+}
+
+.badge[data-priority="low"] {
+    color: var(--tone-grey-ink);
+    background-color: var(--tone-grey-tint);
+}
+
+/* Messages take a tone pair (success the green pair, information the teal
+ * pair) with ink text, icon and border on the tint. They take focus on load and never dismiss themselves. A link
+ * inside takes the tone's ink and stays underlined. */
+
+.message {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+}
+
+.message .icon {
+    margin-top: calc((var(--line-height-body) * 1em - var(--icon-size)) / 2);
+}
+
+.message__text {
+    margin: 0;
+}
+
+.message a,
+.message a:active {
+    color: inherit;
+}
+
+.message--success {
+    color: var(--tone-green-ink);
+    background-color: var(--tone-green-tint);
+    border-color: var(--tone-green-ink);
+}
+
+.message--information {
+    color: var(--tone-teal-ink);
+    background-color: var(--tone-teal-tint);
+    border-color: var(--tone-teal-ink);
+}
+
+@media (hover: hover) {
+    .message a:hover {
+        color: inherit;
+    }
+}
+
+/* Error summary: on the surface with a danger border, first in <main>, one
+ * underlined danger link per error in field order. */
+
+.error-summary {
+    margin-bottom: var(--space-5);
+    padding: var(--space-4);
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-danger);
+    border-radius: var(--radius);
+}
+
+.error-summary__title {
+    margin: 0 0 var(--space-3);
+}
+
+.error-summary__list {
+    margin: 0;
+    padding-left: var(--space-5);
+}
+
+.error-summary__list li + li {
+    margin-top: var(--space-1);
+}
+
+.error-summary__list a,
+.error-summary__list a:active {
+    color: var(--color-danger);
+    font-weight: var(--font-weight-bold);
+}
+
+@media (hover: hover) {
+    .error-summary__list a:hover {
+        color: var(--color-danger);
+    }
+}
+
+/* Form fields: the label, then the hint, then the error, then the control.
+ * Text inputs, textareas and selects share one edge and one size; their
+ * 1rem text stops iOS Safari zooming on focus. */
+
+.field {
+    margin: 0 0 var(--space-5);
+}
+
+.field__label,
+.field__legend {
+    display: block;
+    margin-bottom: var(--space-1);
+    padding: 0;
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+}
+
+.field__hint {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+}
+
+.field__error {
+    margin: 0 0 var(--space-2);
+    color: var(--color-danger);
+    font-weight: var(--font-weight-bold);
+}
+
+.input,
+.textarea,
+.select {
+    display: block;
+    width: 100%;
+    min-height: var(--control-min-height);
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius);
+    scroll-margin-top: calc(var(--space-7) * 3);
+}
+
+.textarea {
+    resize: vertical;
+}
+
+.field--error .input,
+.field--error .textarea,
+.field--error .select {
+    padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px);
+    border: 2px solid var(--color-danger);
+}
+
+/* Radio groups: a fieldset whose legend, hint and error belong to the group.
+ * Radios stay native at a fixed size (flex: none, so a long hint never
+ * squeezes one); the 44px target is the label row. */
+
+fieldset.field {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.field--error.radios {
+    padding-left: var(--space-3);
+    border-left: 3px solid var(--color-danger);
+}
+
+.radio {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.radio__input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: calc((var(--control-min-height) - 1.25rem) / 2) 0 0;
+    accent-color: var(--color-accent);
+    scroll-margin-top: calc(var(--space-7) * 3);
+}
+
+.radio__text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.radio__label {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-min-height);
+    cursor: pointer;
+}
+
+.radio__hint {
+    margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+    color: var(--color-text-muted);
+}
+
+/* Tables: real tables in a focusable sideways-scrolling region with a sticky
+ * Number column. The visible title and the summary line sit above the
+ * region; the caption carries the same title for screen readers. The Number
+ * column is sized to 6.5rem (a request number needs less), and the region's
+ * scroll padding clears that plus a focus ring, so a cell focused while the
+ * table is scrolled never hides under the sticky column. */
+
+.table-block {
+    margin-bottom: var(--space-5);
+}
+
+.table-block__title {
+    margin: 0 0 var(--space-1);
+    color: var(--color-heading);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
+}
+
+.table-block__summary {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+}
+
+.table-scroll {
+    overflow-x: auto;
+    scroll-padding-inline-start: calc(6.5rem + var(--focus-width) + var(--focus-offset));
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+}
+
+.table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+    padding: var(--space-3);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.table thead th {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+}
+
+.table tbody th {
+    font-weight: var(--font-weight-regular);
+}
+
+.table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.table th:first-child,
+.table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 6.5rem;
+    white-space: nowrap;
+    background-color: var(--color-surface);
+}
+
+/* The Title cell keeps a readable width, so a narrow screen scrolls the
+ * table sideways instead of wrapping titles word by word. */
+
+.table tbody th[scope="row"] {
+    min-width: 12rem;
+}
+
+.table__meta {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+}
+
+.table-scroll__hint {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+}
+
+@media (min-width: 40rem) {
+    .table-scroll__hint {
+        display: none;
+    }
+}
+
+/* Pagination: Previous, the current page and Next. */
+
+.pagination ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pagination a,
+.pagination span {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-min-height);
+}
+
+.pagination__inactive {
+    color: var(--color-text-muted);
+}
+
+.pagination__current {
+    font-weight: var(--font-weight-bold);
+}
+
+/* Details: a description list, two pairs per row from 40rem, one below. */
+
+.details {
+    display: grid;
+    gap: 0 var(--space-5);
+    margin: 0 0 var(--space-5);
+}
+
+@media (min-width: 40rem) {
+    .details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.details__item {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.details__item dt {
+    font-weight: var(--font-weight-bold);
+}
+
+.details__item dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Status block: the state badge and the plain-language status line. It is
+ * the error summary's target after a rejected change. */
+
+.request-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-4);
+    scroll-margin-top: var(--space-7);
+}
+
+.request-status__line {
+    margin: 0;
+}
+
+/* Tinted panels: Latest Note, Demo Accounts and the queue filters. */
+
+.panel {
+    margin-bottom: var(--space-5);
+    padding: var(--space-4);
+    background-color: var(--color-surface-alt);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+}
+
+.panel > :last-child {
+    margin-bottom: 0;
+}
+
+.panel > h2:first-child,
+.card > h2:first-child {
+    margin-top: 0;
+}
+
+.panel__label {
+    margin: 0 0 var(--space-1);
+    font-weight: var(--font-weight-bold);
+}
+
+.panel__meta {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+}
+
+/* A note whose form is no longer on the page, shown so it can be copied. */
+
+.unsaved-note {
+    margin-bottom: var(--space-5);
+}
+
+.unsaved-note__label {
+    margin: 0 0 var(--space-2);
+}
+
+.unsaved-note .note-text {
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+}
+
+/* Cards: the surface on the page, used sparingly (lists are tables). */
+
+.card {
+    margin-bottom: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.card > :last-child {
+    margin-bottom: 0;
+}
+
+/* History: an ordered list, oldest first. The rail and dots are decorative
+ * pseudo-elements (never read aloud) in the subtle border role. */
+
+.history__count {
+    color: var(--color-text-muted);
+}
+
+.history {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history__item {
+    position: relative;
+    padding: 0 0 var(--space-5) var(--space-6);
+}
+
+.history__item::before {
+    content: "";
+    position: absolute;
+    top: var(--space-4);
+    bottom: 0;
+    left: calc(var(--space-2) - 1px);
+    border-left: 2px solid var(--color-border-subtle);
+}
+
+.history__item:last-child::before {
+    display: none;
+}
+
+.history__item::after {
+    content: "";
+    position: absolute;
+    top: calc((var(--font-size-small) * var(--line-height-body) - var(--space-4)) / 2);
+    left: 0;
+    width: var(--space-4);
+    height: var(--space-4);
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+}
+
+.history__meta {
+    margin: 0 0 var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+}
+
+.history__sentence {
+    margin: 0;
+}
+
+.history__note {
+    margin-top: var(--space-2);
+}
+
+.history__note-label {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+}
+
+/* Confirm step: the heading, a body saying what the change does, an optional
+ * note, then the danger "Yes" before Go Back. */
+
+.confirm-step__body {
+    margin-bottom: var(--space-5);
+}
+
+.confirm-step__form {
+    margin: 0;
+}
+
+/* Empty states replace a table's title, summary line and rows. */
+
+.empty-state {
+    margin-bottom: var(--space-5);
+    padding: var(--space-5);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+}
+
+.empty-state > h2 {
+    margin-top: 0;
+}
+
+.empty-state > :last-child {
+    margin-bottom: 0;
+}
+
+/* Error pages: the code eyebrow, the heading, the body, the Reference and
+ * one link. The Reference is selectable text in <code>. */
+
+.reference {
+    font-variant-numeric: tabular-nums;
+}
+
+.reference code {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+/* Dialogs: the session time-out warning (and, later, the confirm steps).
+ * Only dialogs animate, and only when the reader allows motion. */
+
+.dialog {
+    width: min(var(--width-dialog), 100% - 2rem);
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: var(--space-5);
+    overflow: auto;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-dialog);
+}
+
+.dialog::backdrop {
+    background-color: var(--color-backdrop);
+}
+
+.dialog__title {
+    margin-top: 0;
+}
+
+.dialog .button-group {
+    margin-bottom: 0;
+}
+
+.dialog__failure {
+    margin: var(--space-4) 0 0;
+    color: var(--color-danger);
+    font-weight: var(--font-weight-bold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dialog[open] {
+        animation: dialog-rise var(--motion-duration) var(--motion-easing);
+    }
+}
+
+@keyframes dialog-rise {
+    from {
+        opacity: 0;
+        transform: translateY(var(--motion-rise));
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Environment banner: full width at the top of the header, sentence case.
+ * It is not a message and takes no focus. */
+
+.environment-banner {
+    padding-block: var(--space-2);
+    color: var(--color-banner-text);
+    background-color: var(--color-banner-bg);
+}
+
+.environment-banner p {
+    margin: 0;
+}
+
+@media (forced-colors: active) {
+    .badge {
+        border-color: CanvasText;
+    }
+
+    .button[aria-disabled="true"] {
+        border-color: GrayText;
+    }
+
+    .history__item::after {
+        background-color: Canvas;
+    }
+}
+
+@media print {
+    .button-group,
+    .table-scroll__hint,
+    .dialog,
+    .pagination {
+        display: none !important;
+    }
+
+    .table-scroll {
+        overflow: visible;
+        border: 0;
+    }
+
+    .card,
+    .dialog {
+        box-shadow: none;
+    }
+
+    .history__item,
+    .details__item,
+    .table tr {
+        break-inside: avoid;
+    }
+
+    .message,
+    .error-summary {
+        color: var(--color-text);
+        background-color: var(--color-surface);
+    }
+}
