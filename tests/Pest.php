@@ -12,6 +12,9 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+use Pest\TestSuite;
 use PHPUnit\Framework\ExpectationFailedException;
 use Tests\Support\LifecycleFixture;
 use Tests\TestCase;
@@ -102,3 +105,108 @@ function caught(Closure $callback): Throwable
 
     throw new ExpectationFailedException('Expected the callback to throw, but it returned normally.');
 }
+
+/*
+| API helpers (06 Test Strategy, Helpers).
+*/
+
+/**
+ * The feature test that is running, so a helper can send its requests.
+ */
+function currentTest(): TestCase
+{
+    $test = TestSuite::getInstance()->test;
+
+    if (! $test instanceof TestCase) {
+        throw new LogicException('This helper works only inside a feature test.');
+    }
+
+    return $test;
+}
+
+/**
+ * Act as this user on the API without a real token: Sanctum::actingAs(), with
+ * every ability. Tests of the token itself (missing, revoked, expired, a web
+ * session) use a real token through withBearer() instead.
+ */
+function apiAs(User $user): TestCase
+{
+    Sanctum::actingAs($user, ['*']);
+
+    return currentTest();
+}
+
+/**
+ * Send the next requests with this bearer token. The auth guards are forgotten
+ * first: Laravel's RequestGuard keeps the user it resolved for the rest of the
+ * test, so without this a revoked or expired token would still be accepted.
+ */
+function withBearer(string $token): TestCase
+{
+    app('auth')->forgetGuards();
+
+    return currentTest()->withToken($token);
+}
+
+/**
+ * An error body without its correlation_id, so two error bodies can be compared
+ * exactly (the 404 for another requester's request and for a missing id).
+ *
+ * @param  array<string, mixed>  $json
+ * @return array<string, mixed>
+ */
+function withoutCorrelationId(array $json): array
+{
+    unset($json['correlation_id']);
+
+    return $json;
+}
+
+/*
+| expect($response)->toBeApiError(409, 'invalid_transition', 'SR-0001 is ...'):
+| the status, the JSON content type, the code and, when given, the exact message;
+| no debug members; and a correlation_id equal to the X-Correlation-ID header.
+*/
+expect()->extend('toBeApiError', function (int $status, string $code, ?string $message = null) {
+    $response = $this->value;
+
+    if (! $response instanceof TestResponse) {
+        throw new ExpectationFailedException('toBeApiError() expects a TestResponse.');
+    }
+
+    $response->assertStatus($status);
+
+    $json = $response->json();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/json')
+        ->and($json)->toBeArray()
+        ->and($json['code'] ?? null)->toBe($code)
+        ->and($json)->not->toHaveKeys(['exception', 'file', 'line', 'trace', 'debug'])
+        ->and($json['correlation_id'] ?? null)->toBeString()->not->toBe('')
+        ->and($json['correlation_id'] ?? null)->toBe($response->headers->get('X-Correlation-ID'));
+
+    if ($message !== null) {
+        expect($json['message'] ?? null)->toBe($message);
+    }
+
+    return $this;
+});
+
+/*
+| expect($response)->toHaveFieldError('title', 'Enter a title.'): that field's
+| messages in the errors member are exactly this one message.
+*/
+expect()->extend('toHaveFieldError', function (string $field, string $message) {
+    $response = $this->value;
+
+    if (! $response instanceof TestResponse) {
+        throw new ExpectationFailedException('toHaveFieldError() expects a TestResponse.');
+    }
+
+    $errors = $response->json('errors');
+
+    expect($errors)->toBeArray()->toHaveKey($field)
+        ->and($errors[$field])->toBe([$message]);
+
+    return $this;
+});

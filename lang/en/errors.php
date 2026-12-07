@@ -41,4 +41,54 @@ return [
     'only_agents_transition' => 'Only agents can change the state of a request.',
     'forbidden' => 'Your account does not have permission to do this.',
 
+    /*
+    | The API's error envelope (App\Http\Responses\ApiErrorResponse): the top-level
+    | message of each code that has no rule-specific copy (04 API Design, Error
+    | Envelope and Authorization, Authentication and Other Messages).
+    */
+    'api' => [
+        // 400 malformed_json (RejectMalformedJson)
+        'malformed_json' => 'The request body is not valid JSON.',
+        'not_an_object' => 'The request body must be a JSON object.',
+        'json_without_content_type' => 'The request body looks like JSON, but the Content-Type header is not application/json. Send it with Content-Type: application/json.',
+
+        // 400 invalid_query_parameter (App\Queries\ServiceRequestFilters)
+        'invalid_query' => '{1} 1 query parameter is invalid: :list.|[2,*] :count query parameters are invalid: :list.',
+        'query' => [
+            'state' => 'Choose a valid state: :codes.',
+            'assigned' => 'Choose a valid assignment filter: :codes.',
+            'page' => 'Page must be a whole number of 1 or more.',
+            'per_page' => 'Per page must be a whole number from 1 to :max.',
+        ],
+
+        // 401
+        'unauthenticated' => 'Your API token is missing, invalid or expired. Request a new one from POST /api/v1/tokens.',
+        'invalid_credentials' => 'Your email address or password is incorrect.',
+
+        // 404
+        'request_not_found' => 'Request not found.',
+        'not_found' => 'No API endpoint exists at this URL.',
+
+        // 405
+        'method_not_allowed' => 'The :method method is not allowed here. Allowed methods: :allowed.',
+        'method_not_allowed_request_hint' => 'To change a request\'s state, send POST /api/v1/requests/:id/transitions.',
+
+        // 413
+        'payload_too_large' => 'The request body is too large.',
+
+        // 422 validation_failed
+        'validation_failed' => '{1} 1 field is invalid: :list.|[2,*] :count fields are invalid: :list.',
+
+        // 429 rate_limited: token issuance, then every other endpoint.
+        'rate_limited_sign_in' => '{1} Too many sign-in attempts. Try again in :seconds second.|[0,*] Too many sign-in attempts. Try again in :seconds seconds.',
+        'rate_limited' => '{1} Too many requests. Try again in :seconds second.|[0,*] Too many requests. Try again in :seconds seconds.',
+
+        // 500 and 503
+        'server_error' => 'Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference :reference.',
+        'service_unavailable' => 'The tracker is down for maintenance. Try again in a few minutes.',
+
+        // Any other 4xx (http_error); :status is the code and :reason its standard name.
+        'http_error' => 'The request could not be completed (:status :reason).',
+    ],
+
 ];
