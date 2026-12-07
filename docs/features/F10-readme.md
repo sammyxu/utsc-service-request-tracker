@@ -168,7 +168,7 @@ T-165, T-166 and T-167 fail when a marked table drifts from the seeder, the fixt
 
 - The brief's lifecycle table arrived before M1 (2026-12-07): the Lifecycle section shows it as implemented, with no callout and no A-01.
 - A lifecycle change after M1: follow Changing the Lifecycle, then update the Lifecycle section, the assumptions, the tour and the walkthrough.
-- Queue cut: the cut line drops Docker first, then OpenAPI (see [Milestones](../plans-and-milestones/07-milestones.md)); without them, drop heading 4 and the OpenAPI pointer and check the quick start by hand.
+- Queue cut: the cut line drops Docker first, then OpenAPI (see [Milestones](../plans-and-milestones/07-milestones.md)); without them, drop heading 4 and the OpenAPI pointer and check the quick start by hand. If Docker is dropped, also remove each Docker parenthetical, among them the Guided Tour's opening line and the Curl Walkthrough's introduction (DP-15 covers the Demo Accounts notice).
 - Windows checkouts: `ReadmeTable` normalizes `\r\n`.
 
 ## Tests

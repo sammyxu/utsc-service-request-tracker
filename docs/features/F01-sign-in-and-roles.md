@@ -176,7 +176,7 @@ Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-mile
 | T-134 | WEB | Sign Out (POST only) ends the session; session id regenerated at sign-in; session config | Should |
 | T-135 | WEB | Guests redirected to Sign In with "Sign in to continue." | Must |
 | T-141 | WEB | No agent controls for requesters; Take Over confirm page is a 403 for them | Must |
-| T-151 | WEB | Page shell, including the header's name and role | Should |
+| T-151 | WEB | Page shell, including the header's name, role, navigation and Sign Out (groups `f1` and `f3`, since F03 is RC.11's home) | Should |
 | T-154 | INT | `PreventRequestForgery` is in the `web` group | Should |
 | T-157 | WEB | Panel only locally with the flag on; buttons post to `/sign-in` | Should |
 | T-160 | CLI | Four accounts seeded with the right roles | Must |

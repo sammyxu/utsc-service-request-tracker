@@ -8,7 +8,7 @@
 
 ## In Short
 
-- One versioned JSON API at `/api/v1` lists, shows, creates, assigns and changes the state of requests (R7.1 to R7.13). It shares the web UI's Form Requests, policy and actions, so every rule is enforced once (D-03).
+- One versioned JSON API at `/api/v1` lists, shows, creates, assigns and changes the state of requests (R7.1 to R7.13). It shares the web UI's validation rules and messages, policy and actions, so every rule is enforced once (D-03).
 - Clients use Sanctum bearer tokens from `POST /api/v1/tokens`: 8 hours, revocable with `DELETE /api/v1/tokens/current`. The API never reads session cookies.
 - Rule of thumb: 404 if you cannot see the request, 403 if you can see it but may not do that, 409 if its state forbids it. Invalid fields get 422; malformed JSON and bad query parameters get 400. Sam confirmed D-15 and D-16 on 2026-12-06 (Q-06); each is a one-line switch.
 - Every error uses one JSON envelope (`message`, `code`, `correlation_id`, plus `errors` or conflict extensions); a 500 is always generic.
@@ -493,6 +493,8 @@ Since 2026-12-07, when the file shipped, the README also points to `docs/api/ope
 
 All messages are sentence case, Canadian English, without contractions, and identical in the web UI and the API. Validation messages live in each Form Request's `messages()`; the note-required messages live with their rules in `Lifecycle.php`; the domain rejections (lifecycle and assignment), the `:who` phrases and the policy denials live in `lang/en/errors.php`, and so do, under its `api` key, the error envelope's own messages (`malformed_json`, `invalid_query_parameter` and its four parameter messages, 401, 404, 405, 413, the top-level 422, 429, 500, 503 and `http_error`); the rest of the lifecycle copy lives in `lang/en/transitions.php`, and everything else in `lang/en/*.php`. Input is trimmed (`TrimStrings`) and empty strings become null (`ConvertEmptyStringsToNull`), so whitespace-only input counts as missing. Lists inside messages use " | ". The copy below is final: implement it exactly.
 
+**Two classes per action (as built in M4).** Each of the three request Form Requests below is two classes with the same name: the API's in `App\Http\Requests` and the web's in `App\Http\Requests\Web`. M3 and M4 were built in parallel and each owned its own classes, so the web ones were written apart to avoid a merge conflict, and the merge into `build/v1` kept both. Both carry the messages below and the same `authorize()`; only the web classes route their errors by `form_id` (`getRedirectUrl()`, [Where Messages Appear](#where-messages-appear)). The web rules differ from the API's in two places, neither visible in a browser: they have no `bail` (the page shows only each field's first message, so the result on screen is the same), and the web `take_over_from` has no `numeric` (a form post cannot send a JSON `true`). Whether to fold each pair into one class, or bring the web rules into line, is open for Sam.
+
 ### Sign In and Token Issuance
 
 `Auth\SignInRequest` (web) and `Api\IssueTokenRequest` (API):
@@ -505,11 +507,11 @@ All messages are sentence case, Canadian English, without contractions, and iden
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 
-`lang/en/auth.php` overrides `failed` and `throttle` with these two messages; it also holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue` and `session_ended`, worded in [S9](../wireframes/S9-messages-and-session-warning.md#copy)). A field sent as an array fails the `string` rule with its message, never a 500; `bail` stops each field at its first failure, so it gets one message, not two (the reasoning of DP-03). The `sign-in` limiter key treats a non-string email as empty (SD-04).
+`lang/en/auth.php` overrides `failed` and `throttle` with these two messages; it also holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue` and `session_ended`, worded in [S9](../wireframes/S9-messages-and-session-warning.md#copy)), and, since M4, the Sign In page's own copy in its `sign_in` and `demo_accounts` groups ([S1](../wireframes/S1-sign-in.md#copy)). A field sent as an array fails the `string` rule with its message, never a 500; `bail` stops each field at its first failure, so it gets one message, not two (the reasoning of DP-03). The `sign-in` limiter key treats a non-string email as empty (SD-04).
 
 ### Submit a Request
 
-`StoreServiceRequestRequest`, web and API:
+`StoreServiceRequestRequest`, in its API and web classes:
 
 | Field | Rules (in This Order) | Messages |
 |---|---|---|
@@ -522,7 +524,7 @@ All messages are sentence case, Canadian English, without contractions, and iden
 
 ### Change State
 
-`StoreTransitionRequest`, web and API:
+`StoreTransitionRequest`, in its API and web classes:
 
 | Field | Rules | Messages |
 |---|---|---|
@@ -535,7 +537,7 @@ An empty `to_state` (`""`) becomes null, so it gets the required message, not th
 
 ### Assignment
 
-`UpdateAssigneeRequest`, web and API:
+`UpdateAssigneeRequest`, in its API and web classes:
 
 | Field | Rules | Messages |
 |---|---|---|
@@ -611,13 +613,13 @@ Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes
 | Kind | Web | API |
 |---|---|---|
 | Form Request validation | Redirect back (from a confirm step, to that confirm page); error summary plus inline message; input kept; title prefixed "Error: " | 422 with `errors` |
-| Required note missing (`NoteRequiredException`, 422) | The detail page, with the message on the note field of the form named by `form_id` (the S6 shared note or the S4 reopen form; no confirm step requires a note) | 422 `validation_failed` on `note` |
-| Domain rejection (409, domain 403) | Redirect to the detail page; error summary under the key `change`, linked to `#request-status`; a typed note is refilled in its form, or shown as text below the status line when its form is not on the page | Status and code from the exception |
+| Required note missing (`NoteRequiredException`, 422) | The detail page, with the message on the note field of the form named by `form_id` (the S6 shared note or the S4 reopen form; no confirm step requires a note). When that form is no longer on the page, the error summary's link goes to `#request-status`, where the unsaved note shows | 422 `validation_failed` on `note` |
+| Domain rejection (409, domain 403) | Redirect to the detail page (`DomainRejectionRedirect`); error summary under the key `change`, linked to `#request-status`; a typed note is refilled in its form, or shown as text below the status line when its form is not on the page | Status and code from the exception |
 | Policy denial (403) | 403 page showing the policy's message | 403 `forbidden` |
 | Not found or invisible | 404 page | 404 `request_not_found` |
 | Unexpected | 500 page with Reference | 500 `server_error` |
 
-Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `confirm-closed` or `take-over` (S7). Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read it to choose the confirm page or the detail page; the web `DomainRuleException` renderer always redirects to the detail page.
+Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `assign-to-me` (S6, its only field, DP-08), `confirm-closed` or `take-over` (S7). Each requester change made on the detail page gets a form of its own, named by its rule's action key, with the note field `:action-note`; with the official lifecycle that is only `reopen` and `reopen-note`. A confirm step for a final state is the form `confirm-{state}` (`confirm-closed`) with the note field `:action-note` (`close-note`); Take Over's are `take-over` and `take-over-note`. Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. The error summary links `note` to that form's note field only while the form is on the page, and otherwise to `#request-status`, as it links `change`, `to_state`, `expected_state` and `take_over_from` (on a confirm step, to its note field), so a tampered post never leaves a dead link. The web `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read `form_id` to choose the confirm page or the detail page; the web `DomainRuleException` renderer always redirects to the detail page.
 
 ## Curl Walkthrough
 

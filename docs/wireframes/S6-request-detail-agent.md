@@ -104,7 +104,7 @@ Below 40rem the buttons go full width; everything else follows S4.
 7. Start Work is primary on an unassigned request: it assigns the request to you and moves it to In Progress in one step (the brief's row 1), as its hint says.
 8. Primary; opens the Take Over confirm step.
 9. No primary button: Close Request is final, so it is secondary and confirmed. Agents cannot reopen; only the requester can (A-25).
-10. Secondary: assigns the request to you and leaves it New, for work you will start later. A separate `PUT` form to `requests.assignee.update` that posts nothing else.
+10. Secondary: assigns the request to you and leaves it New, for work you will start later. A separate `PUT` form to `requests.assignee.update` that posts only `form_id` `assign-to-me` (DP-08).
 
 ## Copy
 
@@ -118,8 +118,9 @@ Everything not listed here is as in [S4](S4-request-detail-requester.md#copy).
 | Shared note label | Note | Title Case |
 | Shared note hint | The requester can see this note. Required for: Put on Hold \| Resolve Request. Up to 2,000 characters. | Sentence case |
 | Start Work hint (unassigned request) | Starting work assigns this request to you. | Sentence case |
+| Hint under any other change that also assigns (fallback, for a lifecycle change) | :label also assigns this request to you. | Sentence case |
 | Assign to Me hint (unassigned request) | Assigns this request to you without starting work. | Sentence case |
-| Confirm-step hint | :label opens a confirm step with its own note field. | Sentence case |
+| Confirm-step hint | :label opens a confirm step with its own note field. (Also the fallback for any confirm trigger without its own hint.) | Sentence case |
 | Other-agent notice | Only the assigned agent can change the state of this request. | Sentence case |
 | Final-state notice | No further changes can be made. | Sentence case |
 
@@ -144,7 +145,7 @@ Status lines, agent column:
 
 ## Behaviour and Interactions
 
-- Assign to Me: a `PUT /requests/{id}/assignee` form (`requests.assignee.update`, `@method('PUT')`, `<x-csrf />`) that posts nothing else.
+- Assign to Me: a `PUT /requests/{id}/assignee` form (`requests.assignee.update`, `@method('PUT')`, `<x-csrf />`) that posts only `form_id` `assign-to-me` (DP-08): no note and no `take_over_from`.
 - The shared form posts to `requests.transitions.store` with `<x-csrf />`, hidden `expected_state`, `form_id` `change`, `note` and the clicked button's `to_state`.
 - Close Request and Take Over are one-button GET forms (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` and `.../assignee/take-over`, opening [S7](S7-confirm-steps.md).
 - Post/Redirect/Get back here with a success message ([S9](S9-messages-and-session-warning.md)). The server re-checks every submission; hidden buttons are never the only guard.

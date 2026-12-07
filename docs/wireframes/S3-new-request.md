@@ -176,7 +176,7 @@ Every validation message and rule is in [Submit a Request](../plans-and-mileston
 ## Behaviour and Interactions
 
 - `GET /requests/new` (`requests.create`; `auth`, `can:create,App\Models\ServiceRequest`) renders the form. It posts to `POST /requests` (`requests.store`) with `<x-csrf />`, `title`, `description`, `category` and `priority`; radio values are the option codes above.
-- `StoreServiceRequestRequest` is shared with `POST /api/v1/requests`, so both channels give identical messages; its `authorize()` inspects the policy, so the 403 page shows the policy's own message rather than Laravel's default.
+- `App\Http\Requests\Web\StoreServiceRequestRequest` carries the rules and messages of `POST /api/v1/requests`'s own Form Request ([Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)), so both channels give identical messages; its `authorize()` inspects the policy, so the 403 page shows the policy's own message rather than Laravel's default.
 - **Failure:** redirect back to `/requests/new` (Post/Redirect/Get) with the errors and old input; the error summary takes focus, and the page title becomes "Error: New Request | Campus IT Service Request Tracker".
 - **Success:** `SubmitServiceRequest` creates the request in the initial state plus its `created` history entry, in one transaction. The server sets the state, requester, assigned agent, number and dates, and ignores posted values for them (R2.7). Redirect to `/requests/{id}` ([S4](S4-request-detail-requester.md)).
 - `submit-once.js` blocks a second submit, sets `aria-disabled` and changes the button text to "Submitting…"; without JavaScript the form works the same.
@@ -184,7 +184,7 @@ Every validation message and rule is in [Submit a Request](../plans-and-mileston
 ## Accessibility Notes
 
 - Visible labels above the inputs, never placeholders; a `<fieldset>` and `<legend>` per radio group, with the group's hint and error on the fieldset.
-- Summary links move focus to the field, and `scroll-margin-top` on fields keeps the label and hint in view; failing inputs get `aria-invalid="true"` (WCAG 3.3.1 and 3.3.3).
+- Summary links move focus to the field, and `scroll-margin-top` on fields keeps the label and hint in view; failing inputs get `aria-invalid="true"` (WCAG 3.3.1 and 3.3.3). Below 40rem the margin grows to 12.5rem, capped by the viewport height so the control itself stays on screen. Known limit at 320 by 200 CSS px (400% zoom of 1280 by 800): a field with a multi-line hint and an error (Description here, the Note on S6) cannot fit its label, hint, error and control, so the control stays in view and about 13px of the label is cut.
 - Paste is always allowed, there is no `maxlength`, and typed values survive an error (3.3.7). The opt-in browser test T-194 completes the form by keyboard alone.
 
 ## Requirements and Tests

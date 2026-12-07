@@ -94,7 +94,7 @@ Every rule 1 case (unassigned, already yours, someone else's, two agents at once
 Full copy: [S6](../wireframes/S6-request-detail-agent.md), [S7](../wireframes/S7-confirm-steps.md) and [S9](../wireframes/S9-messages-and-session-warning.md).
 
 - **[S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md)**, actions by situation:
-  - Unassigned (always New): the shared form with the Note field and Start Work (primary, hint "Starting work assigns this request to you."), then, below a divider, Assign to Me (secondary, hint "Assigns this request to you without starting work."), a `PUT` form to `requests.assignee.update` that posts nothing else.
+  - Unassigned (always New): the shared form with the Note field and Start Work (primary, hint "Starting work assigns this request to you."), then, below a divider, Assign to Me (secondary, hint "Assigns this request to you without starting work."), a `PUT` form to `requests.assignee.update` that posts only `form_id` `assign-to-me` (DP-08).
   - Assigned to me: one form (`form_id` `change`, hidden `expected_state`) with the Note field and a button per non-final change, such as `<button name="to_state" value="resolved">Resolve Request</button>`; the primary is Start Work, Resolve Request or Resume Work. In Resolved there is no shared form: Close Request (secondary) opens a confirm step, and agents have no Reopen Request.
   - Note hint: "The requester can see this note. Required for: Put on Hold | Resolve Request. Up to 2,000 characters." The list is computed and omitted when empty.
   - Another agent's request: "Only the assigned agent can change the state of this request." and Take Over (primary). Closed: "No further changes can be made."
@@ -122,7 +122,7 @@ Writes go only through `AssignServiceRequest` and `TransitionServiceRequest` ([0
 
 ## Validation and Errors
 
-Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` serves web and API; its `authorize()` denial carries "Only agents can assign requests."
+Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` is one class for the API and one in `App\Http\Requests\Web`, with the same messages and `authorize()` (the web rules have no `bail` and no `numeric`, neither visible in a browser; see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)); its `authorize()` denial carries "Only agents can assign requests."
 
 | Field | Rules | Messages |
 |---|---|---|

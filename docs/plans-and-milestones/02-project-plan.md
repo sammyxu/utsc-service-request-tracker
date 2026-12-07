@@ -20,7 +20,7 @@
 ### Goals
 
 - Deliver all ten features of the brief, with every rule enforced on the server and the three required tests named in the brief's words.
-- Enforce each rule once: web and API share the same Form Requests, policy and actions (D-03).
+- Enforce each rule once: web and API share the same validation rules and messages, policy and actions (D-03).
 - Let reviewers install, run and verify everything from the README with PHP and Composer alone (or Docker). `composer test` works straight after `composer install` on a bare clone, with no Node, database server or network access.
 - Meet the project constraints, not required by the brief but binding on the design (RC.1 to RC.12 in the [Requirements Review](01-requirements-review.md)), from Argon2id and AES-256-GCM to WCAG 2.1 AA and Canadian English.
 - Keep the lifecycle cheap to change: two rule files and one independently transcribed fixture, then the seeds, copy and docs.
@@ -121,7 +121,7 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 |---|---|---|---|
 | D-01 | Framework and Language: Laravel 13 on PHP 8.3+ | `laravel/framework` ^13.45 on PHP ^8.3; platform pinned to `8.3.0` | Confirmed by Sam (2026-12-06) |
 | D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
-| D-03 | One Domain Core Shared by Web and API | Shared Form Requests, policy, list query and actions; the UI never calls the API | Decided |
+| D-03 | One Domain Core Shared by Web and API | Shared Form Request rules and messages, policy, list query and actions; the UI never calls the API. As built, each Form Request is two classes, the API's and a web one in `App\Http\Requests\Web` ([Validation Rules and Messages](04-api-design.md#validation-rules-and-messages)) | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
 | D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed independently: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
 | D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the independently transcribed `tests/Fixtures/lifecycle.php` | Decided |
@@ -229,7 +229,7 @@ Versions were resolved on Packagist and in a scratch install on 2026-12-06. Cons
 flowchart TB
     Browser["Browser: Blade pages, session cookie, CSRF token"] --> Web["Web controllers"]
     Client["API client: curl or Postman, bearer token"] --> Api["API v1 controllers"]
-    Web --> Shared["Form Requests and ServiceRequestPolicy (shared)"]
+    Web --> Shared["Form Requests (04's rules and messages) and ServiceRequestPolicy (shared)"]
     Api --> Shared
     Shared --> Actions["Actions: SubmitServiceRequest, AssignServiceRequest, TransitionServiceRequest"]
     Actions --> Lifecycle["Lifecycle and ServiceRequestState: the rules as data"]
@@ -285,22 +285,28 @@ utsc-service-request-tracker/
 │   ├── Exceptions/    DomainRuleException (abstract) and seven subclasses, one per broken rule (403, 409 or 422)
 │   │                  | MalformedJsonException, InvalidQueryParameterException (400) | InvalidCredentialsException (401)
 │   ├── Http/          Controllers: HealthController | Auth/{Session, KeepAlive} | Web/{ServiceRequest, Assignee, Transition}
+│   │                  | Web/Fallback (any other web URL: the 404 page, or the router's 405) | Web/Concerns/ResolvesSignedInUser
 │   │                  | Api/V1/{Token, Me, Meta, ServiceRequest, History, Assignee, Transition}
 │   │                  Middleware: AssignCorrelationId | SecurityHeaders | ForceJsonResponse | RejectMalformedJson
 │   │                  | RejectApiOptions (a plain OPTIONS on an API URL is the JSON 405)
-│   │                  Requests: the three shared Form Requests | Auth/SignInRequest | Api/IssueTokenRequest
-│   │                  | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
+│   │                  Requests: StoreServiceRequestRequest | StoreTransitionRequest | UpdateAssigneeRequest (the API's)
+│   │                  | Web/ the same three for the web (04's rules and messages, plus form_id error routing)
+│   │                  | Auth/SignInRequest | Api/IssueTokenRequest | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
 │   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token | Meta
-│   │                  Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
+│   │                  Responses: ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
+│   │                  | DomainRejectionRedirect (a web domain rejection back to the detail page) | ServerErrorPage (the web 500)
 │   ├── Lifecycle/     Lifecycle (the official rule table and queries) | TransitionRule (rule value object; permits())
 │   ├── Models/        User | ServiceRequest (number accessor, visibleTo scope) | HistoryEntry (append-only guard)
 │   ├── Policies/      ServiceRequestPolicy (viewAny | view | create | assign | transition)
-│   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding)
+│   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding,
+│   │                  view composers for the layouts' viewer and environment banner)
 │   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters
-│   ├── Support/       CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
+│   │                  | ListHistoryEntries (a request's History with the people it names loaded)
+│   ├── Support/       AvailableActions (what a viewer may do now, from Lifecycle::availableTo() and the policy; web)
+│   │                  | CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
 │   │                  | EnumCodes (an enum's codes, listed for messages) | LimiterKey (HMAC-SHA-256 limiter keys)
 │   └── View/          Components/Time.php (<x-time :at="$date" />)
-├── bootstrap/app.php  routing, middleware, exceptions (envelope, generic 500, correlation header)
+├── bootstrap/app.php  routing, middleware, exceptions (log events, web renderers, envelope, generic 500, correlation header)
 ├── config/            app | auth | hashing (published) | sanctum | cors (published) | session | database | demo (new)
 ├── database/          factories | migrations: users (edited), cache, jobs, personal_access_tokens, service_requests,
 │                      history_entries, history triggers | seeders: DatabaseSeeder, DemoSeeder
@@ -308,7 +314,8 @@ utsc-service-request-tracker/
 ├── docs/              ai-usage-log.md | api/openapi.yaml | features | mockups | plans-and-milestones | wireframes
 ├── lang/en/           actions | app | auth | errors (domain rejections, :who phrases, policy denials, and the API envelope's copy under `api`)
 │                      | history | requests | transitions
-├── public/            css/{tokens, base, layout, components}.css | js/{session-timeout, confirm-dialog, submit-once}.js
+├── public/            css/{tokens, base, layout, components}.css
+│                      | js/{session-timeout, confirm-dialog, submit-once, focus-on-load, table-scroll}.js
 ├── resources/views/   layouts | auth | service-requests | components | errors
 ├── routes/            web | auth | api | console
 ├── tests/             Pest.php | TestCase.php | Fixtures/lifecycle.php (TEST ORACLE) | Support | Arch | Unit | Feature
@@ -322,7 +329,7 @@ The test layout is in [Test Strategy](06-test-strategy.md); views and components
 
 | Rule (Feature) | Defined Once In | Enforced At | Drives |
 |---|---|---|---|
-| Fields (F2) | `StoreServiceRequestRequest` | Form Request, web and API | Error summary, field errors, API `errors` |
+| Fields (F2) | `StoreServiceRequestRequest` (the rules and messages in [04](04-api-design.md#submit-a-request)) | The API's Form Request and its `Web\` twin | Error summary, field errors, API `errors` |
 | Own vs all (F3) | `ServiceRequest::scopeVisibleTo()` | Route binding and `ListServiceRequests` | 404 for invisible requests; scoped lists |
 | Filter by state (F3) | `ServiceRequestFilters` | List query | Filter options from `ServiceRequestState::cases()` |
 | Who may act at all (F1) | `ServiceRequestPolicy` | Form Request `authorize()`, `can:` middleware | 403 pages and `forbidden` |
@@ -452,7 +459,7 @@ The demo accounts, lifecycle and endpoint tables sit between HTML comment marker
 
 **Draft Architecture Overview Paragraph:**
 
-> The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same Form Requests for validation, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
+> The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same validation rules and messages, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
 
 ## AI Usage Approach
 

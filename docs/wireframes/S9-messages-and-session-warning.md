@@ -123,9 +123,9 @@ Success and information messages (sentence case; `:number` is "SR-0042"):
 
 ## Behaviour and Interactions
 
-- Messages are flashed on the redirect (Post/Redirect/Get) and shown once. If `autofocus` proves unreliable, `focus-on-load.js` (5 lines) takes over.
+- Messages are flashed on the redirect (Post/Redirect/Get) and shown once. `autofocus` proved unreliable after a redirect in Chrome, so `focus-on-load.js` (5 lines), loaded on every page since M4, moves focus to the message when the browser has not, and never takes it from an element already focused.
 - `session-timeout.js` (Must, M4) opens the dialog 5 minutes before `data-lifetime-minutes` elapses since page load, so 55 minutes after load with `SESSION_LIFETIME=60`.
-- Stay Signed In sends the `X-CSRF-TOKEN` header from `<meta name="csrf-token">`; `session.keep-alive` returns 204 with `Cache-Control: no-store`, any authenticated request refreshes the session, and the timer restarts, any number of times. The script never pings unprompted, and checks again when a background tab becomes visible, because its timer can fire late.
+- Stay Signed In sends the `X-CSRF-TOKEN` header from `<meta name="csrf-token">`; `session.keep-alive` returns 204 with `Cache-Control: no-store, private`, any authenticated request refreshes the session, and the timer restarts, any number of times. The script never pings unprompted, and checks again when a background tab becomes visible, because its timer can fire late.
 - Esc on the warning counts as Stay Signed In: it closes the dialog and posts the keep-alive; a 204 restarts the timer, and any other response reopens the dialog with the failure text and Go Back. In the failure state, Esc only closes the dialog.
 - Sign Out is the normal `POST /sign-out` form, which redirects to Sign In with "You have signed out." Session settings: [Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md).
 

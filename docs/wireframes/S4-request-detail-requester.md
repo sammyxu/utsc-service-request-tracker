@@ -110,6 +110,7 @@ Rejected change: Riley confirmed the resolution of SR-0013 in another tab while 
 | Reopen label | What Is Still Not Working? | Title Case |
 | Confirm Resolution hint | Choose this if the problem is fixed. It closes the request. | Sentence case |
 | Reopen hint | Required to reopen. The agent can see this note. Up to 2,000 characters. | Sentence case |
+| Form for any other requester change (fallback, for a lifecycle change) | Label "Note"; hint "The agent can see this note. Up to 2,000 characters.", or "Required. The agent can see this note. Up to 2,000 characters." when the rule requires a note | Title Case; sentence case |
 | Unsaved note | Your note was not saved. Copy it if you still need it: | Sentence case |
 | Final-state link | submit a new request (inside the status line) | Sentence case |
 | History count | 1 entry, oldest first; :count entries, oldest first | Sentence case |
@@ -133,7 +134,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 
 - **No Latest Note:** the entry that set the state has no note (SR-0004, SR-0007).
 - **Validation error:** Reopen Request without a note shows "Enter a note explaining what is still not working." on the field, the error summary linking to `#reopen-note`, the text kept and "Error: " in the title (messages: [API Design](../plans-and-milestones/04-api-design.md)).
-- **Server rejection** (409 or a domain 403): one message in the error summary, linked to `#request-status`; the page shows the current state; the note is refilled in its form or shown as text.
+- **Server rejection** (409 or a domain 403): one message in the error summary, linked to `#request-status`; the page shows the current state; the note is refilled in its form or shown as text. A note error whose form is no longer on the page links to `#request-status` too, where the unsaved note shows ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)).
 - **Not found:** a missing id and another requester's request show the same 404 page ([S8](S8-error-pages.md)).
 
 ## Behaviour and Interactions
@@ -141,6 +142,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 - Confirm Resolution is a one-button GET form (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` (`requests.transitions.confirm`), opening [S7](S7-confirm-steps.md).
 - Reopen Request posts to `requests.transitions.store` with `<x-csrf />`, `to_state` `in_progress`, hidden `expected_state` `resolved`, `form_id` `reopen` and `note`.
 - Post/Redirect/Get back to `/requests/{id}`, focused on the success message ([S9](S9-messages-and-session-warning.md)) or the error summary.
+- Each requester change made on this page has its own form, named by its rule's action key, with the note field `:action-note`: for the official lifecycle, only `reopen` and `reopen-note`.
 - `old()` values and note errors fill only the form whose `form_id` equals `old('form_id')`. No JavaScript is needed; `submit-once.js` blocks a second submit.
 
 ## Accessibility Notes
