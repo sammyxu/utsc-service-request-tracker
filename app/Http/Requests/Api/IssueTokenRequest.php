@@ -31,8 +31,9 @@ final class IssueTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'max:254'],
-            'password' => ['required', 'string', 'max:1024'],
+            // bail, as on Sign In, so a field that breaks two rules shows one message (DP-03).
+            'email' => ['bail', 'required', 'string', 'email', 'max:254'],
+            'password' => ['bail', 'required', 'string', 'max:1024'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ];
     }
