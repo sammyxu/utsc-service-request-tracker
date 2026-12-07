@@ -40,6 +40,9 @@ class UserFactory extends Factory
         return [
             ...self::person(Role::Requester),
             'password' => static::$password ??= Hash::make('password'),
+            // Null, as on a user read from the database: Sign Out reads it, and strict
+            // models throw on an attribute a factory-made model never had.
+            'remember_token' => null,
         ];
     }
 

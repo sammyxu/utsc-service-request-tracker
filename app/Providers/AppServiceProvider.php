@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\LimiterKey;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,5 +40,30 @@ class AppServiceProvider extends ServiceProvider
 
         // migrate:fresh, db:wipe and the like refuse to run in production (SD-27).
         DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        // Laravel hashes named-limiter keys with MD5. The keys below are already
+        // HMAC-SHA-256 digests (LimiterKey), so that hashing is switched off (SD-04, SD-29).
+        ThrottleRequests::shouldHashKeys(false);
+
+        $this->configureSignInLimiter();
+    }
+
+    /**
+     * The sign-in limiter, on POST /sign-in and POST /api/v1/tokens (SD-04): 5 attempts a
+     * minute for one email address from one IP address, and 20 a minute from one IP
+     * address, with no account lockout. An email sent as anything but a string counts as
+     * empty, so it never reaches Str::lower().
+     */
+    private function configureSignInLimiter(): void
+    {
+        RateLimiter::for('sign-in', function (Request $request): array {
+            $email = $request->input('email');
+            $email = is_string($email) ? Str::lower($email) : '';
+
+            return [
+                Limit::perMinute(5)->by('email-ip:'.LimiterKey::digest($email.'|'.$request->ip())),
+                Limit::perMinute(20)->by('ip:'.LimiterKey::digest((string) $request->ip())),
+            ];
+        });
     }
 }

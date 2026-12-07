@@ -11,12 +11,15 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      *
-     * The skeleton's test@example.com user is gone: it had a published password
-     * and would have been seeded in any environment. M2 adds DemoSeeder here,
-     * called only in the local and testing environments.
+     * The demo data has published passwords, so it is seeded only in the local and
+     * testing environments: an allowlist, so production, staging and a mistyped
+     * environment all get nothing. DemoSeeder checks again itself, so
+     * db:seed --class=DemoSeeder --force cannot get round this (SD-24).
      */
     public function run(): void
     {
-        //
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }
