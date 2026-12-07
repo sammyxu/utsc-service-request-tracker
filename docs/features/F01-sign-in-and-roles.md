@@ -1,8 +1,10 @@
 # F01 | Sign-In and Roles
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
 
-> **Settled 2026-12-06:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle) | Q-01 (official lifecycle table) | Q-03 (hosting or stack in the missing brief sections)
+> **Settled 2026-12-06:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | Q-03 (hosting or stack in the missing brief sections)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle)
 
 ## In Short
 
@@ -84,10 +86,6 @@ And these project constraints, not required by the brief but binding on the desi
 - `auth` or `auth:sanctum` guards every route except `home`, `login`, `login.store`, token issuance and `health` (T-173). An invisible request is a 404 before any role check ([F03 View Requests](F03-view-requests.md), D-16).
 - `ServiceRequestPolicy` decides roles through Form Request `authorize()` (returning `Gate::inspect()`, never `can()`, so its message survives) and `can:` middleware; the current role is read on every request, tokens included. Matrix: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The `transition` row and the state-change rejection depend on the roles the lifecycle puts on each edge.
-
 | Policy Ability | Allowed For | Denial Message (403 `forbidden`) |
 |---|---|---|
 | `create` | Requesters | "Only requesters can submit requests." |
@@ -158,10 +156,6 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 
 Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-milestones/06-test-strategy.md#test-catalogue). None of the brief's three mandatory tests (T-001 to T-003) belongs to F01.
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-T-023 and T-141 depend on the lifecycle.
-
 | ID | Layer | Intent | Tier |
 |---|---|---|---|
 | T-023 | API | Owner refused on agent-only pairs (403 `forbidden`), allowed on requester rules | Must |
@@ -197,7 +191,7 @@ RG.5 and RG.6 are proven by T-136, T-139, T-142 and T-146, owned by F02 to F04.
 
 - **Q-10:** is the panel acceptable, given it puts the demo passwords in the Sign In page HTML? Answered 2026-12-06: yes, behind two guards (D-24).
 - **Q-03:** sections 1, 3 and 4 might have set hosting or a stack, which would change the panel's risk (GAP-3). Answered 2026-12-06: they cannot be obtained, and the defaults stand (local review, no hosting).
-- Answered 2026-12-06: **Q-06** (422, D-15) | **Q-07** (Laravel 13 and Blade, D-01, D-02) | **Q-01** (the provisional lifecycle stands, so the requester's `transition` ability and T-023 stay). Still on its default: **Q-11** (the 403 page says "IT support").
+- Answered 2026-12-06: **Q-06** (422, D-15) | **Q-07** (Laravel 13 and Blade, D-01, D-02). Answered 2026-12-07: **Q-01** (the official table gives requesters two rules, Confirm Resolution and Reopen Request, so the requester's `transition` ability and T-023 stay). Still on its default: **Q-11** (the 403 page says "IT support").
 - **Assumptions:** A-02 (one role per user) | A-03 (seeded accounts; SSO in production) | A-18 (local review, no secrets) | A-20 (token digests). Home: [Requirements Review](../plans-and-milestones/01-requirements-review.md).
 
 ## Definition of Done

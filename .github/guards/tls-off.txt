@@ -1,0 +1,7 @@
+withoutVerifying
+['"]verify['"]\s*=>\s*false
+CURLOPT_SSL_VERIFY(PEER|HOST)
+verify_peer['"]\s*=>\s*false
+--insecure
+disable-tls
+secure-http['"]?\s*:\s*false

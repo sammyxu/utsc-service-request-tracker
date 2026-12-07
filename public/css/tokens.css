@@ -69,7 +69,7 @@
      * 3. Tone Pairs
      * The ink is the text and icon (and a message's 1px border); the tint is
      * the background. Badges carry a transparent 1px border so the pill keeps
-     * its shape in forced colours; only Cancelled's is drawn, dashed in its ink.
+     * its shape in forced colours.
      * components.css maps each state, priority and message type to a tone
      * (the Badge Colours table in docs/wireframes/README.md), so a new
      * lifecycle state needs a mapping, not a new token; until it has one,
@@ -186,8 +186,8 @@
      * @contrast --uoft-sky-blue on --color-surface < 3
      */
 
-    /* Danger: error summary, field errors, Cancel Request (outlined) and the
-     * final "Yes" of a confirm step (the only filled danger button) */
+    /* Danger: error summary, field errors and the final "Yes" of a confirm
+     * step (the only danger button, always filled) */
     --color-danger: var(--uoft-magenta);
     --color-danger-hover: var(--shade-magenta);
     --color-on-danger: #FFFFFF;

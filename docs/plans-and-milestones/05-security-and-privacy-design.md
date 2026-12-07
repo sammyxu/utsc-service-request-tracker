@@ -1,8 +1,10 @@
 # Security and Privacy Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Test Strategy](06-test-strategy.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Test Strategy](06-test-strategy.md)
 
-> **Settled 2026-12-06:** D-01 (Laravel 13 stack) | D-02 (server-rendered Blade, no Node build, no Alpine, Livewire or Filament) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-24 (local-only Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (stack and hosting)
+> **Settled 2026-12-06:** D-01 (Laravel 13 stack) | D-02 (server-rendered Blade, no Node build, no Alpine, Livewire or Filament) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-24 (local-only Demo Accounts panel) | Q-03 (stack and hosting)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1)
 
 ## In Short
 
@@ -169,8 +171,6 @@ Field-level encryption | hash-chained history (HMAC-SHA-256 is not on the approv
 
 ## Authorization Model
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
 Each check lives in exactly one place; who may do what is in the [Permissions Matrix](03-domain-and-data-design.md#permissions-matrix).
 
 | Check | Mechanism | Result |
@@ -178,7 +178,7 @@ Each check lives in exactly one place; who may do what is in the [Permissions Ma
 | Signed in | `auth` (web) or `auth:sanctum` (API) route middleware | Redirect to Sign In or 401 `unauthenticated` |
 | Can see the request | `Route::bind('serviceRequest', ...)` resolving through `ServiceRequest::visibleTo($user)`, digits only | 404 `request_not_found` |
 | Role may do this kind of action at all | `ServiceRequestPolicy`: `viewAny` (true), `view` (visible), `create` (requester), `assign` (agent), `transition` (agent, or the owning requester when any requester rule exists) via Form Request `authorize()`, which returns `Gate::inspect()` | 403 `forbidden` with the policy's message (the web 403 page shows it) |
-| Pair allowed, role on the edge, assigned agent, note | `TransitionServiceRequest` using `Lifecycle` | 409, 403, 422 in precedence order |
+| Pair allowed, role on the edge, assigned agent (or an unassigned request for Start Work), note | `TransitionServiceRequest` using `Lifecycle` | 409, 403, 422 in precedence order |
 | Takeover, final state, idempotence | `AssignServiceRequest` | 200, 409 |
 
 - The policy never decides per-transition rules; the lifecycle never touches HTTP. Views and resources ask `Lifecycle::availableTo()` and the policy instead of computing permissions.
@@ -187,17 +187,13 @@ Each check lives in exactly one place; who may do what is in the [Permissions Ma
 
 ## Error Handling and the Correlation ID
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The `DomainRuleException` rows below, including the required-note redirect, follow the lifecycle's rules; the rest does not depend on it.
-
 **Correlation ID (D-19).** `AssignCorrelationId`, the first global middleware, runs `$id = (string) Str::ulid()` and `Context::add('correlation_id', $id)` (every log line then carries it), and sends `X-Correlation-ID: $id` on the response. Inbound correlation headers are ignored, which removes a log-injection surface. JSON key `correlation_id`; UI label "Reference".
 
 **Rendering (D-18).** `bootstrap/app.php` `withExceptions()` renders JSON when `shouldRenderJsonWhen(fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson())`.
 
 | Exception | API | Web |
 |---|---|---|
-| `DomainRuleException` | `ApiErrorResponse` with the exception's status, code, message and context | Redirect with `withErrors([$e->field() ?? 'change' => $e->getMessage()])->withInput()`: a required-note error from a confirm step returns to its confirm page (chosen by `form_id`), everything else to `requests.show` |
+| `DomainRuleException` | `ApiErrorResponse` with the exception's status, code, message and context | Redirect to `requests.show` with `withErrors([$e->field() ?? 'change' => $e->getMessage()])->withInput()`; `form_id` decides which form shows a required-note error (no confirm step requires a note) |
 | `ValidationException` | 422 envelope with `errors` (status from `VALIDATION_STATUS`) | Laravel's redirect: back, or to the confirm page that `getRedirectUrl()` picks from `form_id` |
 | `AuthenticationException` | 401 `unauthenticated` with `WWW-Authenticate: Bearer` | Redirect to `login` with "Sign in to continue." (after a non-GET request: "Your session ended, so your last change was not saved. Sign in, then try again.") |
 | `AccessDeniedHttpException` | 403 `forbidden` with the policy's message | 403 page showing the same message |
@@ -238,7 +234,7 @@ Every change from the Laravel 13 skeleton, in one place.
 | `config/database.php` (sqlite): `busy_timeout` | null | 5000 | [Concurrency](03-domain-and-data-design.md#concurrency-handling) |
 | `config/database.php` (sqlite): `journal_mode` | null | `'wal'` | Concurrency |
 | `config/database.php` (sqlite): `transaction_mode` | `'DEFERRED'` | `'IMMEDIATE'` | Concurrency (PHP 8.4+) |
-| `config/database.php` (sqlite, mysql, mariadb, pgsql): `mask_bindings_in_exception_messages` (new key) | absent in the skeleton (false) | `true` (literal) | SD-21 |
+| `config/database.php` (every connection: sqlite, mysql, mariadb, pgsql, sqlsrv): `mask_bindings_in_exception_messages` (new key) | absent in the skeleton (false) | `true` (literal) | SD-21 |
 | `config/demo.php` (new): `show_accounts` | n/a | `(bool) env('DEMO_SHOW_ACCOUNTS', false)` | D-24 |
 | `bootstrap/app.php`: routing | `withRouting(web: ..., commands: ..., health: '/up')` | `withRouting(web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'], api: __DIR__.'/../routes/api.php', commands: ..., then: fn () => Route::get('/up', HealthController::class)->name('health'))`; no `health:` argument | [API Design](04-api-design.md) and web routes ([Wireframes](../wireframes/README.md)) |
 | `bootstrap/app.php`: middleware | skeleton | prepend `AssignCorrelationId`, `SecurityHeaders`; `api(prepend: [ForceJsonResponse::class, RejectMalformedJson::class])`; `redirectGuestsTo(fn () => route('login'))`; `redirectUsersTo(fn () => route('requests.index'))`; `trustHosts()`; `preventRequestsDuringMaintenance(except: ['/up'])` | [API Design](04-api-design.md) and [Security Decisions](#security-decisions) |
@@ -289,8 +285,6 @@ SD-31 (LATER) builds seams only: `SessionController` and `TokenController` alone
 Already wired: secure cookies outside `local` and `testing` (SD-26), HSTS in production (SD-15), debug forced off (SD-23) and destructive commands refused (SD-27). Managed PostgreSQL with least-privilege grants, a `__Host-` cookie, PHP 8.4 or later, central logging, a retention schedule and the information risk assessment are future improvements ([Project Plan](02-project-plan.md)).
 
 ## Verification
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Test descriptions, tiers and CI gates are in [Test Strategy](06-test-strategy.md).
 

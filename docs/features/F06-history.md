@@ -1,8 +1,10 @@
 # F06 | History
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1 to M4 | **Requirements:** R6.1 to R6.9
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M1 to M4 | **Requirements:** R6.1 to R6.9
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table) | Q-03 (time box)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-03 (time box)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle)
 
 ## In Short
 
@@ -10,7 +12,7 @@
 - Each entry records the actor and their role at the time, the UTC server time, the previous and new state or agent, and any note.
 - History is append-only: a model guard, SQLite triggers, `restrictOnDelete()` foreign keys and no route that changes it (405).
 - Anyone who can view a request sees its whole history, oldest first, notes included, on the detail pages and in the API.
-- The event types do not depend on the lifecycle; the states, required notes and seeded paths inside entries are provisional (D-05). Home: [History](../plans-and-milestones/03-domain-and-data-design.md#history).
+- The event types do not depend on the lifecycle; the states, required notes and seeded paths inside entries follow the brief's table (D-05). Start Work on an unassigned request writes two entries: the assignment, then the state change. Home: [History](../plans-and-milestones/03-domain-and-data-design.md#history).
 - Brief test T-001 asserts the entry a valid transition writes; [F05](F05-lifecycle-rules.md#the-two-brief-tests) spells it out.
 
 ## The Brief Says
@@ -23,9 +25,9 @@
 
 - **"Every state change":** every successful change from the web UI, the API or the seeder; rejected attempts are logged as `domain.rejected`, never written to History (A-10).
 - **"Who made it, when, the previous and new state":** the acting user and a snapshot of their role, the application clock (never input, R6.8), and state codes shown with their labels.
-- **"Any note":** free text on a state or assignment change, optional unless a provisional rule requires it (A-09), and always visible to the requester.
+- **"Any note":** free text on a state or assignment change, optional unless the lifecycle requires it (a hold reason, resolution notes or a reason for reopening; A-09), and always visible to the requester.
 - **Beyond the wording:** submission and assignment changes share the timeline (R6.7, D-09), so the story is complete and replayable; scope lists this among the [Should extras](../plans-and-milestones/02-project-plan.md#in-should).
-- **Not included:** editing or deleting entries (requests are cancelled, never deleted: A-05), internal notes, replies and comments (A-23), and hash-chained history.
+- **Not included:** editing or deleting entries (requests are never deleted: A-05), internal notes, replies and comments (A-23), and hash-chained history.
 
 ## User Stories
 
@@ -36,19 +38,17 @@
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Types: E explicit | I implicit | A assumption (in the README's Assumptions list as A-10).
+Types: E explicit | I implicit | A assumption (A-10, in the README's Assumptions list).
 
 | ID | Source (Verbatim) | Type | Acceptance Criterion | Tests |
 |---|---|---|---|---|
-| R6.1 | "Record every state change" | E | Every successful change (UI, API, seeder) writes exactly one history entry in the same transaction; if either write fails, neither is saved. | T-001, T-032, T-034 |
+| R6.1 | "Record every state change" | E | Every successful change (UI, API, seeder) writes exactly one history entry in the same transaction (Start Work on an unassigned request makes two changes, so it writes two entries: the assignment, then the state change); if any write fails, none is saved. | T-001, T-032, T-034, T-195 |
 | R6.2 | "who made it, when, the previous and new state" | E | Entries store actor, actor role, UTC server time, previous and new state; the UI shows "Avery Agent \| Agent \| 6 Dec 2026, 2:30 p.m." and "Changed the state from In Progress to Resolved." | T-001, T-103, T-149 |
 | R6.3 | "and any note" | E | A submitted note is stored and shown as typed (escaped, line breaks kept); notes the lifecycle requires are enforced on the server (422). | T-001, T-015, T-025, T-026, T-027, T-103, T-147 |
 | R6.4 | "Show this history on the request" | E | The detail page's History section lists every entry, oldest first, for anyone allowed to view the request. | T-004, T-102, T-104, T-149, T-182 |
 | R6.5 | (API parity) | I | `GET /api/v1/requests/{id}` embeds `history` with the same fields; `GET /api/v1/requests/{id}/history` returns it alone. | T-102, T-103, T-104 |
 | R6.6 | (integrity) | I | History cannot be edited or deleted: no routes (405), a model guard, SQLite triggers. | T-105, T-106, T-107 |
-| R6.7 | (what's included) | A | Creation and assignment changes appear in the same timeline as state changes, labelled by event. | T-040, T-042, T-100, T-101 |
+| R6.7 | (what's included) | A | Creation and assignment changes appear in the same timeline as state changes, labelled by event. | T-040, T-042, T-100, T-101, T-195 |
 | R6.8 | (integrity) | I | Actor and time come from the server (signed-in user, application clock), never from input. | T-001, T-103 |
 | R6.9 | (seed data) | I | For every seeded request, the newest state-bearing entry's new state equals the current state, and timestamps are in order. | T-036, T-164 |
 
@@ -60,21 +60,19 @@ Types: E explicit | I implicit | A assumption (in the README's Assumptions list 
 
 ## Rules and Behaviour
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 ### What Writes an Entry
 
 Only the three actions write entries, inside the transaction of the change they record; columns not named stay null ([Event Types](../plans-and-milestones/03-domain-and-data-design.md#event-types)).
 
-- `created` (`SubmitServiceRequest`): `to_state` `new` (the provisional `Lifecycle::initialState()`), actor the requester, no note.
-- `assignee_changed` (`AssignServiceRequest`, Assign to Me or Take Over): `from_agent_id` the previous agent or null, `to_agent_id` the caller, optional note.
+- `created` (`SubmitServiceRequest`): `to_state` `new` (`Lifecycle::initialState()`), actor the requester, no note.
+- `assignee_changed` (`AssignServiceRequest` for Assign to Me or Take Over, and `TransitionServiceRequest` when Start Work assigns an unassigned request): `from_agent_id` the previous agent or null, `to_agent_id` the caller, optional note (null when Start Work writes it).
 - `state_changed` (`TransitionServiceRequest`): `from_state`, `to_state`, the note as submitted, actor the requester or agent who acted.
 
 `DemoSeeder` replays these actions path by path under `Date::setTestNow($at)`, so an illegal seeded path fails loudly (R6.9; [Sample Requests](../plans-and-milestones/03-domain-and-data-design.md#sample-requests)).
 
 ### One Transaction, One Clock
 
-In `DB::transaction(..., attempts: 3)` each action writes the change (by compare-and-swap for assignments and transitions), then the entry; if either write fails, neither is saved. One `$now = now()` per command feeds the request's timestamps and the entry's `created_at`. Actors arrive as `User` and only documented fields are read, so no client sets the actor or the time. No-ops (assigning yourself again, T-041) and rejections (403, 409, 422) write nothing; a double submit leaves one entry (T-032).
+In `DB::transaction(..., attempts: 3)` each action writes the change (by compare-and-swap for assignments and transitions), then its entry, or both entries, assignment first, when Start Work assigns an unassigned request; if any write fails, none is saved. One `$now = now()` per command feeds the request's timestamps and each entry's `created_at`. Actors arrive as `User` and only documented fields are read, so no client sets the actor or the time. No-ops (assigning yourself again, T-041) and rejections (403, 409, 422) write nothing; a double submit's second call writes nothing (T-032).
 
 ### Append-Only in Layers (R6.6)
 
@@ -97,13 +95,11 @@ Anyone who can view the request sees every entry and note (no internal notes; ag
 
 Notes are plain text, trimmed but otherwise as typed, up to 2,000 characters, line breaks kept, escaped on output with `white-space: pre-wrap` (SD-14). `TransitionServiceRequest` enforces required notes (422 on `note`). Labels resolve through `ServiceRequestState::tryFrom($code)?->label() ?? $code`, so retired codes still render.
 
-### If the Official Table Ever Turns Up
+### Start Work on an Unassigned Request
 
-Event types, fields and guarantees stay; the recorded states, the `created` initial state, the note rules and the seeded paths follow the table. An official "Assigned" state would record Assign to Me as one `state_changed` entry with the agent columns filled ([open point](#open-questions-and-assumptions)).
+Rule 1, the brief's "Request becomes assigned to that agent if unassigned", changes two things in one command, so it writes two entries in its transaction, in this order and with the same `created_at`: `assignee_changed` (from none to the agent, note null), then `state_changed` (New to In Progress, with the submitted note). History shows "Assigned the request to themselves." and then "Changed the state from New to In Progress."; the event types, the T-036 replay invariant and every History sentence stay as they are ([Event Types](../plans-and-milestones/03-domain-and-data-design.md#event-types)).
 
 ## Screens and Copy
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 History closes both detail pages, [S4](../wireframes/S4-request-detail-requester.md) (its wireframe shows SR-0013) and [S6](../wireframes/S6-request-detail-agent.md). Copy home: [Display Copy (Web)](../plans-and-milestones/03-domain-and-data-design.md#display-copy-web).
 
@@ -143,7 +139,7 @@ Home: [Change State](../plans-and-milestones/04-api-design.md#change-state) and 
 |---|---|---|
 | `note` (`StoreTransitionRequest`, `UpdateAssigneeRequest`) | `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 
-Input is trimmed and empty strings become null; tabs and line breaks pass the character rule. Failures are 422 `validation_failed` (D-15), top-level message "1 field is invalid: :list." or ":count fields are invalid: :list."; on the web, the form named by `form_id` shows it ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Required-note messages (provisional): [F05 Validation and Errors](F05-lifecycle-rules.md#validation-and-errors).
+Input is trimmed and empty strings become null; tabs and line breaks pass the character rule. Failures are 422 `validation_failed` (D-15), top-level message "1 field is invalid: :list." or ":count fields are invalid: :list."; on the web, the form named by `form_id` shows it ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Required-note messages: [F05 Validation and Errors](F05-lifecycle-rules.md#validation-and-errors).
 
 | Code (Status) | Message on the History Endpoint |
 |---|---|
@@ -155,15 +151,14 @@ A failing history insert rolls the change back and returns the generic 500 with 
 ## Edge Cases
 
 - **Same-second entries:** `id` breaks the tie, so insertion order holds (T-102).
+- **Two entries from one command:** Start Work on an unassigned request writes its two entries with the same `created_at`; `id` keeps the assignment first (T-102, T-195).
 - **The repeated November hour:** two entries can both read "1 Nov 2026, 1:30 a.m." (EDT, then EST) and still list in true order, because sorting uses stored UTC values (T-182).
 - **Lost race:** a compare-and-swap that matches no row rolls back and writes no entry (T-033).
 - **Blank optional note:** empty or whitespace-only becomes null, so no Note paragraph shows.
 - **Hostile text:** `<script>alert(1)</script>` in a note shows as text in History (T-150).
-- **Deleting a request or a user:** refused by the foreign keys (T-169); requests are cancelled instead (A-05).
+- **Deleting a request or a user:** refused by the foreign keys (T-169); a request that is no longer needed is resolved, then closed (A-05, A-24).
 
 ## Tests
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 `composer test -- --group=f6` runs this feature's tests. Catalogue: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#history-t-100-to-t-107).
 
@@ -176,22 +171,20 @@ The other brief tests check that History stays unchanged: T-002 after each rejec
 ### Other Tests
 
 - **Must, M1:** T-106 model guard: `update()` and `delete()` throw.
-- **Must, M3:** T-100 creation recorded (no previous state, then New, by the requester) | T-102 oldest first, `id` tie-break | T-103 every field exposed | T-104 the owner reads agent notes; `GET .../history` equals the embedded list | T-025 required notes, 422 | T-040 Assign to Me entry | T-042 Take Over entry.
+- **Must, M3:** T-100 creation recorded (no previous state, then New, by the requester) | T-102 oldest first, `id` tie-break | T-103 every field exposed | T-104 the owner reads agent notes; `GET .../history` equals the embedded list | T-025 required notes, 422 | T-040 Assign to Me entry | T-042 Take Over entry | T-195 Start Work on an unassigned request: two entries.
 - **Must, M4:** T-149 History on the page: oldest first, actor, role, Toronto time, sentence, note.
-- **Should:** T-015 note rules match the fixture | T-034 atomicity | T-036 invariants | T-107 SQLite triggers (all M1) | T-164 seeded paths (M2) | T-026 optional notes stored as null | T-027 note length | T-032 double submit, one entry | T-101 assignment entries | T-105 `PUT`, `PATCH`, `DELETE` → 405 (all M3) | T-147 required note in the browser (M4).
+- **Should:** T-015 note rules match the fixture | T-034 atomicity | T-036 invariants | T-107 SQLite triggers (all M1) | T-164 seeded paths (M2) | T-026 optional notes stored as null | T-027 note length | T-032 double submit, nothing written by the second call | T-101 assignment entries | T-105 `PUT`, `PATCH`, `DELETE` → 405 (all M3) | T-147 required note in the browser (M4) | T-199 Start Work in the browser (M4).
 - **Could:** T-182 order across the fall-back hour (M4).
-- **PROVISIONAL:** T-015, T-025, T-026, T-036, T-100, T-102, T-147 and T-164, plus T-001 and T-004.
 - **Owned elsewhere, asserting history:** T-033 and T-037 (F05) | T-041 and T-146 (F04) | T-051 and T-117 (F07) | T-150 (F03) | T-168 and T-169 (F08).
 
 ## Open Questions and Assumptions
 
-- **Q-01** (answered 2026-12-06): the official table cannot be obtained, so the provisional lifecycle sets the states recorded in `state_changed` entries, the initial state in `created`, the required notes and the seeded paths.
+- **Q-01** (answered 2026-12-07): the official table sets the states recorded in `state_changed` entries, the initial state in `created`, the required notes and the seeded paths.
 - **Q-03** (answered 2026-12-06): Sam has about 30 hours or more, so `/history` stays; only under a 10-hour time box would it be dropped and T-003 skip its `/history` call ([Under 10 Hours](../plans-and-milestones/02-project-plan.md#under-10-hours)).
 - **Q-06** (answered 2026-12-06): 422 for invalid notes (D-15) and 404 for another requester's history (D-16), each a one-line switch.
-- **Assumptions:** A-05, A-09 (provisional), A-10 and A-23; related: A-13, A-14 and A-16. Wording: [01 Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
+- **Assumptions:** A-05, A-09, A-10, A-23 and A-24; related: A-13, A-14 and A-16. Wording: [01 Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
 - **Not yet settled (no ID), for Sam:**
   - **Line breaks in notes:** only the description normalizes CRLF to LF; browsers submit textarea line breaks as CRLF, so a web note counts each one twice against `max:2000` and differs from an API note.
-  - **An official "Assigned" state:** its `state_changed` entry with agent columns breaks the T-036 invariant that replaying `assignee_changed` entries gives `assigned_agent_id`, and no History sentence covers it.
   - **T-105** lists `PUT`, `PATCH` and `DELETE`; `POST` on `/history` is also a documented 405, with no test.
   - **Tiering:** R6.7 is an assumption and the scope lists creation and assignment history among the Should extras, yet T-100, T-040 and T-042 are Must, and the T-036 invariants assume the `created` entry always exists.
   - **Wording:** R6.3 says notes are stored and shown "as typed", while the field rules and T-001 trim them. This spec follows the trimming.
@@ -199,10 +192,10 @@ The other brief tests check that History stays unchanged: T-002 after each rejec
 ## Definition of Done
 
 - [ ] Migrations, the triggers and `HistoryEntry` (`UPDATED_AT = null`, append-only guard); T-106 and T-107 green (M1).
-- [ ] The three actions write exactly one entry per successful command, in the change's transaction with one `$now`, and none for no-ops or rejections; T-034 and T-036 green (M1).
+- [ ] The three actions write exactly one entry per change, two for a Start Work that assigns an unassigned request (`assignee_changed`, then `state_changed`), in the command's transaction with one `$now`, and none for no-ops or rejections; T-034 and T-036 green (M1).
 - [ ] `DemoSeeder` replays every path through the actions; T-164 green (M2).
 - [ ] Embedded `history` and `GET .../history` (unpaginated, oldest first, 405 for other methods); T-001, T-040, T-042 and T-100 to T-105 green (M3).
 - [ ] History section and Latest Note on S4 and S6; T-004 and T-149 green (M4).
 - [ ] Copy matches [Screens and Copy](#screens-and-copy) word for word; notes escaped (T-150); no `email` on history users; no notes in logs.
 - [ ] README production note on `SELECT` and `INSERT` grants for `history_entries`.
-- [ ] If the official table ever turns up: provisional markers removed once it and the re-derived seeds are in.
+- [ ] Start Work on an unassigned request writes `assignee_changed`, then `state_changed`, with the same `created_at`; T-195 green (M3).

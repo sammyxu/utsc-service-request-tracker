@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: ctype, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, tokenizer, xml, xmlwriter
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Audit dependencies for known vulnerabilities
+        run: composer audit
+
+      - name: Check code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Static analysis (Larastan level 8)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
+
+      - name: Guard greps
+        run: |
+          failed=0
+
+          # guard MESSAGE GREP-OPTIONS... -- PATHS...
+          # Fails on any match, or when grep cannot read a path. Paths that do not
+          # exist yet (for example resources/views before M4) are skipped.
+          guard() {
+            local message=$1
+            shift
+            local options=()
+            while [ "$1" != "--" ]; do
+              options+=("$1")
+              shift
+            done
+            shift
+            local paths=()
+            for path in "$@"; do
+              if [ -e "$path" ]; then
+                paths+=("$path")
+              fi
+            done
+            if [ "${#paths[@]}" -eq 0 ]; then
+              return 0
+            fi
+            local status=0
+            grep "${options[@]}" -- "${paths[@]}" || status=$?
+            if [ "$status" -ne 1 ]; then
+              echo "::error::$message"
+              failed=1
+            fi
+          }
+
+          guard "Unescaped Blade output: use {{ }}, never {!! !!}" -rnF -e '{!!' -- resources/views
+          guard "HtmlString bypasses Blade escaping" -rnF -e 'HtmlString' -- app resources/views
+          guard "Unsafe DOM or eval-style JavaScript" -rnE -e 'innerHTML|outerHTML|insertAdjacentHTML|document\.write|new Function|eval\(' -- public/js resources
+          guard "Inline script in a view: load scripts from public/js" -rnP -e '<script(?![^>]*\bsrc=)[^>]*>' -- resources/views
+          guard "Inline event handler attribute in a view" -rnP -e '<[^>]*\son[a-z]+\s*=' -- resources/views
+          guard "Inline style attribute in a view" -rnP -e '<[^>]*\sstyle\s*=' -- resources/views
+          guard "Weak cryptography (patterns in .github/guards/weak-crypto.txt)" -rniE -f .github/guards/weak-crypto.txt -- app bootstrap config database routes
+          guard "TLS verification turned off (patterns in .github/guards/tls-off.txt)" -rniE -f .github/guards/tls-off.txt -- app bootstrap config database routes docker .github/workflows composer.json
+          guard "A committed ->only() call: CI runs Pest with --ci, which ignores it" -rnE -e '->only\(' -- tests
+
+          status=0
+          git grep -nE 'base64:[A-Za-z0-9+/]{43}=' -- . ':!*.md' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::A committed app key"
+            failed=1
+          fi
+
+          exit "$failed"
+
+      - name: Fail if .env is tracked
+        run: test -z "$(git ls-files .env)"
+
+      - name: Scan the full history for secrets (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1 .
+
+  tests:
+    name: tests (${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # PHP 8.4 and 8.5 legs join with the post-Must queue.
+        php: ['8.3']
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, tokenizer, xml, xmlwriter
+          coverage: pcov
+          tools: composer:v2
+
+      # No .env and no key:generate, exactly as on a fresh clone (R9.5). Keep the
+      # variables that phpunit.xml sets out of this job's environment: a job
+      # variable would beat them.
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # Pest runs directly, not through php artisan test: artisan does not know
+      # --ci, stops reading its own options there and silently drops --coverage
+      # and --min. Until M5 this step reports coverage; M5 appends --min=85.
+      - name: Run the test suite with coverage
+        run: vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml
+
+      - name: Upload the JUnit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-php-${{ matrix.php }}
+          path: junit.xml
+          if-no-files-found: ignore

@@ -1,8 +1,10 @@
 # API Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table, supplied by Sam) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1)
 
 ## In Short
 
@@ -10,7 +12,7 @@
 - Clients use Sanctum bearer tokens from `POST /api/v1/tokens`: 8 hours, revocable with `DELETE /api/v1/tokens/current`. The API never reads session cookies.
 - Rule of thumb: 404 if you cannot see the request, 403 if you can see it but may not do that, 409 if its state forbids it. Invalid fields get 422; malformed JSON and bad query parameters get 400. Sam confirmed D-15 and D-16 on 2026-12-06 (Q-06); each is a one-line switch.
 - Every error uses one JSON envelope (`message`, `code`, `correlation_id`, plus `errors` or conflict extensions); a 500 is always generic.
-- This document also owns the validation rules and messages shared by web and API. Lifecycle-dependent parts (state codes, rejection examples, the Curl Walkthrough) are PROVISIONAL: they follow the provisional lifecycle (D-05), because the official table cannot be obtained (Q-01).
+- This document also owns the validation rules and messages shared by web and API. Lifecycle-dependent parts (state codes, rejection examples, the Curl Walkthrough) follow the brief's lifecycle table (D-05), which Sam supplied on 2026-12-07 (Q-01).
 - Elsewhere: lifecycle, assignment, history and seeds in [Domain and Data Design](03-domain-and-data-design.md); throttling keys, token storage and the correlation ID in [Security and Privacy Design](05-security-and-privacy-design.md); test IDs in [Test Strategy](06-test-strategy.md); acceptance criteria in [F07 REST API](../features/F07-rest-api.md).
 
 ## Conventions
@@ -36,18 +38,16 @@ These rules apply to every `/api/v1` endpoint (D-14).
 
 ### Codes and Labels
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Only the `state` and `action` rows come from the provisional lifecycle. The API accepts codes only, so a label such as "Account & Access" in a request body is rejected with 422.
+The `state` and `action` rows come from the lifecycle (D-05). The API accepts codes only, so a label such as "Account & Access" in a request body is rejected with 422.
 
 | Field | Codes (Labels) |
 |---|---|
 | `category` | `hardware` (Hardware) \| `software` (Software) \| `account_access` (Account & Access) \| `network` (Network) \| `other` (Other) |
 | `priority` | `low` (Low) \| `medium` (Medium) \| `high` (High) |
 | `role`, `actor_role` | `requester` (Requester) \| `agent` (Agent); the label appears only as `role_label` on `/me` and token responses |
-| `state` | `new` (New) \| `in_progress` (In Progress) \| `on_hold` (On Hold) \| `resolved` (Resolved) \| `closed` (Closed, final) \| `cancelled` (Cancelled, final) |
+| `state` | `new` (New) \| `in_progress` (In Progress) \| `on_hold` (On Hold) \| `resolved` (Resolved) \| `closed` (Closed, final) |
 | `event` | `created` \| `assignee_changed` \| `state_changed` (codes only) |
-| `action` | `start` \| `hold` \| `resume` \| `resolve` \| `close` \| `reopen` \| `cancel` (the rule's button label travels as `label`, for example "Put on Hold") |
+| `action` | `start` \| `hold` \| `resume` \| `resolve` \| `close` \| `reopen` (the rule's button label travels as `label`, for example "Put on Hold") |
 
 ## Authentication
 
@@ -112,7 +112,7 @@ UTORid sign-in via Shibboleth (SAML) creates the same web session. API clients w
 | PUT | `/api/v1/requests/{id}/assignee` | Assign to Me, or Take Over with `take_over_from` | Agent | 200 | 400, 401, 403 `forbidden`, 404, 409 `already_assigned` \| `request_in_final_state`, 422 | Must |
 | POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 | Must |
 
-- **Who:** "Per the Lifecycle" means the transition rules decide who may make each change (provisional rules in [Domain and Data Design](03-domain-and-data-design.md#transition-rules)). Any known URL can also return 405, and any body endpoint 413 ([Status-Code Policy](#status-code-policy)).
+- **Who:** "Per the Lifecycle" means the transition rules decide who may make each change (rules in [Domain and Data Design](03-domain-and-data-design.md#transition-rules)). Any known URL can also return 405, and any body endpoint 413 ([Status-Code Policy](#status-code-policy)).
 - **Single-request responses:** create, assign and transition return the full request with `history` and fresh `actions` ([Request Representation](#request-representation)). `GET .../history` returns the entries alone, unpaginated, oldest first.
 - **Path parameter:** `{id}` is documentation notation. In `routes/api.php` and `routes/web.php` the parameter is always `{serviceRequest}` (D-11), so the global `Route::pattern('serviceRequest', '[0-9]+')` and the visibility binding `Route::bind('serviceRequest', ...)` through `visibleTo` (SD-07) cover every endpoint. No route declares `{id}`, and no controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`. The OpenAPI file names the path parameter `id`. `/api/v1/requests/abc` matches no route and returns 404 `not_found`. HEAD works on every GET.
 - **Route middleware:** `throttle:sign-in` on token issuance; `auth:sanctum` and `throttle:api` on everything else in v1. `ForceJsonResponse` and `RejectMalformedJson` are prepended to the `api` group.
@@ -143,7 +143,7 @@ The assigned agent set by `PUT .../assignee` is always the caller: there is no w
 {"data": {"id": 3, "name": "Avery Agent", "email": "avery.agent@example.com", "role": "agent", "role_label": "Agent"}}
 ```
 
-`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()`. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
+`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only", "assigns_if_unassigned"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()`. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
 
 ### Method Not Allowed (405)
 
@@ -198,9 +198,7 @@ The README's Status Codes subsection answers four questions. Only the last answe
 
 ## Precedence (First Failure Wins)
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The order holds for any lifecycle table; only the example states are provisional.
+The order holds for any lifecycle.
 
 **All endpoints:**
 
@@ -218,12 +216,12 @@ The order holds for any lifecycle table; only the example states are provisional
 1. 409 `stale_state` (`expected_state` differs)
 2. 409 `invalid_transition` (no rule for the pair in any role, including same state and leaving a final state)
 3. 403 `forbidden` (the pair exists, but not for the caller's role)
-4. 403 `not_assignee` (agent rule; caller is not the assigned agent; D-07)
+4. 403 `not_assignee` (agent rule; the request is assigned to another agent, or is unassigned and the rule does not assign it to the caller; D-07)
 5. 422 `validation_failed` on `note` (note required)
-6. Compare-and-swap (0 rows: 409 `stale_state`)
+6. Compare-and-swap, which also sets the assigned agent when rule 1 assigns an unassigned request (0 rows: 409 `stale_state`)
 7. 200
 
-Lifecycle comes before role, so a requester asking Closed to In Progress gets 409 "final state", not 403.
+Lifecycle comes before role, so a requester asking Closed to In Progress gets 409 "final state", not 403. Role comes before assignment, so another agent asking Resolved to In Progress gets 403 `forbidden` ("Only the requester can move :number to In Progress."), not `not_assignee`.
 
 **`PUT .../assignee` checks:** 403 `forbidden` (requester) → 422 (`take_over_from`, `note`) → 409 `request_in_final_state` → 200 no-op (already the caller's) → 409 `already_assigned` or 200 (outcomes in [Assignment Rules](03-domain-and-data-design.md#assignment-rules)).
 
@@ -247,10 +245,6 @@ Never in an error body: exception class names, SQL, file paths, stack traces, `d
 
 ### Examples
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Provisional parts: the state codes in the 400 `invalid_query_parameter` example and the requests, states and agents in the 403 `not_assignee` and 409 examples.
-
 **400 `malformed_json`**
 
 ```json
@@ -262,7 +256,7 @@ A body that parses but is not an object gets "The request body must be a JSON ob
 **400 `invalid_query_parameter`**
 
 ```json
-{"message": "1 query parameter is invalid: state.", "code": "invalid_query_parameter", "errors": {"state": ["Choose a valid state: new | in_progress | on_hold | resolved | closed | cancelled."]}, "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+{"message": "1 query parameter is invalid: state.", "code": "invalid_query_parameter", "errors": {"state": ["Choose a valid state: new | in_progress | on_hold | resolved | closed."]}, "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
 ```
 
 **401 `unauthenticated`** (header `WWW-Authenticate: Bearer`)
@@ -312,7 +306,7 @@ For `PUT` or `PATCH` on `/api/v1/requests/12`, the message ends "Allowed methods
 **409 `invalid_transition`**
 
 ```json
-{"message": "SR-0017 cannot move from New to Closed. Allowed next states: In Progress | Cancelled.", "code": "invalid_transition", "current_state": "new", "requested_state": "closed", "allowed_next_states": ["in_progress", "cancelled"], "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+{"message": "SR-0017 cannot move from New to Closed. Allowed next states: In Progress.", "code": "invalid_transition", "current_state": "new", "requested_state": "closed", "allowed_next_states": ["in_progress"], "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
 ```
 
 **409 `stale_state`**
@@ -330,7 +324,7 @@ For `PUT` or `PATCH` on `/api/v1/requests/12`, the message ends "Allowed methods
 **409 `request_in_final_state`**
 
 ```json
-{"message": "SR-0004 is Cancelled, a final state, so its assignment cannot change.", "code": "request_in_final_state", "current_state": "cancelled", "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+{"message": "SR-0004 is Closed, a final state, so its assignment cannot change.", "code": "request_in_final_state", "current_state": "closed", "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
 ```
 
 **413 `payload_too_large`**
@@ -367,9 +361,7 @@ Other endpoints say "Too many requests. Try again in 42 seconds." Both are plura
 
 ## Request Representation
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The example's state, `actions.transitions` and history path come from the provisional lifecycle and the seeded story of SR-0012.
+The example follows the seeded story of SR-0012.
 
 `ServiceRequestResource` shapes every request. Single-request responses (view, create, assign, transition) add `history`; list items omit it. Example: `GET /api/v1/requests/12` as Avery Agent, the assigned agent after the Take Over.
 
@@ -398,8 +390,7 @@ The example's state, `actions.transitions` and history path come from the provis
       "take_over": false,
       "transitions": [
         {"to_state": "on_hold", "to_state_label": "On Hold", "action": "hold", "label": "Put on Hold", "note_required": true},
-        {"to_state": "resolved", "to_state_label": "Resolved", "action": "resolve", "label": "Resolve Request", "note_required": true},
-        {"to_state": "cancelled", "to_state_label": "Cancelled", "action": "cancel", "label": "Cancel Request", "note_required": true}
+        {"to_state": "resolved", "to_state_label": "Resolved", "action": "resolve", "label": "Resolve Request", "note_required": true}
       ]
     },
     "links": {
@@ -407,16 +398,16 @@ The example's state, `actions.transitions` and history path come from the provis
       "history": "http://localhost:8000/api/v1/requests/12/history"
     },
     "history": [
-      {"id": 47, "event": "created", "actor": {"id": 2, "name": "Robin Requester", "role": "requester"}, "actor_role": "requester", "from_state": null, "from_state_label": null, "to_state": "new", "to_state_label": "New", "from_agent": null, "to_agent": null, "note": null, "created_at": "2026-11-28T14:10:00Z"},
-      {"id": 48, "event": "assignee_changed", "actor": {"id": 4, "name": "Alex Agent", "role": "agent"}, "actor_role": "agent", "from_state": null, "from_state_label": null, "to_state": null, "to_state_label": null, "from_agent": null, "to_agent": {"id": 4, "name": "Alex Agent", "role": "agent"}, "note": null, "created_at": "2026-11-28T14:30:00Z"},
-      {"id": 49, "event": "state_changed", "actor": {"id": 4, "name": "Alex Agent", "role": "agent"}, "actor_role": "agent", "from_state": "new", "from_state_label": "New", "to_state": "in_progress", "to_state_label": "In Progress", "from_agent": null, "to_agent": null, "note": null, "created_at": "2026-11-28T14:40:00Z"},
-      {"id": 50, "event": "assignee_changed", "actor": {"id": 3, "name": "Avery Agent", "role": "agent"}, "actor_role": "agent", "from_state": null, "from_state_label": null, "to_state": null, "to_state_label": null, "from_agent": {"id": 4, "name": "Alex Agent", "role": "agent"}, "to_agent": {"id": 3, "name": "Avery Agent", "role": "agent"}, "note": "Taking over while Alex is away this week.", "created_at": "2026-12-04T13:30:00Z"}
+      {"id": 51, "event": "created", "actor": {"id": 2, "name": "Robin Requester", "role": "requester"}, "actor_role": "requester", "from_state": null, "from_state_label": null, "to_state": "new", "to_state_label": "New", "from_agent": null, "to_agent": null, "note": null, "created_at": "2026-11-28T14:10:00Z"},
+      {"id": 52, "event": "assignee_changed", "actor": {"id": 4, "name": "Alex Agent", "role": "agent"}, "actor_role": "agent", "from_state": null, "from_state_label": null, "to_state": null, "to_state_label": null, "from_agent": null, "to_agent": {"id": 4, "name": "Alex Agent", "role": "agent"}, "note": null, "created_at": "2026-11-28T14:30:00Z"},
+      {"id": 53, "event": "state_changed", "actor": {"id": 4, "name": "Alex Agent", "role": "agent"}, "actor_role": "agent", "from_state": "new", "from_state_label": "New", "to_state": "in_progress", "to_state_label": "In Progress", "from_agent": null, "to_agent": null, "note": null, "created_at": "2026-11-28T14:40:00Z"},
+      {"id": 54, "event": "assignee_changed", "actor": {"id": 3, "name": "Avery Agent", "role": "agent"}, "actor_role": "agent", "from_state": null, "from_state_label": null, "to_state": null, "to_state_label": null, "from_agent": {"id": 4, "name": "Alex Agent", "role": "agent"}, "to_agent": {"id": 3, "name": "Avery Agent", "role": "agent"}, "note": "Taking over while Alex is away this week.", "created_at": "2026-12-04T13:30:00Z"}
     ]
   }
 }
 ```
 
-History ids follow the seed order (SR-0001 to SR-0011 write 46 entries; see [Seed Data](03-domain-and-data-design.md#seed-data)). Timestamps depend on the seeding date; this example assumes seeding on 2026-12-07.
+History ids follow the seed order (SR-0001 to SR-0011 write 50 entries; see [Seed Data](03-domain-and-data-design.md#seed-data)). Timestamps depend on the seeding date; this example assumes seeding on 2026-12-07.
 
 ### Field Rules
 
@@ -459,7 +450,6 @@ Items are abbreviated here; real items carry every field above except `history`.
 - Sort is fixed: `updated_at` descending, then `id` descending (stable pagination). A client-chosen `sort` parameter is Stretch.
 - Pagination links keep the filters (`->withQueryString()`).
 - The web Request Queue uses the same query object (`App\Queries\ListServiceRequests` with `App\Queries\ServiceRequestFilters`) but ignores invalid values instead of failing.
-- State codes are provisional ([Codes and Labels](#codes-and-labels)).
 
 ## Standard Headers
 
@@ -489,7 +479,7 @@ The README is the primary API document; the OpenAPI file is a Should in the [pos
 
 If it ships, the README also points to `docs/api/openapi.yaml`.
 
-**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Provisional codes: the copy of the brief received had no lifecycle table (README, assumption A-01)."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
+**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Lifecycle state code, from the brief's lifecycle table; `closed` is final."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
 
 ## Validation Rules and Messages
 
@@ -524,16 +514,14 @@ Lengths count characters, not bytes (`mb_strlen`). Angle brackets are accepted, 
 
 ### Change State
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The provisional parts are the state codes in the `to_state` and `expected_state` messages and the rule numbers in the note-required row. `StoreTransitionRequest`, web and API:
+`StoreTransitionRequest`, web and API:
 
 | Field | Rules | Messages |
 |---|---|---|
-| `to_state` | `required`, `Rule::enum(ServiceRequestState::class)` | "Choose the state to move this request to." \| "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed \| cancelled." |
+| `to_state` | `required`, `Rule::enum(ServiceRequestState::class)` | "Choose the state to move this request to." \| "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed." |
 | `note` | `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
-| `note` (rule requires it; PROVISIONAL rules) | Checked in `TransitionServiceRequest` (`NoteRequiredException`, 422 on `note`) | Rule 2: "Enter a note explaining why the request is on hold." \| Rule 4: "Enter a note explaining what was done to resolve the request." \| Rule 7: "Enter a note explaining why the request is being reopened." \| Rule 8: "Enter a note explaining what is still not working." \| Rules 9 to 11: "Enter a reason for cancelling the request." |
-| `expected_state` | `nullable`, `Rule::enum(ServiceRequestState::class)` | "Choose a valid expected state: new \| in_progress \| on_hold \| resolved \| closed \| cancelled." |
+| `note` (rule requires it) | Checked in `TransitionServiceRequest` (`NoteRequiredException`, 422 on `note`) | Rule 2: "Enter a note explaining why the request is on hold." \| Rule 4: "Enter a note explaining what was done to resolve the request." \| Rule 7: "Enter a note explaining what is still not working." |
+| `expected_state` | `nullable`, `Rule::enum(ServiceRequestState::class)` | "Choose a valid expected state: new \| in_progress \| on_hold \| resolved \| closed." |
 
 `authorize()` returns `Gate::forUser($this->user())->inspect('transition', $this->route('serviceRequest'))`; its denial carries "Only agents can change the state of a request." (reachable only if the lifecycle gives requesters no rules).
 
@@ -550,13 +538,11 @@ The provisional parts are the state codes in the `to_state` and `expected_state`
 
 ### List Query
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-API only; the web ignores invalid values. The provisional part is the list of state codes in the `state` message.
+API only; the web ignores invalid values.
 
 | Parameter | Rule | Message (400 `invalid_query_parameter`) |
 |---|---|---|
-| `state` | A state code | "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed \| cancelled." |
+| `state` | A state code | "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed." |
 | `assigned` | `me` or `unassigned` | "Choose a valid assignment filter: me \| unassigned." |
 | `page` | Integer of 1 or more | "Page must be a whole number of 1 or more." |
 | `per_page` | Integer from 1 to 100 | "Per page must be a whole number from 1 to 100." |
@@ -565,33 +551,27 @@ Top-level `message`: "1 query parameter is invalid: :list." or ":count query par
 
 ### Lifecycle Rejections
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The example states come from the provisional lifecycle; the message patterns would stay even if the official table were applied. Domain exceptions raise these:
+Domain exceptions raise these:
 
 | Code (Status) | Situation | Message |
 |---|---|---|
-| `invalid_transition` (409) | Pair not in the lifecycle | ":number cannot move from :from to :to. Allowed next states: :allowed." (for example "SR-0017 cannot move from New to Closed. Allowed next states: In Progress \| Cancelled.") |
+| `invalid_transition` (409) | Pair not in the lifecycle | ":number cannot move from :from to :to. Allowed next states: :allowed." (for example "SR-0017 cannot move from New to Closed. Allowed next states: In Progress.") |
 | `invalid_transition` (409) | Target equals the current state | ":number is already :state." |
 | `invalid_transition` (409) | Current state is final | ":number is :state, a final state, so its state cannot change." |
 | `stale_state` (409) | `expected_state` differs, or the compare-and-swap matched no row | ":number changed while you were viewing it, so your change was not made. It is now :state. Check the latest details, then try again." |
-| `forbidden` (403) | The pair exists, but not for the caller's role | "Only :who can move :number to :to." where `:who` is "the assigned agent", "an agent" (an `any_agent` rule), "the requester" or "the requester or the assigned agent", derived from the rules for the pair |
-| `not_assignee` (403) | Agent rule; request unassigned | "Assign :number to yourself before changing its state." |
+| `forbidden` (403) | The pair exists, but not for the caller's role | "Only :who can move :number to :to." `:who` comes from the rules for the pair: "the requester" for a requester rule; "the assigned agent" for an assigned-agent rule, or for rule 1 on an assigned request; "an agent" for an any-agent rule, or for rule 1 on an unassigned request; two different phrases are joined with " or ". Examples: "Only the requester can move SR-0010 to In Progress." \| "Only an agent can move SR-0020 to In Progress." |
+| `not_assignee` (403) | Agent rule; request unassigned | "Assign :number to yourself before changing its state." Not reachable with the official lifecycle: the only rule leaving New, Start Work, accepts any agent while the request is unassigned. Kept for a later lifecycle change. |
 | `not_assignee` (403) | Agent rule; another agent holds it | "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." |
 | `validation_failed` (422) | Required note missing | The rule's message ([Change State](#change-state)) |
 
-The two `not_assignee` messages exist because only the assigned agent makes agent changes (D-07, confirmed by Sam on 2026-12-06 through Q-05).
+The `not_assignee` messages exist because only the assigned agent makes agent changes (D-07, confirmed by Sam through Q-05); Start Work on an unassigned request is the one exception (rule 1, confirmed on 2026-12-07).
 
 ### Assignment Rejections
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The provisional part is which states are final (Closed and Cancelled).
 
 | Code (Status) | Situation | Message |
 |---|---|---|
 | `forbidden` (403) | Caller is a requester | "Only agents can assign requests." |
-| `request_in_final_state` (409) | Request is Closed or Cancelled | ":number is :state, a final state, so its assignment cannot change." |
+| `request_in_final_state` (409) | Request is Closed | ":number is :state, a final state, so its assignment cannot change." |
 | `already_assigned` (409) | Another agent holds it and no `take_over_from` was sent (or a race) | ":number is already assigned to :agent. Take it over if you need to work on it." |
 | `already_assigned` (409) | `take_over_from` no longer matches the holder | ":number is now assigned to :agent, so it was not taken over. Check the latest details, then try again." |
 
@@ -615,39 +595,35 @@ The provisional part is which states are final (Closed and Cancelled).
 
 ### Where Messages Appear
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-The provisional parts are the confirm-step and reopen-form paths and their `form_id` values. Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes/S6-request-detail-agent.md) | [S7](../wireframes/S7-confirm-steps.md).
+Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes/S6-request-detail-agent.md) | [S7](../wireframes/S7-confirm-steps.md).
 
 | Kind | Web | API |
 |---|---|---|
 | Form Request validation | Redirect back (from a confirm step, to that confirm page); error summary plus inline message; input kept; title prefixed "Error: " | 422 with `errors` |
-| Required note missing (`NoteRequiredException`, 422) | From a confirm step: back to that confirm page with input and the message on its note field. From the S6 shared note or the S4 reopen form: the detail page, with the message on that form's note field | 422 `validation_failed` on `note` |
+| Required note missing (`NoteRequiredException`, 422) | The detail page, with the message on the note field of the form named by `form_id` (the S6 shared note or the S4 reopen form; no confirm step requires a note) | 422 `validation_failed` on `note` |
 | Domain rejection (409, domain 403) | Redirect to the detail page; error summary under the key `change`, linked to `#request-status`; a typed note is refilled in its form, or shown as text below the status line when its form is not on the page | Status and code from the exception |
 | Policy denial (403) | 403 page showing the policy's message | 403 `forbidden` |
 | Not found or invisible | 404 page | 404 `request_not_found` |
 | Unexpected | 500 page with Reference | 500 `server_error` |
 
-Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `confirm-cancelled`, `confirm-closed` or `take-over` (S7). Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. `StoreTransitionRequest::getRedirectUrl()`, `UpdateAssigneeRequest::getRedirectUrl()` and the web `DomainRuleException` renderer read it to choose the confirm page or the detail page.
+Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `confirm-closed` or `take-over` (S7). Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read it to choose the confirm page or the detail page; the web `DomainRuleException` renderer always redirects to the detail page.
 
 ## Curl Walkthrough
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
-This is the README walkthrough, labelled "macOS, Linux, Git Bash or WSL". Its 13 steps cover the core path (token, state filter, Assign to Me, a valid and an invalid change, another requester's request, create, revoke) plus the 401, 400 and 403 cases. Seed numbers follow [Seed Data](03-domain-and-data-design.md#seed-data). M6 runs it once on fresh seeds.
+This is the README walkthrough, labelled "macOS, Linux, Git Bash or WSL". Its 13 steps cover the core path (token, state filter, a valid change that also assigns the request, Assign to Me, an invalid change, another requester's request, create, revoke) plus the 401, 400 and 403 cases. Seed numbers follow [Seed Data](03-domain-and-data-design.md#seed-data). M6 runs it once on fresh seeds.
 
 | Core Path Stage | Steps |
 |---|---|
 | Get a token | 1 |
 | List with a state filter | 3 (valid), 4 (invalid) |
-| Assign | 6 |
-| A valid transition | 7 |
+| A valid transition (Start Work, which also assigns) | 6 |
+| Assign | 7 |
 | An invalid transition (409) | 9 |
 | Another requester's request (404) | 11 |
 | Create | 12 (a requester creates; agents get 403 at step 8) |
 | Revoke the token | 13 |
 
-The README opens it with: "Run `composer demo:reset` first (Docker: `docker compose exec app php artisan migrate:fresh --seed`). The walkthrough changes SR-0019, so a second run returns 409 at Start Work."
+The README opens it with: "Run `composer demo:reset` first (Docker: `docker compose exec app php artisan migrate:fresh --seed`). The walkthrough changes SR-0019 and SR-0020, so a second run returns 409 at Start Work."
 
 Commands use the published demo password literally, double-quote every header because tokens contain `|`, and write ids explicitly (SR-0019 is id 19). The token is read without jq; `-i` prints the status line and headers.
 
@@ -695,23 +671,23 @@ Expect 400 `invalid_query_parameter`: "1 query parameter is invalid: state."
 curl -s -i "$BASE/requests/19" -H "Authorization: Bearer $TOKEN"
 ```
 
-SR-0019 is New and unassigned: `actions.assign_to_me` is true, `actions.transitions` is empty, and `history` holds one `created` entry.
+SR-0019 is New and unassigned: `actions.assign_to_me` is true, `actions.transitions` offers only Start Work (`"action": "start"`, `"note_required": false`), because starting work on an unassigned request assigns it to you, and `history` holds one `created` entry.
 
-**6. Assign to Me on SR-0019 (200)**
-
-```bash
-curl -s -i -X PUT "$BASE/requests/19/assignee" -H "Authorization: Bearer $TOKEN"
-```
-
-`assigned_agent` is now Avery Agent, `actions.transitions` offers Start Work and Cancel Request, and `history` gains an `assignee_changed` entry.
-
-**7. Start Work on SR-0019 (200)**
+**6. Start Work on SR-0019 (200)**
 
 ```bash
 curl -s -i -X POST "$BASE/requests/19/transitions" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"to_state":"in_progress"}'
 ```
 
-`state` is `in_progress` and `history` gains a `state_changed` entry. On a second run this step returns 409 `invalid_transition`: "SR-0019 is already In Progress."
+`state` is `in_progress`, `assigned_agent` is Avery Agent and `assigned_at` equals `updated_at`; `history` gains two entries with the same `created_at`: `assignee_changed` (from none to Avery Agent), then `state_changed` (New to In Progress). On a second run this step returns 409 `invalid_transition`: "SR-0019 is already In Progress."
+
+**7. Assign to Me on SR-0020 (200)**
+
+```bash
+curl -s -i -X PUT "$BASE/requests/20/assignee" -H "Authorization: Bearer $TOKEN"
+```
+
+`assigned_agent` is now Avery Agent and `state` stays `new`; `actions.assign_to_me` is false, `actions.transitions` offers Start Work, and `history` gains an `assignee_changed` entry. A second run returns 200 with no change.
 
 **8. Submit a Request as Avery (403)**
 
@@ -727,7 +703,7 @@ Expect 403 `forbidden`: "Only requesters can submit requests."
 curl -s -i -X POST "$BASE/requests/17/transitions" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"to_state":"closed"}'
 ```
 
-SR-0017 is New and assigned to Avery Agent. Expect 409 `invalid_transition`: "SR-0017 cannot move from New to Closed. Allowed next states: In Progress | Cancelled."
+SR-0017 is New and assigned to Avery Agent. Expect 409 `invalid_transition`: "SR-0017 cannot move from New to Closed. Allowed next states: In Progress."
 
 **10. Get a Token as Robin Requester (201)**
 

@@ -1,8 +1,10 @@
 # F07 | REST API
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
 
-> **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-03 (time box and cut line)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (assigned agent only, plus row 1)
 
 ## In Short
 
@@ -20,7 +22,7 @@ The introduction asks for "a REST API" (RG.3), and feature 4's "assign a request
 
 ## What It Means
 
-- **"At least list, view, create and change the state"** is a floor. The plan adds Assign to Me and Take Over (an agent must hold a request before changing it, D-07), the history endpoint, token issue and revoke, and `/me` and `/meta`.
+- **"At least list, view, create and change the state"** is a floor. The plan adds Assign to Me and Take Over (an agent must hold a request before changing it, D-07, or take it by starting work while it is unassigned), the history endpoint, token issue and revoke, and `/me` and `/meta`.
 - **"Appropriate HTTP methods":** a state change is a command checked against the lifecycle and recorded in History, so it is a POST to `/transitions`; assigning yourself is an idempotent PUT. No PATCH, no request deletion (A-05).
 - **"Status codes (for example ...)":** examples, not a complete list; each of the six is documented and tested, and A-15 states the choices (D-15, D-16, D-17).
 - **"Document the endpoints":** the README API Reference is primary (D-27); the OpenAPI 3.1 file is a Should, and Postman imports it, so there is no Postman collection.
@@ -56,10 +58,6 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 | R7.13 | (convenience) | S | `GET /api/v1/me` returns the current user and role; `GET /api/v1/meta` returns states, lifecycle rules, categories, priorities and roles. | T-076, T-079 |
 | RC.5 | "unexpected failures show a generic message plus a correlation ID; details go only to server logs" | RC | Web 500 page and API 500 JSON are generic and carry the correlation ID, whatever `APP_DEBUG` says; the log line carries the same ID and the stack trace. | T-034, T-115, T-116, T-117, T-118, T-152 |
 
-R7.5, R7.9 and R7.13 depend on the lifecycle rules:
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 **Given, When, Then:**
 
 - **R7.3 (brief test T-003):** Given Riley Requester's request, when Robin Requester calls `GET /api/v1/requests/{id}` for it, then the response is 404 `request_not_found` ("Request not found."), equal to Robin's response for a missing id apart from `correlation_id`; Robin's history, transition and assignment calls get 404 and change nothing.
@@ -71,7 +69,7 @@ R7.5, R7.9 and R7.13 depend on the lifecycle rules:
 - **Throttling:** `sign-in` on token issuance (5 per minute per email and IP, 20 per minute per IP); `api` elsewhere (60 per minute per user); keys are HMAC-SHA-256 digests (A-20).
 - **Visibility before permission (D-16):** the route binding resolves `{serviceRequest}` through `visibleTo`, so an invisible request is 404 on every endpoint; 403 is for visible requests the role or assignment does not allow.
 - **First failure wins:** 400 `malformed_json` → 401 → 429 → 404 → 403 → 422 → domain checks (lifecycle before role) → 2xx.
-- **Domain:** transitions follow `Lifecycle::rules()`; the assignee is always the caller (Take Over needs `take_over_from`); each change is one transaction with a compare-and-swap and an append-only history entry. Home: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md); see [F04](F04-work-a-request.md), [F05](F05-lifecycle-rules.md), [F06](F06-history.md).
+- **Domain:** transitions follow `Lifecycle::rules()`; the assignee is always the caller (Take Over needs `take_over_from`); each command is one transaction with a compare-and-swap and an append-only history entry per change (Start Work on an unassigned request records the assignment, then the state change). Home: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md); see [F04](F04-work-a-request.md), [F05](F05-lifecycle-rules.md), [F06](F06-history.md).
 - **Correlation ID (RC.5, D-19):** a ULID in `X-Correlation-ID` on every response and `correlation_id` in errors; inbound values are ignored; logs carry the ID and stack trace, never bodies, passwords, tokens or emails. Home: [Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md).
 
 ## Screens and Copy
@@ -80,7 +78,7 @@ The API has no screens. Its reader-facing surface is the README API Reference: A
 
 - **Endpoints:** Who values "Anyone", "Signed In", "Requester", "Agent", "Owner or Agent" and "Per the Lifecycle", between `<!-- api-endpoints:start -->` and `<!-- api-endpoints:end -->` (T-167), with the note "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19."
 - **Status Codes:** the table plus four explanations, such as "Why 404 and Not 403 for Another Requester's Request?" (README plan: [Project Plan](../plans-and-milestones/02-project-plan.md)).
-- **Curl Walkthrough:** 13 steps on fresh seeds, built on the provisional lifecycle; home in [API Design](../plans-and-milestones/04-api-design.md).
+- **Curl Walkthrough:** 13 steps on fresh seeds, one of them a Start Work that also assigns the request; home in [API Design](../plans-and-milestones/04-api-design.md).
 - **Web counterparts:** the S8 500 page ("Something Went Wrong", "Reference: :reference | :time") is RC.5's web half ([S8 Error Pages](../wireframes/S8-error-pages.md)).
 
 ## API
@@ -89,7 +87,7 @@ The base path is `/api/v1`, and every response is JSON. The ten endpoints group 
 
 Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
-**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Provisional codes: the copy of the brief received had no lifecycle table (README, assumption A-01)."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
+**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
 
 ## Data
 
@@ -113,7 +111,7 @@ Body field rules and 422 messages belong to [F02](F02-submit-a-request.md), [F04
 | 500 `server_error` | "Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference :reference." |
 | 503 `service_unavailable` | "The tracker is down for maintenance. Try again in a few minutes." |
 
-The `state` parameter's message lists the state codes, which follow the provisional lifecycle (D-05).
+The `state` parameter's message lists the five state codes (D-05): "Choose a valid state: new | in_progress | on_hold | resolved | closed."
 
 ## Edge Cases
 
@@ -133,14 +131,10 @@ The `state` parameter's message lists the state codes, which follow the provisio
 
 Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md). The brief's mandatory test T-003 belongs here; brief tests T-001 and T-002 ([F09](F09-automated-tests.md)) also run over `/transitions`.
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-T-020 and T-079 follow the hand-written fixture unchanged; T-001 and T-002 re-pick their example pairs.
-
 | ID | Layer | Intent | Tier | Milestone |
 |---|---|---|---|---|
 | T-003 | API | **Brief test:** another requester's request is 404, as for a missing id | Must | M3 |
-| T-020 | API | Transition matrix over HTTP: allowed → 200; others → 409, nothing written | Must | M3 |
+| T-020 | API | Transition matrix over HTTP: allowed → 200; the other role's pairs → 403; others → 409, nothing written | Must | M3 |
 | T-030 | API | Combined errors follow the documented precedence | Should | M3 |
 | T-034 | INT | A failing history insert rolls the change back | Should | M1 |
 | T-040 | API | Assign to Me: 200, `assigned_at` set, `assignee_changed` entry | Must | M3 |
@@ -154,6 +148,7 @@ T-020 and T-079 follow the hand-written fixture unchanged; T-001 and T-002 re-pi
 | T-076 | API | `/me` returns id, name, email, role and role label | Should | M3 |
 | T-078 | API | Revoke → 204; the token then gets 401 | Must | M3 |
 | T-079 | API | `/meta` rules equal the fixture | Should | M5 |
+| T-195 | API | Start Work on an unassigned request assigns it: two entries | Must | M3 |
 | T-085 | API | A requester's list holds only their own requests | Must | M3 |
 | T-088 | API | Invalid state filters → 400 `invalid_query_parameter`, never 500 | Must | M3 |
 | T-110 | API | An `Accept: */*` client gets a JSON 401, not a redirect | Must | M3 |
@@ -176,13 +171,13 @@ T-020 and T-079 follow the hand-written fixture unchanged; T-001 and T-002 re-pi
 
 ## Open Questions and Assumptions
 
-Sam settled these questions on 2026-12-06; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md).
+Sam settled these questions on 2026-12-06, and Q-01 and Q-05 again on 2026-12-07 with the official table; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md).
 
 | ID | Effect on F07 |
 |---|---|
-| Q-01 (answered 2026-12-06: cannot be obtained) | Only if the official table ever turns up: it changes the rules behind `/transitions`, `actions`, `/meta` and the walkthrough; no route or controller changes |
+| Q-01 (answered 2026-12-07: the official table) | The rules behind `/transitions`, `actions`, `/meta` and the walkthrough follow it; no route or controller depends on it |
 | Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops OpenAPI, then `/meta`; the under-10-hours cuts to `/me`, `/meta` and `/history` do not apply |
-| Q-05 (answered 2026-12-06: assigned agent only) | `not_assignee` stays (D-07); any-agent rules would set `assignedAgentOnly` to `false` |
+| Q-05 (answered 2026-12-06: assigned agent only) | `not_assignee` stays (D-07); Start Work on an unassigned request assigns the caller (rule 1; `assigns_if_unassigned` in `/meta`) |
 | Q-06 (answered 2026-12-06: 422 and 404) | Each is a one-line switch (D-15, D-16; `ApiErrorResponse::VALIDATION_STATUS` for D-15); about 60 assertions follow |
 | A-15 | The README states the status-code policy |
 | A-19 | Clients are scripts and tools, so CORS stays closed |
@@ -198,4 +193,3 @@ Sam settled these questions on 2026-12-06; details are in the [Requirements Revi
 - [ ] `composer ci` is green; M3 closes with `feat: add versioned JSON API`.
 - [ ] The Curl Walkthrough runs as written on fresh seeds (M6).
 - [ ] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint.
-- [ ] If the official table ever turns up: the provisional examples, the walkthrough and the OpenAPI `State` description are updated.

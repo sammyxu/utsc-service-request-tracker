@@ -1,8 +1,10 @@
 # F08 | Database
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 (configuration) | M1 (schema) | M2 (seeders) | M5 (README Data Model) | **Requirements:** R8.1 to R8.7 | RG.2 | RG.12 | RC.3 | RC.4 | RC.10
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 (configuration) | M1 (schema) | M2 (seeders) | M5 (README Data Model) | **Requirements:** R8.1 to R8.7 | RG.2 | RG.12 | RC.3 | RC.4 | RC.10
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle behind the seed stories) | Q-01 (official lifecycle table) | Q-03 (time box and cut line)
+> **Settled 2026-12-06:** Q-03 (time box and cut line)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle behind the seed stories)
 
 ## In Short
 
@@ -10,7 +12,7 @@
 - No SQLite-only SQL except two driver-guarded history triggers, so MySQL or PostgreSQL need only configuration changes.
 - Committed migrations create `users`, `service_requests` and `history_entries` plus the framework tables, with restrictive foreign keys, NOT NULL constraints and named indexes; all roll back cleanly.
 - One command (`composer setup` or `composer demo:reset`) seeds four fictional accounts and 20 requests replayed through the three actions; seeding twice duplicates nothing, and `DemoSeeder` refuses to run outside `local` and `testing`.
-- The seeds cover every state, category and priority and both brief examples (SR-0019, SR-0020); their stories follow the provisional lifecycle. Schema and seed rows: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md#data-model).
+- The seeds cover every state, category and priority and both brief examples (SR-0019, SR-0020); their stories follow the official lifecycle. Schema and seed rows: [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md#data-model).
 
 ## The Brief Says
 
@@ -24,7 +26,7 @@ The introduction's "a small web application with a database" (RG.2) and its two 
 - **"(for example SQLite, MySQL or PostgreSQL)":** any relational database is fine. Portability (R8.2) is checked by code review; MySQL 8.4 and PostgreSQL 17 CI jobs are [Stretch](../plans-and-milestones/02-project-plan.md#stretch).
 - **"Include the schema or migrations":** the migrations are the schema (R8.3), and the README adds the Mermaid ERD (R8.7).
 - **"and seed data":** the demo accounts that feature 1 needs, plus 20 requests that put every state and the main paths on screen; replaying them through the actions proves each path is legal (D-23).
-- **Not included:** `ENUM` or `CHECK` constraints; deleting requests or users (requests are cancelled); a stored request number (D-12); the skeleton's `password_reset_tokens` table and `test@example.com` user.
+- **Not included:** `ENUM` or `CHECK` constraints; deleting requests or users (a request that is no longer needed is resolved; A-24); a stored request number (D-12); the skeleton's `password_reset_tokens` table and `test@example.com` user.
 - **Assumptions:** A-05 | A-12 | A-13 | A-18 (effects under [Open Questions and Assumptions](#open-questions-and-assumptions)).
 
 ## User Stories
@@ -52,10 +54,6 @@ Types: E explicit | I implicit | S suggested | RC project constraint. The R8 row
 | RC.3 | ".env is never committed; .env.example holds no secrets; APP_KEY is generated at install" | RC | `.gitignore` covers `.env*` except `.env.example`; `.env.example` has an empty `APP_KEY` and no secret values; CI fails if `.env` is tracked. | T-177 |
 | RC.4 | "the demo seeder must refuse to run in production" | RC | `DemoSeeder` throws outside `local` and `testing`, even with `--force`. | T-162 |
 | RC.10 | "obviously fictional people and reserved domains (example.com or .test)" | RC | Seeds and factories use fictional names at `example.com`; no Canadian identifiers of any kind. | T-163 |
-
-R8.5, R8.6 and RG.12 depend on the seed stories:
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Given, When, Then:**
 
@@ -85,7 +83,7 @@ F08 has no screens; its data is what every screen shows first ([Wireframes](../w
 F08 adds no endpoints; the API writes these tables only through the shared actions ([F07](F07-rest-api.md), [API Design](../plans-and-milestones/04-api-design.md)).
 
 - **Demo accounts:** `POST /api/v1/tokens` with a seeded email and `demo-password` returns 201; `readme-smoke` reads both from the README Demo Accounts table, then expects a non-empty `data` from `GET /api/v1/requests`.
-- **Ids:** requests get ids 1 to 20 in submission order, so "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." SR-0001 to SR-0011 write 46 history entries, so SR-0012's are ids 47 to 50 ([Request Representation](../plans-and-milestones/04-api-design.md#request-representation)).
+- **Ids:** requests get ids 1 to 20 in submission order, so "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." SR-0001 to SR-0011 write 50 history entries, so SR-0012's are ids 51 to 54 ([Request Representation](../plans-and-milestones/04-api-design.md#request-representation)).
 - **Failures:** an out-of-range id is 404, never 500 (T-113); a failed write rolls back and returns the generic 500 `server_error` with the correlation ID (T-034, T-117).
 
 ## Data
@@ -100,18 +98,16 @@ Columns, types, defaults, indexes and the ERD: [Data Model](../plans-and-milesto
 | `personal_access_tokens` | API tokens | From `php artisan install:api`; `token` string(64) unique (SHA-256 digest) |
 | `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Sessions; rate limiter | Skeleton tables; the `jobs` tables are kept, unused |
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 | Seeded | Coverage |
 |---|---|
 | Accounts | 4 (ids 1 to 4): Riley Requester and Robin Requester (Requester), Avery Agent and Alex Agent (Agent), at `first.last@example.com` |
 | Requests | 20, oldest first, from "D-21 09:15" (21 days before seeding, Toronto time; not decision D-21) to "now -2 h" |
-| States | New 4 (2 unassigned), In Progress 4, On Hold 2, Resolved 3, Closed 3, Cancelled 4 |
+| States | New 4 (2 unassigned), In Progress 4, On Hold 3, Resolved 4, Closed 5 |
 | Categories and Priorities | Hardware 6, Software 4, Account & Access 4, Network 4, Other 2 \| High 5, Medium 8, Low 7 |
-| People | Riley 10, Robin 10 \| Avery 9, Alex 8, unassigned 3 |
-| History | 70 entries, counted from the paths |
+| People | Riley 10, Robin 10 \| Avery 9, Alex 9, unassigned 2 |
+| History | 74 entries, counted from the paths |
 
-SR-0019 and SR-0020 are the brief's examples (RG.12); SR-0018 has a 119-character title and a three-line description written with `\n` escapes; SR-0012 records a Take Over. Rows, descriptions and paths: [Sample Requests](../plans-and-milestones/03-domain-and-data-design.md#sample-requests); test factories: [Factories (Tests Only)](../plans-and-milestones/03-domain-and-data-design.md#factories-tests-only).
+SR-0019 and SR-0020 are the brief's examples (RG.12); SR-0018 has a 119-character title and a three-line description written with `\n` escapes; SR-0012 records a Take Over; SR-0002, SR-0004, SR-0009 and SR-0011 show Start Work assigning an unassigned request. Rows, descriptions and paths: [Sample Requests](../plans-and-milestones/03-domain-and-data-design.md#sample-requests); test factories: [Factories (Tests Only)](../plans-and-milestones/03-domain-and-data-design.md#factories-tests-only).
 
 ## Validation and Errors
 
@@ -121,7 +117,7 @@ F08 adds no input fields: the rules for what it stores (title 5 to 120 character
 |---|---|
 | `DemoSeeder::run()` outside `local` and `testing` | `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')` |
 | `composer setup` without Argon2id (exit code 1) | "This PHP build cannot hash passwords with Argon2id. Use a PHP build with Argon2 or sodium support, or the Docker quick start." |
-| `Tests\TestCase::createApplication()` on a non-test database | `RuntimeException('Tests must use an in-memory or test database; refusing to use '.$db.'.')` |
+| `Tests\TestCase::createApplication()`, unless the effective database (read the way Laravel's `DatabaseManager` parses the default connection, so a `DB_URL` is applied first) is in-memory or its name (for SQLite, the file name, not a folder) contains `test` | `RuntimeException('Tests must use an in-memory or test database; refusing to use '.$database.'.')` |
 | SQLite trigger on raw `UPDATE` or `DELETE` | `RAISE(ABORT, 'history_entries is append-only')` |
 
 Requesters and agents never see these; a database failure shows only the generic 500 with its reference (RC.5).
@@ -136,15 +132,13 @@ Requesters and agents never see these; a database failure shows only the generic
 | Raw `UPDATE` or `DELETE` on `history_entries` | The SQLite trigger aborts it | T-107 |
 | Deleting a request that has history | The foreign key refuses | T-169 |
 | Two writers at once | PHP 8.4+ serializes writers with IMMEDIATE transactions; on 8.3, "database is locked" is retried with a fresh reload | T-033 |
-| A test aimed at a real database | `createApplication()` refuses unless the database is `:memory:` or its name contains `test` | Setup guard |
+| A test aimed at a real database | `createApplication()` checks the effective database, read the way Laravel's `DatabaseManager` parses the default connection (so a `DB_URL` is applied first), and refuses unless it is in-memory (`:memory:`) or its name (for SQLite, the file name, not a folder) contains `test` | Setup guard |
 | `DatabaseTruncation`, `migrate:fresh` or `db:wipe` in a test | Never used: the trigger blocks `DELETE FROM`, and `db:wipe` runs `VACUUM` inside the test transaction and fails | T-161, T-168 |
-| The official table changes the states | No migration (`state` is `string(32)`) | T-164, re-run |
+| A later lifecycle change renames or adds states | No migration (`state` is `string(32)`) | T-164, re-run |
 
 ## Tests
 
 Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seeders-and-readme-t-160-to-t-169). None of the brief's three mandatory tests belongs here; they build their data through the actions, not the seeds ([F09](F09-automated-tests.md)).
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 | ID | Layer | Intent | Tier | Milestone |
 |---|---|---|---|---|
@@ -153,7 +147,7 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seede
 | T-161 | CLI | Seeding twice creates no duplicates, and passwords still work | Should | M2 |
 | T-162 | CLI | `DemoSeeder` refuses outside `local` and `testing`, even with `--force`; nothing written | Must | M2 |
 | T-163 | CLI | Seeded and factory-made people use `example.com` only; no identifier-like values | Should | M2 |
-| T-164 | CLI | **PROVISIONAL:** every seeded history is a legal fixture path ending at the current state; seeds cover every state, category and priority | Should | M2 |
+| T-164 | CLI | Every seeded history is a legal fixture path ending at the current state; seeds cover every state, category and priority | Should | M2 |
 | T-168 | CLI | Migrations roll back and re-run cleanly (`migrate:rollback`, then `migrate`) | Must | M2 |
 | T-169 | INT | Foreign keys are enforced (a request with history cannot be deleted) | Could | M1 |
 | T-177 | STATIC | `.env.example` has an empty `APP_KEY`, `APP_DEBUG=false` and no secrets; no tracked app key literal; `.dockerignore` lists `.env` and `database/*.sqlite*` | Should | M0 |
@@ -162,13 +156,13 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seede
 
 ## Open Questions and Assumptions
 
-Sam settled these questions on 2026-12-06; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md#open-questions).
+Sam settled these questions on 2026-12-06, and the lifecycle table answered Q-01 and Q-04 again on 2026-12-07; details are in the [Requirements Review](../plans-and-milestones/01-requirements-review.md#open-questions).
 
 | ID | Effect on F08 |
 |---|---|
-| Q-01 (answered 2026-12-06: cannot be obtained) | Only if the official table ever turns up: it re-derives the `DemoSeeder` story paths (SR-0001, SR-0002, SR-0004, SR-0006, SR-0007 and SR-0009 use requester rules), then `composer demo:reset`; no migration changes |
-| Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops the Docker path first and `readme-smoke` last from the queue, then Should tests not yet written. The under-10-hours [minimal lifecycle](../plans-and-milestones/03-domain-and-data-design.md#minimal-fallback) does not apply, so the seed paths stay |
-| Q-04 (answered 2026-12-06: requester rights stay) | The six seeds that use requester rules stay as planned (D-05) |
+| Q-01 (answered 2026-12-07: the official table) | The `DemoSeeder` story paths follow it: SR-0002, SR-0004, SR-0009 and SR-0011 (cancellations before) were re-derived, and every path replays cleanly; no migration changes |
+| Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops the Docker path first and `readme-smoke` last from the queue, then Should tests not yet written. The Under 10 Hours tier keeps the official lifecycle, so the seed paths stay |
+| Q-04 (answered 2026-12-07 by the table) | Requesters confirm (SR-0001, SR-0004, SR-0007) and reopen (SR-0006) in the seeds; none cancels |
 | A-05 | No delete paths; every foreign key restricts deletion |
 | A-12 | The number is derived from the id and never stored |
 | A-13 | Timestamps are stored in UTC and shown in Toronto time |
@@ -187,4 +181,3 @@ Sam settled these questions on 2026-12-06; details are in the [Requirements Revi
 - [ ] The README shows the ERD, and its Demo Accounts table and notice match the seeder.
 - [ ] `git log -p` shows no `.env` or database files (M6).
 - [ ] `composer ci` is green; M2 closes with `feat: add session sign-in and demo seeders`.
-- [ ] If the official table ever turns up: the seed paths are re-derived and replay cleanly, and T-164 passes.

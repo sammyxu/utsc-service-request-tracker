@@ -6,7 +6,7 @@
 
 - The log records where AI tools were used on the Campus IT Service Request Tracker, what they produced, and how the output was checked.
 - It is a living record: Sam adds one entry per working session or significant task (see How to Add an Entry).
-- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), and the third the walkthrough in which Sam settled the open decisions and brief questions. No application code has been written yet.
+- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), the third the walkthrough in which Sam settled the open decisions and brief questions, and the fourth the update of the planning documents to the brief's official lifecycle table. No application code has been written yet.
 - The README's AI Usage section will be written from this log. Section 5 of the brief cannot be obtained (Q-02), so the section follows the plan's default structure.
 - The approach to AI usage is set out in [AI Usage Approach](plans-and-milestones/02-project-plan.md#ai-usage-approach).
 
@@ -54,3 +54,15 @@ Add one entry per working session or significant task: the date, the tool and mo
 - **Decided by Sam:** every recommended option. Sam also reported that the lifecycle table and sections 1, 3, 4 and 5 are missing from Sam's copy of the brief and cannot be obtained, because the brief's author cannot be contacted (Q-08), and confirmed about 30 hours or more of available time. Claude Code made no decision on Sam's behalf.
 - **Produced:** the answers recorded across 28 planning documents: decision statuses, open questions, the M0 and M6 gates, the lifecycle callouts, the risks and the README plan for the genuine-gap case.
 - **Verified by:** a scripted all-or-nothing edit in which every replacement had to match exactly once, a sweep for leftover "waiting" and "when the table arrives" wording, and the link and anchor checker.
+
+### 2026-12-07 | Official Lifecycle Table Drop-In
+
+- **Tool:** Claude Code in VS Code, Claude Opus 5.5, in a multi-agent workflow: one agent wrote a change specification from the table and Sam's decisions, reviewers challenged it and it was revised, writer agents applied it file by file, and reviewers checked the result.
+- **Asked:** Sam supplied the brief's lifecycle table as a screenshot while M0 was being built, and asked for it to replace the provisional lifecycle in the planning documents before M1.
+- **Process:**
+  1. The table was transcribed verbatim into the requirements review, with Sam's decisions: "Agent" means the request's assigned agent (D-07), plus row 1, which assigns an unassigned request to the agent who starts work on it.
+  2. A change specification derived the lifecycle (five states, seven rules over six edges), the 25-pair matrix, the history entries, the seeds, the API copy, the tests, the screens and the assumptions, and listed every passage to change. A PHP rule sketch checked the matrix and the actions per viewer, a replay checked the 20 re-derived seed paths, and Mermaid 11.16 rendered the diagrams.
+  3. Writer agents applied it file by file; the provisional callouts, the Cancelled state and the genuine-gap wording were removed.
+- **Decided by Sam:** the table itself, the reading of "Agent" and row 1, and that the rest of the brief is still unavailable. The points the table leaves open are recorded as DP-18 and DP-19, on their proposed defaults.
+- **Produced:** updates to the planning documents, feature specs and wireframes (no application code), and two comment edits in `public/css/tokens.css` (no token values).
+- **Verified by:** a scripted sweep for leftover cancel and provisional wording (the grep in the specification's Final Check), the link and anchor checker over docs/, `php .claude/skills/uoft-brand/scripts/contrast.php` (exit 0), the rule sketch and seed replay from the specification, and five independent audits with an adversarial verifier each. **Sam's review of the changes is pending.**

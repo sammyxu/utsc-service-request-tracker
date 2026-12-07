@@ -1,16 +1,18 @@
 # Project Plan
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Plans and Milestones Overview](README.md) | [Requirements Review](01-requirements-review.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Milestones](07-milestones.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Plans and Milestones Overview](README.md) | [Requirements Review](01-requirements-review.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Milestones](07-milestones.md)
 
-> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (Blade, no Node build) | D-05 (provisional lifecycle) | D-07 (assigned agent only) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-02 (section 5, AI use) | Q-03 (sections 1, 3 and 4)
+> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (Blade, no Node build) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-02 (section 5, AI use) | Q-03 (sections 1, 3 and 4)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table, supplied by Sam) | D-05 (the official lifecycle) | D-07 (assigned agent only, plus row 1)
 
 ## In Short
 
 - One Laravel 13 application (PHP 8.3+, SQLite) serves server-rendered Blade pages to requesters and agents and a versioned JSON API at `/api/v1`. Both share one domain core: three actions, one policy and one declarative lifecycle.
-- Each state change is one transaction: a compare-and-swap update, then an append-only history entry.
-- The pasted brief lacks its lifecycle table, and Sam confirmed on 2026-12-06 that it cannot be obtained, so the provisional six-state lifecycle (D-05) is built and submitted, stated in the README as assumption A-01. If the table ever turns up, applying it takes about two hours.
+- Each state change is one transaction: a compare-and-swap update, then an append-only history entry (after an assignment entry when Start Work also assigns the request).
+- The pasted brief lacked its lifecycle table; Sam supplied it on 2026-12-07, before M1, so the app implements the brief's five-state lifecycle directly (D-05) and the provisional lifecycle is never built.
 - Seven milestones: about 31 hours for the Must path, plus a post-Must queue of about 4.5 hours, cut from the end if time runs short.
-- 34 decisions; the seven that needed Sam's confirmation were confirmed on 2026-12-06.
+- 34 decisions; the seven that needed Sam's confirmation were confirmed on 2026-12-06, and D-05 and D-07 again on 2026-12-07 with the official table.
 - Security and accessibility from the first commit: Argon2id, AES-256-GCM, strict CSP, no Alpine, WCAG 2.1 AA with a session time-out warning.
 
 ## Goals and Non-Goals
@@ -21,7 +23,7 @@
 - Enforce each rule once: web and API share the same Form Requests, policy and actions (D-03).
 - Let reviewers install, run and verify everything from the README with PHP and Composer alone (or Docker). `composer test` works straight after `composer install` on a bare clone, with no Node, database server or network access.
 - Meet the project constraints, not required by the brief but binding on the design (RC.1 to RC.12 in the [Requirements Review](01-requirements-review.md)), from Argon2id and AES-256-GCM to WCAG 2.1 AA and Canadian English.
-- Keep the missing lifecycle cheap to replace: two rule files and one hand-written fixture, then the seeds, copy and docs.
+- Keep the lifecycle cheap to change: two rule files and one hand-written fixture, then the seeds, copy and docs.
 - Disclose AI use honestly and specifically, from a log kept from day one (D-33).
 
 ### Non-Goals
@@ -38,15 +40,13 @@ The design came from seven specialist analyses (requirements, domain, REST API, 
 
 What the review changed most:
 
-- **The full brief became a gate:** an M0 exit criterion, met on 2026-12-06 when Sam confirmed that the lifecycle table and sections 1, 3, 4 and 5 are missing from Sam's copy and cannot be obtained; M1 builds the provisional lifecycle, and the M6 submission gate's genuine-gap case applies.
+- **The full brief became a gate:** an M0 exit criterion, met on 2026-12-06 with Sam's go-ahead on the defaults for the missing parts; the lifecycle table then arrived on 2026-12-07, before M1, so M1 builds the official lifecycle.
 - **Must first, then a queue cut from the end:** about 31 Must hours, a 4.5-hour post-Must queue, a cut-line trigger at hour 20 and an under-10-hours tier.
 - **The session time-out warning became Must:** WCAG 2.2.1 is Level A, inside AODA's WCAG 2.0 AA floor.
-- **Scope moved into Must:** `GET .../history`, `DELETE /api/v1/tokens/current`, Take Over, the five requester rules and six tests.
+- **Scope moved into Must:** `GET .../history`, `DELETE /api/v1/tokens/current`, Take Over, the requester rules (the official table's Confirm Resolution and Reopen Request) and six tests.
 - **Fixes checked against the framework:** `composer test` passes on a bare clone; the compare-and-swap uses `whereNullSafeEquals()`; the 419 design follows Laravel 13's `Sec-Fetch-Site` check; limiter keys are HMAC-SHA-256 digests; the weak-crypto guard catches `'AES-256-CBC'`.
 
 ## Scope
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
 
 **Rule of thumb:** anything outside features 1 to 10 that does not make one of them easier to verify goes to What I Would Improve with More Time, with a one-line approach.
 
@@ -59,8 +59,8 @@ Required by the brief; acceptance criteria are in the [feature specs](../feature
 | F1 Sign-In and Roles | Sign In and Sign Out (session guard); two roles; four seeded demo accounts documented in the README; API tokens with revocation; role enforcement on every route |
 | F2 Submit a Request | New Request form (title, description, category, priority) with server validation, error summary and inline errors; API create |
 | F3 View Requests | My Requests (own only), Request Queue (all, filter by state), detail page with all seven display items; API list and view |
-| F4 Work a Request | Assign to Me; Take Over with a confirm step (required while D-07 stands, because there is no unassign); state changes by the assigned agent through buttons derived from the lifecycle |
-| F5 Lifecycle Rules | Server-enforced lifecycle: the official table, or the provisional one with its five requester rules (D-05); every other transition rejected with a clear message; README table and diagram |
+| F4 Work a Request | Assign to Me; Start Work that also assigns an unassigned request (the brief's row 1); Take Over with a confirm step (required while D-07 stands, because there is no unassign); state changes by the assigned agent through buttons derived from the lifecycle |
+| F5 Lifecycle Rules | Server-enforced lifecycle: the brief's official table (D-05), seven rules over six edges; every other transition rejected with a clear message; README table and diagram |
 | F6 History | Append-only history of every state change with who, when, previous and new state, note; shown on the request and in the API |
 | F7 REST API | JSON API under `/api/v1` with list, view, create, assign, change-state and history endpoints and token revocation; documented status codes; README endpoint table, codes and labels, and curl walkthrough |
 | F8 Database | SQLite with committed migrations and seeders; 20 demo requests covering every state |
@@ -74,7 +74,7 @@ Extras that make required features easier to verify:
 
 - Assigned To filter (Anyone | Me | Unassigned) beside the State filter (F3).
 - History of creation and assignment in the same timeline (F6).
-- Confirm pages for changes into a final state (kept unless the time box is under 10 hours); `submit-once.js`; the `confirm-dialog.js` enhancement (post-Must queue).
+- Confirm pages for changes into a final state (kept unless the time box is under 10 hours; Take Over's confirm step is Must scope under F4 and always stays); `submit-once.js`; the `confirm-dialog.js` enhancement (post-Must queue).
 - `GET /api/v1/me`; `GET /api/v1/meta` (post-Must queue); per-request `actions` hints (F7).
 - `docs/api/openapi.yaml` (OpenAPI 3.1) (F7; post-Must queue).
 - Branded error pages (403, 404, 419, 429, 500, 503, plus a 4xx fallback) with the Reference.
@@ -86,7 +86,7 @@ Extras that make required features easier to verify:
 
 ### Out (Named in the README, Not Built)
 
-Email or Teams notifications | comments or conversation threads | agent-only internal notes | attachments | SLAs, due dates, escalation | admin UI for users, roles or categories | SSO implementation (named only) | registration, password reset, 2FA, Remember Me | assigning to another agent, team queues, routing by category | editing or deleting requests | triage edits to category or priority | dashboards and reports | full-text search | real-time updates | auto-close after N days | satisfaction surveys | merging or linking requests | asset inventory links | French interface | multi-role accounts | submitting on someone's behalf | public deployment | configurable workflow engine | webhooks.
+Email or Teams notifications | comments or conversation threads | agent-only internal notes | attachments | SLAs, due dates, escalation | admin UI for users, roles or categories | SSO implementation (named only) | registration, password reset, 2FA, Remember Me | assigning to another agent, team queues, routing by category | editing or deleting requests | cancelling or withdrawing a request (A-24) | triage edits to category or priority | dashboards and reports | full-text search | real-time updates | auto-close after N days | satisfaction surveys | merging or linking requests | asset inventory links | French interface | multi-role accounts | submitting on someone's behalf | public deployment | configurable workflow engine | webhooks.
 
 ### Stretch
 
@@ -111,13 +111,11 @@ Only after everything in scope is done, in this order:
 
 ### Under 10 Hours
 
-Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-and-data-design.md#minimal-fallback) lifecycle and drops further scope; the full list and the tests kept are in [Under 10 Hours](07-milestones.md#under-10-hours).
+Below a 10-hour time box the plan drops further scope but keeps the official lifecycle (the Minimal Fallback was withdrawn on 2026-12-07, because a reduced lifecycle would break brief feature 5); the full list and the tests kept are in [Under 10 Hours](07-milestones.md#under-10-hours).
 
 ## Decisions Register
 
-**Decided** is final for the plan. **Confirmed by Sam** marks the seven decisions that needed Sam's confirmation; Sam confirmed each recommendation on 2026-12-06. Details live in the [domain](03-domain-and-data-design.md), [API](04-api-design.md), [security](05-security-and-privacy-design.md) and [test](06-test-strategy.md) documents.
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+**Decided** is final for the plan. **Confirmed by Sam** marks the seven decisions that needed Sam's confirmation; Sam confirmed each recommendation on 2026-12-06. D-05 and D-07 were confirmed again on 2026-12-07, when Sam supplied the lifecycle table. Details live in the [domain](03-domain-and-data-design.md), [API](04-api-design.md), [security](05-security-and-privacy-design.md) and [test](06-test-strategy.md) documents.
 
 | ID | Title | Decision | Status |
 |---|---|---|---|
@@ -125,9 +123,9 @@ Below a 10-hour time box the plan switches to the [Minimal Fallback](03-domain-a
 | D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
 | D-03 | One Domain Core Shared by Web and API | Shared Form Requests, policy, list query and actions; the UI never calls the API | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
-| D-05 | Provisional Lifecycle: Six States, Nine Edges, Fourteen Rules | Assigned-agent rules on every edge plus five requester rules; `closed` and `cancelled` final | Confirmed by Sam (2026-12-06); the official table cannot be obtained (Q-01) |
+| D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed by hand: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
 | D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the hand-transcribed `tests/Fixtures/lifecycle.php` | Decided |
-| D-07 | Only the Assigned Agent Makes Agent Changes | Other agents get 403 `not_assignee` and must Assign to Me or Take Over first | Confirmed by Sam (2026-12-06) |
+| D-07 | Only the Assigned Agent Makes Agent Changes, and Start Work Assigns an Unassigned Request | Other agents get 403 `not_assignee` and must Take Over first; Start Work on an unassigned New request assigns it to the agent who starts it (the brief's row 1); Assign to Me stays for assigning without starting | Confirmed by Sam (2026-12-06; row 1 confirmed 2026-12-07) |
 | D-08 | Assignment Is a Field: Assign to Me and Explicit Take Over | `assigned_agent_id`; both through `PUT .../assignee`; Take Over has a confirm step; no unassign in v1 | Decided |
 | D-09 | Append-Only History Written in the Same Transaction | `created`, `assignee_changed`, `state_changed`; model guard, no routes, SQLite triggers | Decided |
 | D-10 | Concurrency: Compare-and-Swap with an Optional Expected State | `expected_state` check, then a `whereNullSafeEquals()` update; zero rows is 409 `stale_state` | Decided |
@@ -164,9 +162,9 @@ Sam confirmed all seven on 2026-12-06, choosing the recommended option each time
 
 **D-02 (Q-07).** No reviewer build step, and the strict CSP (D-22) needs no `'unsafe-eval'`, because Alpine's standard build uses the Function constructor and Livewire and Filament bundle it. One test style covers web and API, and every page works without JavaScript. If Tailwind is wanted, the fallback is Vite + Tailwind 4, with Node as a prerequisite.
 
-**D-05 (Q-01, Q-04).** The domain analysis owns the lifecycle; this is its default, modelled on ServiceNow incidents, with the UX screens and copy built on it. Requester rules exercise role-per-rule data, so an official table with requester rows drops in without code changes; removing them deletes five rule rows, six seeds, Guided Tour step 1, the requester screen actions and their tests. Alternatives: agents-only rules (seven rows) or the four-state minimal lifecycle (the under-10-hours tier). Sam confirmed it on 2026-12-06 as the lifecycle to build and submit, because the official table cannot be obtained.
+**D-05 (Q-01, Q-04).** The brief's lifecycle table was missing from the pasted copy, so on 2026-12-06 Sam confirmed a provisional six-state lifecycle modelled on ServiceNow incidents. On 2026-12-07, before M1, Sam supplied the table, and the lifecycle is now that table, read with Sam's decisions of the same day: "Agent" means the request's assigned agent (D-07), and row 1 makes an agent who starts work on an unassigned request its assigned agent. The provisional lifecycle is never built. The rules still vary by role, so the requester rows (Confirm Resolution and Reopen Request) need no special code, and only two production files name state pairs.
 
-**D-07 (Q-05).** One accountable person per request, recorded handoffs, and a match for the brief's separation of "assign" and "move". Letting any agent act is one flag per rule.
+**D-07 (Q-05).** One accountable person per request, recorded handoffs, and a match for the brief's separation of "assign" and "move". The official table's row 1 adds the one exception, which Sam confirmed on 2026-12-07: an agent who starts work on an unassigned New request becomes its assigned agent. A request assigned to someone else still needs Take Over first. Letting any agent act would be one flag per rule.
 
 **D-15 and D-16 (Q-06).** 422 is Laravel's default and RFC 9110's meaning (well-formed content, invalid values); 400 still appears in documented, tested cases (R7.7). A 404 never confirms that someone else's request exists (OWASP API1:2023), with one enforcement point: route binding through `visibleTo`. Five of the seven analyses chose each; the alternatives (400 for all invalid input, 403) follow the brief's example list. Each is a one-line switch; together they affect about 60 assertions and the README Status Codes.
 
@@ -175,7 +173,7 @@ Sam confirmed all seven on 2026-12-06, choosing the recommended option each time
 ### Consequential Trade-Offs
 
 - **D-03:** every rule is enforced once and channel parity is structural (R7.10); a UI consuming the API would add the SPA cookie dance, `innerHTML` risk and more code.
-- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed by hand. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for 14 rules) were rejected.
+- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed by hand from the brief's verbatim table in the [Requirements Review](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03's rule table or the code, so a misreading of the brief in 03 fails as well. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for seven rules) were rejected.
 - **D-08 and D-10:** a field keeps assigning separate from moving, and Take Over prevents deadlock when the assigned agent is away. Compare-and-swap is portable, whereas `lockForUpdate()` is a no-op on SQLite.
 - **D-09:** the query builder bypasses model guards, so SQLite triggers back them up; hash-chained or WORM history was judged disproportionate.
 - **D-21:** changing the hash driver after users exist breaks sign-in under `HASH_VERIFY`, so the literal `'argon2id'` lands before the first seed.
@@ -185,13 +183,11 @@ Sam confirmed all seven on 2026-12-06, choosing the recommended option each time
 
 The analyses disagreed on 57 points, each settled by majority, topic ownership or a binding constraint. The most consequential:
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
 | Topic | Choice | Reason |
 |---|---|---|
-| Requester transitions | Domain set (cancel, confirm, reopen), PROVISIONAL (D-05) | Domain owns the lifecycle; UX built on it; exercises role-per-rule data |
-| Edge set | Nine edges, not seven | Majority; cancelling mid-work is common |
-| Who may change state | Assigned agent only (D-07) | Majority; accountability |
+| Requester transitions | Confirm and reopen only, as the brief's table says (D-05) | The official table settled it on 2026-12-07, replacing the domain analysis's cancel, confirm and reopen set |
+| Edge set | The brief's six edges | The official table, 2026-12-07; it replaced the analyses' nine-edge and seven-edge proposals |
+| Who may change state | Assigned agent only, plus the agent who starts work on an unassigned request (D-07, the table's row 1) | Majority; accountability; Sam's reading of the table's "Agent" (2026-12-07) |
 | Take Over | Explicit Take Over with confirm and `take_over_from` | Prevents deadlock; recorded handoff |
 | Field validation status | 422, with 400 for malformed JSON and queries (D-15) | Majority, Laravel and RFC 9110; Sam confirmed |
 | Another requester's request | 404 identical to missing (D-16) | Majority; no existence leak; Sam confirmed |
@@ -263,16 +259,16 @@ sequenceDiagram
     A->>DB: BEGIN, reload the row
     A->>A: expected_state differs? (409 stale_state)
     A->>L: rulesBetween(from, to) empty? (409 invalid_transition)
-    A->>L: ruleFor(from, to, role) and permits() (403 forbidden or not_assignee)
+    A->>L: ruleFor(from, to, role) and permits(), which also accepts any agent for Start Work on an unassigned request (403 forbidden or not_assignee)
     A->>A: note required and missing? (422 validation_failed)
-    A->>DB: UPDATE where id, state and assigned agent match (0 rows: 409 stale_state)
-    A->>DB: INSERT history entry (state_changed)
+    A->>DB: UPDATE where id, state and assigned agent match, setting the agent when Start Work assigns (0 rows: 409 stale_state)
+    A->>DB: INSERT history entries (assignee_changed first when Start Work assigns, then state_changed)
     A->>DB: COMMIT
     A-->>C: Updated ServiceRequest
     C-->>Agent: Web 302 to the detail page with a flash, or API 200 with the request
 ```
 
-Middleware order: `AssignCorrelationId`, `SecurityHeaders`, the `web` or `api` group, `auth` or `auth:sanctum`, `throttle:api` (429), then route binding. Inside the transaction (`attempts: 3`), each failed domain check throws a `DomainRuleException` subclass and nothing is written; after commit the action logs `service_request.transitioned` with ids and codes only.
+Middleware order: `AssignCorrelationId`, `SecurityHeaders`, the `web` or `api` group, `auth` or `auth:sanctum`, `throttle:api` (429), then route binding. Inside the transaction (`attempts: 3`), each failed domain check throws a `DomainRuleException` subclass and nothing is written; after commit the action logs `service_request.transitioned` with ids and codes only, preceded by `service_request.assigned` when Start Work assigned the request.
 
 ### Directory Tree
 
@@ -283,14 +279,14 @@ utsc-service-request-tracker/
 ├── app/
 │   ├── Actions/       SubmitServiceRequest (creates the request in the initial state plus the `created` entry)
 │   │                  | AssignServiceRequest (Assign to Me and Take Over; compare-and-swap; `assignee_changed` entry)
-│   │                  | TransitionServiceRequest (the only writer of `state`; compare-and-swap; `state_changed` entry)
-│   ├── Enums/         Category | ErrorCode | HistoryEvent | Priority | Role | ServiceRequestState (PROVISIONAL states)
+│   │                  | TransitionServiceRequest (the only writer of `state`; compare-and-swap; `state_changed` entry, after an `assignee_changed` entry when Start Work assigns)
+│   ├── Enums/         Category | ErrorCode | HistoryEvent | Priority | Role | ServiceRequestState (the five states)
 │   ├── Exceptions/    DomainRuleException (abstract) and seven subclasses, one per broken rule (403, 409 or 422)
 │   ├── Http/          Controllers: HealthController | Auth/{Session, KeepAlive} | Web/{ServiceRequest, Assignee, Transition}
 │   │                  | Api/V1/{Token, Me, Meta, ServiceRequest, History, Assignee, Transition}
 │   │                  Middleware: AssignCorrelationId | SecurityHeaders | ForceJsonResponse | RejectMalformedJson
 │   │                  Requests | Resources | Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
-│   ├── Lifecycle/     Lifecycle (PROVISIONAL rule table and queries) | TransitionRule (rule value object; permits())
+│   ├── Lifecycle/     Lifecycle (the official rule table and queries) | TransitionRule (rule value object; permits())
 │   ├── Models/        User | ServiceRequest (number accessor, visibleTo scope) | HistoryEntry (append-only guard)
 │   ├── Policies/      ServiceRequestPolicy (viewAny | view | create | assign | transition)
 │   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding)
@@ -405,14 +401,12 @@ Required checks: `quality` and the 8.3 `tests` leg from M0, the others once they
 
 ## Risks and Mitigations
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
 Likelihood and impact are planning estimates, before mitigation.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| The official lifecycle table cannot be obtained (GAP-1, Q-01; confirmed 2026-12-06), and reviewers hold a table the build does not follow | Certain | High | The provisional lifecycle (D-05), confirmed by Sam, ships with assumption A-01 and the README callout. Rules live in two files checked against a hand-written fixture (D-06), and the README's How to Replace the Lifecycle shows reviewers how their table would drop in (about two hours) |
-| The official table has another shape (an "Assigned" state, no Resolved and Closed split) | Medium | Medium | The drop-in covers these without controller, policy, route, view logic or migration changes |
+| The lifecycle is transcribed wrongly from the brief's table | Low | High | The table is quoted verbatim in 01; the fixture is transcribed by hand, apart from the rule files (D-06); T-013 compares the rules with the fixture and T-166 the README table |
+| The lifecycle changes after M1 (a clarified brief or a reviewer's request) | Low | Medium | Changing the Lifecycle (03): two rule files and the fixture, then seeds, copy and docs; no controller, policy, route, view logic or migration changes |
 | The build takes longer than the time available (GAP-3, Q-03; Sam has about 30 hours or more) | Medium | High | Must first in every milestone; the post-Must queue cut from the end; the cut line at hour 20 |
 | Reviewers expect AI disclosure that section 5 would have specified (GAP-2, Q-02; section 5 cannot be obtained) | Medium | Medium | Full disclosure: log and trailers from M0 (D-33); fixture and brief tests hand-written; the README AI Usage section says section 5 was not in the copy received |
 | Scope creep | High | Medium | The scope rule of thumb; the Out list in the README; Stretch only after everything in scope |
@@ -424,13 +418,11 @@ Likelihood and impact are planning estimates, before mitigation.
 
 ## README Plan
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
-
 Each milestone writes its own README section, starting from a skeleton at M0; acceptance criteria are in [F10 README](../features/F10-readme.md). Headings, in order:
 
 Per-heading content, the Brief Coverage skeleton and the Guided Tour are in [F10 README](../features/F10-readme.md#readme-headings-in-order).
 
-1. **Campus IT Service Request Tracker** (H1): summary and CI badge; a lifecycle callout, because the official table cannot be obtained (the genuine-gap case)
+1. **Campus IT Service Request Tracker** (H1): summary and CI badge
 2. **Contents**
 3. **Quick Start (Native PHP)**
 4. **Quick Start (Docker)**, if the Docker path ships
@@ -440,11 +432,11 @@ Per-heading content, the Brief Coverage skeleton and the Guided Tour are in [F10
 8. **Running the Tests**
 9. **API Reference:** Authentication | Endpoints | Codes and Labels | Status Codes | Errors | Curl Walkthrough
 10. **Architecture Overview:** the paragraph below, the layer diagram, Where to Look First, Key Decisions
-11. **Lifecycle:** state and rule tables, diagram, How to Replace the Lifecycle
+11. **Lifecycle:** state and rule tables (the brief's table as implemented), diagram, Changing the Lifecycle
 12. **Data Model**
 13. **Security Notes**
 14. **Accessibility**
-15. **Assumptions:** A-01 to A-23 (A-01 ships: the genuine-gap case applies)
+15. **Assumptions:** the 25 active assumptions (A-02 to A-26), numbered 1 to 25 without their IDs; A-01 was withdrawn on 2026-12-07
 16. **AI Usage** (exact title)
 17. **What I Would Improve with More Time**
 
@@ -469,7 +461,7 @@ The aim is an honest, specific README AI Usage section that is quick to write. S
 
 ## Future Improvements
 
-The seed list for What I Would Improve with More Time, in priority order; the README keeps the order, one line each.
+The seed list for What I Would Improve with More Time, in priority order; the README keeps the order, one line of reasoning each.
 
 1. **UTORid single sign-on (Shibboleth) or Microsoft Entra ID,** with roles from Grouper groups and a logged break-glass mode: removes local passwords; required for real use.
 2. **Comments between requesters and agents, with agent-only internal notes:** transition notes are the only channel today, and every note is visible to the requester.

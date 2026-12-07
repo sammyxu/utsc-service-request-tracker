@@ -1,8 +1,10 @@
 # F02 | Submit a Request
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1, M3, M4 | **Requirements:** R2.1 to R2.11 (plus RG.4)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M1, M3, M4 | **Requirements:** R2.1 to R2.11 (plus RG.4)
 
-> **Settled 2026-12-06:** D-15 (422 for invalid fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | D-05 (provisional lifecycle: the initial state) | Q-01 (official lifecycle table) | Q-03 (a stack mandate in the missing brief sections)
+> **Settled 2026-12-06:** D-15 (422 for invalid fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | Q-03 (a stack mandate in the missing brief sections)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: the initial state stays New)
 
 ## In Short
 
@@ -37,10 +39,6 @@
 ## Requirements and Acceptance Criteria
 
 Types: E explicit | I implicit | A assumption (documented in the README). E and I are Must.
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Only R2.7 and R2.8 depend on it: they name the initial state, New (`Lifecycle::initialState()`).
 
 | ID | Source (Verbatim) | Type | Acceptance Criterion |
 |---|---|---|---|
@@ -99,7 +97,7 @@ Full copy: [S3 New Request](../wireframes/S3-new-request.md) | [Wireframes](../w
 
 - **S3** (`/requests/new`): page title and H1 "New Request"; back link "Back to My Requests"; intro "Tell us what is wrong and an IT agent will pick it up. All fields are required."; Title, hint "A short summary, for example: Laptop will not connect to the Wi-Fi. 5 to 120 characters."; Description, hint "Include what happened, when it started, what you have tried and any error messages. Do not include passwords. 10 to 5,000 characters."; radio fieldsets Category and Priority; button "Submit Request".
 - **Options** (each with a hint in S3): Hardware (`hardware`) | Software (`software`) | Account & Access (`account_access`) | Network (`network`) | Other (`other`); Low (`low`) | Medium (`medium`) | High (`high`).
-- **Form rules:** `novalidate` while inputs keep `required`; no `maxlength`; no radio preselected; no Cancel button ("Cancel" means cancelling a request here).
+- **Form rules:** `novalidate` while inputs keep `required`; no `maxlength`; no radio preselected; no Cancel button (the back link and the nav cover leaving).
 - **Errors:** page title "Error: New Request | Campus IT Service Request Tracker"; the summary "There Is a Problem" (`role="alert"`, focused) links each message in field order, radio groups to their first option (`#priority-low`); failing inputs get `aria-invalid="true"` and `aria-describedby`; radio errors sit on the `<fieldset>`.
 - **Success:** [S4](../wireframes/S4-request-detail-requester.md) opens with the success message, focused ([S9](../wireframes/S9-messages-and-session-warning.md)); its H1 is the title as typed.
 - **Entry and denial:** nav "New Request" and the [S2](../wireframes/S2-my-requests.md) button; agents get the [S8](../wireframes/S8-error-pages.md) 403 page with the policy's message.
@@ -151,10 +149,6 @@ Web: back to New Request with the summary and inline messages, string input refi
 
 Run: `composer test -- --group=f2`; catalogue: [Test Strategy](../plans-and-milestones/06-test-strategy.md#submitting-viewing-and-listing-requests-t-050-to-t-064-t-085-to-t-096). None of the brief's three mandatory tests (T-001 to T-003) belongs to F02.
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-T-050 and T-100 assert the initial state, New.
-
 | ID | Layer | Intent | Tier |
 |---|---|---|---|
 | T-050 | API | Create: 201, `Location`, number, New, requester = self, unassigned, dates, one `created` entry | Must |
@@ -181,7 +175,7 @@ Owned elsewhere: T-004 (with T-139, proves RG.4) | T-051 | T-062 | T-123 | T-150
 ## Open Questions and Assumptions
 
 - **Q-06 (D-15):** 422 or 400 for invalid fields? Answered 2026-12-06: 422; `ApiErrorResponse::VALIDATION_STATUS = 422` would switch it, and the field-validation tests follow. The web form is unaffected.
-- **Q-01 (D-05):** the official table cannot be obtained (answered 2026-12-06), so the initial state stays `new`; if the table ever turns up and renames it ("Open" for `new`), R2.7, R2.8, T-050 and T-100 follow.
+- **Q-01 (D-05):** answered 2026-12-07: the official table starts every request in New, so the initial state stays `new`, as R2.7, R2.8, T-050 and T-100 assert.
 - **Q-07 (D-01, D-02) | Q-03:** server-rendered Blade on Laravel 13, confirmed 2026-12-06; the missing brief sections cannot be obtained. **Q-11:** the 403 page names "IT support".
 - **Assumptions:** A-04 | A-05 | A-14 | A-22. Home: [Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
 

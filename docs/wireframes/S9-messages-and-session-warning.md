@@ -1,23 +1,21 @@
 # S9 | Messages and Session Warning
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** Every page (messages); signed-in pages (session warning) | **Seen By:** Both
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** Every page (messages); signed-in pages (session warning) | **Seen By:** Both
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle, for the per-change messages) | Q-01 (official lifecycle table)
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle, for the per-change messages)
 
 ## In Short
 
 - Success and information messages appear at the top of `<main>` after a redirect, take focus, and stay until the next page load.
 - Validation errors and rejected changes use the error summary ("There Is a Problem") instead; a page never shows both.
 - Signed-in pages warn five minutes before the 60-minute idle limit, and Stay Signed In extends the session any number of times (WCAG 2.2.1, D-32).
-- The per-change success messages follow the provisional lifecycle; the sign-in, sign-out and session copy does not.
+- The per-change success messages follow the lifecycle; the sign-in, sign-out and session copy does not.
 
 ## Purpose
 
 One predictable place and pattern for feedback, so every user, including screen-reader users, knows at once whether an action worked; and a way to stay signed in on shared campus computers without losing typed work.
 
 ## Wireframe (Desktop)
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in [S4](S4-request-detail-requester.md#wireframe-desktop). Riley Requester has just confirmed the resolution of SR-0013 ([S7](S7-confirm-steps.md)).
 
@@ -81,8 +79,6 @@ The session time-out warning, on any signed-in page:
 
 ## Copy
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 | Element | Exact Copy | Case Rule |
 |---|---|---|
 | Hidden prefixes | Success: \| Information: | Sentence case |
@@ -100,12 +96,12 @@ Success and information messages (sentence case; `:number` is "SR-0042"):
 | Assign to Me | :number is now assigned to you. |
 | Take Over | :number is now assigned to you instead of :agent. |
 | Start Work, Resume Work | :number moved from :from to :to. |
+| Start Work that assigns an unassigned request | :number is now assigned to you and in progress. |
 | Put on Hold | :number is now on hold. |
 | Resolve Request | :number is now resolved. The requester can confirm the fix or reopen it. |
 | Close Request (agent) | :number is now closed. |
 | Confirm Resolution (requester) | Thanks for confirming. :number is now closed. |
 | Reopen Request | :number has been reopened and is back in progress. |
-| Cancel Request | :number has been cancelled. |
 | Any other change (fallback) | :number moved from :from to :to. |
 | Signed out (information) | You have signed out. |
 | Guest redirected (information) | Sign in to continue. |
@@ -135,5 +131,5 @@ Success and information messages (sentence case; `:number` is "SR-0042"):
 
 ## Requirements and Tests
 
-- **Requirements:** R1.3 | R2.1 | R2.6 | R4.1 | R4.4 | RG.8 | RC.11
-- **Tests:** T-134 | T-135 | T-139 | T-140 | T-146 | T-155 | T-158 | T-183 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))
+- **Requirements:** R1.3 | R2.1 | R2.6 | R4.1 | R4.4 | R4.9 | RG.8 | RC.11
+- **Tests:** T-134 | T-135 | T-139 | T-140 | T-146 | T-155 | T-158 | T-199 | T-183 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))

@@ -1,8 +1,10 @@
 # Wireframes
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Planning Documents](../plans-and-milestones/README.md) | [Feature Specs](../features/README.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Planning Documents](../plans-and-milestones/README.md) | [Feature Specs](../features/README.md)
 
-> **Settled 2026-12-06:** D-02 (server-rendered Blade, no Node build; Q-07) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes; S6 and S7) | D-16 (404 for another requester's request; S4, S8 and the Web Routes) | D-24 (Demo Accounts panel; Q-10) | Q-01 (official lifecycle table). Each screen file names its own.
+> **Settled 2026-12-06:** D-02 (server-rendered Blade, no Node build; Q-07) | D-16 (404 for another requester's request; S4, S8 and the Web Routes) | D-24 (Demo Accounts panel; Q-10). Each screen file names its own.
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1; S6 and S7)
 
 ## In Short
 
@@ -10,7 +12,7 @@
 - One shared layout: skip link, a header with the role's navigation, one message block, the H1, and a footer that names the time zone.
 - This README is the home for web routes, layout and navigation, copy conventions, accessibility requirements, the badge tone mapping and how the visual tokens are used (their values live in `public/css/tokens.css`), the JavaScript inventory, and views and components. Each screen file holds its own wireframe, copy, states and tests.
 - The target is WCAG 2.1 AA plus the WCAG 2.2 items that cost nothing.
-- Anything built on the lifecycle (S4, S6 and S7, the state badges, the State filter and the per-change messages) carries the Provisional callout.
+- Anything built on the lifecycle (S4, S6 and S7, the state badges, the State filter and the per-change messages) follows the brief's table, which Sam supplied on 2026-12-07.
 
 ## How to Read the Wireframes
 
@@ -22,8 +24,6 @@
 
 ## Screen Inventory
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 The full page title is "{Page} | Campus IT Service Request Tracker". Screen files write the digits-only `{serviceRequest}` parameter as `{id}`.
 
 | Screen | Route | Page Title ({Page} Part) |
@@ -34,13 +34,11 @@ The full page title is "{Page} | Campus IT Service Request Tracker". Screen file
 | [S4 Request Detail, Requester View](S4-request-detail-requester.md) | `GET /requests/{id}` (owner) | SR-0042 \| Request Title (request title cut to 60 characters, never re-cased) |
 | [S5 Request Queue](S5-request-queue.md) | `GET /requests` (agent) | Request Queue plus applied filters and page, for example "Request Queue \| In Progress \| Assigned to Me \| Page 2 of 3" |
 | [S6 Request Detail, Agent View](S6-request-detail-agent.md) | `GET /requests/{id}` (agent) | SR-0042 \| Request Title |
-| [S7 Confirm Steps](S7-confirm-steps.md) | `GET /requests/{id}/transitions/{state}` and `GET /requests/{id}/assignee/take-over` | Cancel SR-0042?, Close SR-0042?, Confirm Resolution of SR-0042? or Take Over SR-0042? |
+| [S7 Confirm Steps](S7-confirm-steps.md) | `GET /requests/{id}/transitions/{state}` and `GET /requests/{id}/assignee/take-over` | Close SR-0042?, Confirm Resolution of SR-0042? or Take Over SR-0042? |
 | [S8 Error Pages](S8-error-pages.md) | Any URL, on error | One per code, for example Access Denied (403) and Page Not Found (404) |
 | [S9 Messages and Session Warning](S9-messages-and-session-warning.md) | Every page; the dialog on signed-in pages | None (no page of its own) |
 
 ## Web Routes
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 All web routes are in `routes/web.php` (sign-in routes in `routes/auth.php`), in the `web` middleware group (session, `PreventRequestForgery` CSRF protection, bindings). `{serviceRequest}` is digits only and resolves through `ServiceRequest::visibleTo($user)`, so a missing or invisible request is a 404. Page titles are in the [Screen Inventory](#screen-inventory); the JSON API is in the [API Design](../plans-and-milestones/04-api-design.md).
 
@@ -63,7 +61,7 @@ All web routes are in `routes/web.php` (sign-in routes in `routes/auth.php`), in
 - `GET /up` (route name `health`) is registered in `bootstrap/app.php` outside the `web` group, so it starts no session.
 - The two confirm routes render only when their change applies now; otherwise they return 404 or 403, or redirect to the detail page with an information message ([S7](S7-confirm-steps.md)).
 - The assignment form uses method spoofing (`@method('PUT')`); every form carries `@csrf`, and every state-change and assignment form posts a hidden `form_id` ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Assign to Me posts nothing else; the Take Over confirm form posts `take_over_from` and an optional `note`.
-- **Redirects** (Post/Redirect/Get throughout): sign-in goes to the intended URL, else `/requests` | a guest on a protected page goes to `/sign-in` with "Sign in to continue." (after a POST from an expired session: "Your session ended, so your last change was not saved. Sign in, then try again."; after signing in, the user returns to the page they came from) | a signed-in user on `/sign-in` goes to `/requests` | sign-out goes to `/sign-in` with "You have signed out." | create, assign and change go to `/requests/{id}` with a success message ([S9](S9-messages-and-session-warning.md#copy)) | a rejected change returns to `/requests/{id}` in its current state with the error summary, except validation and required-note errors from a confirm step, which return to that confirm step; typed notes are kept.
+- **Redirects** (Post/Redirect/Get throughout): sign-in goes to the intended URL, else `/requests` | a guest on a protected page goes to `/sign-in` with "Sign in to continue." (after a POST from an expired session: "Your session ended, so your last change was not saved. Sign in, then try again."; after signing in, the user returns to the page they came from) | a signed-in user on `/sign-in` goes to `/requests` | sign-out goes to `/sign-in` with "You have signed out." | create, assign and change go to `/requests/{id}` with a success message ([S9](S9-messages-and-session-warning.md#copy)) | a rejected change returns to `/requests/{id}` in its current state with the error summary, except validation errors from a confirm step, which return to that confirm step; typed notes are kept.
 
 ## Layout and Navigation
 
@@ -110,12 +108,12 @@ Every page, desktop, signed in as Riley Requester on My Requests:
 
 These rules cover every screen, message and document (RC.12).
 
-- **Canadian English:** cancelled, cancelling, colour, behaviour, centre, catalogue, licence (noun).
+- **Canadian English:** colour, behaviour, centre, catalogue, licence (noun).
 - **Title Case** for headings, page titles, field labels and legends, option labels, column headers, nav items, tab names and button labels. Articles, conjunctions and prepositions of four letters or fewer stay lowercase mid-phrase ("Assign to Me", "Put on Hold", "What I Would Improve with More Time"); verb particles are capitalized ("Take Over", "Sign In"); the first and last words are always capitalized. A full-sentence heading stays Title Case ("You Do Not Have Access to This Page").
 - **Sentence case** for body copy, intros, hints, flash and status messages, error messages and dialog bodies. A state, category or priority label inserted through a placeholder keeps its Title Case ("SR-0017 cannot move from New to Closed."); hand-written sentences describe the condition in lowercase ("SR-0042 is now on hold.").
 - **Messages** have no contractions and are identical in the web UI and the API. Validation messages live in each Form Request's `messages()`, lifecycle copy in `Lifecycle.php` and `lang/en/transitions.php`, everything else in `lang/en/*.php`.
 - **Separators:** " | " between inline items and in lists inside messages, never a middle dot.
-- **Words:** request, not ticket, case or incident | State, not Status | Requester, not user, customer, submitter or requestor | Agent, not technician or staff | Assigned Agent, not owner, and not "assignee" in UI copy | Number (SR-0042), not a raw database id | History, not audit log or activity | Note, not comment (comments are out of scope) | Sign In and Sign Out, not Log In, Login or Log Out | change or move in UI copy, not transition | Assign to Me, not Take, Claim or Grab | Unassigned, not None, N/A or a dash | Go Back to dismiss, never Cancel ("Cancel" means cancelling a request here) | Cancelled and cancelling, not Canceled or canceling | Wi-Fi, not WiFi or wifi | email, not e-mail | campus user, not client or end user.
+- **Words:** request, not ticket, case or incident | State, not Status | Requester, not user, customer, submitter or requestor | Agent, not technician or staff | Assigned Agent, not owner, and not "assignee" in UI copy | Number (SR-0042), not a raw database id | History, not audit log or activity | Note, not comment (comments are out of scope) | Sign In and Sign Out, not Log In, Login or Log Out | change or move in UI copy, not transition | Assign to Me, not Take, Claim or Grab | Unassigned, not None, N/A or a dash | Go Back to dismiss, never Cancel (Go Back says what happens) | Wi-Fi, not WiFi or wifi | email, not e-mail | campus user, not client or end user.
 
 ## Accessibility Requirements
 
@@ -123,7 +121,7 @@ WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost noth
 
 - **Tables:** real tables with `<caption>`, `<th scope="col">` and the Title cell as `<th scope="row">`. Below 40rem the table sits in a focusable sideways-scrolling region (`role="region"`, labelled by the caption, `tabindex="0"`) with a sticky Number column and the hint "Scroll sideways to see more columns."
 - **Badges:** state and priority badges always carry text plus a decorative icon (`aria-hidden="true"`), with a distinct icon shape for each state and each priority, because some share a tone; colour never stands alone; outside tables, a visually hidden "State:" or "Priority:" prefix. No icon is an upward chevron, which would read as the U of T caret.
-- **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing inputs; radio-group errors on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `cancel-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
+- **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing inputs; radio-group errors on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
 - **Focus:** `outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset);` (3px and 2px) on `:focus-visible`; inside the U of T Blue header the ring uses `--color-focus-inverse` (U of T Yellow), because a U of T Blue ring would not show there; DOM order equals visual order; buttons, text inputs, textareas and selects at least 44 px tall, and each radio's label row (`--control-min-height`); no sticky header (2.4.11).
 - **Headings and names:** one H1 per page; unique page titles per page, filter and page number; links named by the request title (never "View" or "Click here"); accessible names start with the visible text (extra context as trailing hidden text, for example "Assign to Me (SR-0046)").
 - **Messages:** they arrive with a page load and take focus; the error summary also keeps `role="alert"` (the GOV.UK pattern), and there are no other live regions. No animation by default (the dialog fades in and rises into place only inside `prefers-reduced-motion: no-preference`).
@@ -133,9 +131,7 @@ WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost noth
 
 ### Badge Colours
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-This table is the home of the mapping; the values live only in `public/css/tokens.css`. Each state, priority and message type maps to a tone pair there: the ink (`--tone-<hue>-ink`) is the text and icon, and a message's border, and the tint (`--tone-<hue>-tint`) is the background. Badges carry a transparent 1px border that shows only in forced colours, except Cancelled's, which is dashed in its ink. M4 adds an Icon column naming each badge's Heroicon. Every ink is at least 6:1 on its tint, which the checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) verifies; its `--tokens` option lists the hex values. A new state needs a mapping and an icon, not a new token, and until it is mapped it shows in grey. In Progress and Medium share amber, and On Hold, Low and unmapped states share grey, so every badge carries its text and a distinct icon. The error summary and field errors use `--color-danger` (U of T Magenta) on white rather than a tone pair.
+This table is the home of the mapping; the values live only in `public/css/tokens.css`. Each state, priority and message type maps to a tone pair there: the ink (`--tone-<hue>-ink`) is the text and icon, and a message's border, and the tint (`--tone-<hue>-tint`) is the background. Badges carry a transparent 1px border that shows only in forced colours. M4 adds an Icon column naming each badge's Heroicon. Every ink is at least 6:1 on its tint, which the checker (`php .claude/skills/uoft-brand/scripts/contrast.php`) verifies; its `--tokens` option lists the hex values. A new state needs a mapping and an icon, not a new token, and until it is mapped it shows in grey. In Progress and Medium share amber, and On Hold, Low and unmapped states share grey, so every badge carries its text and a distinct icon. The error summary and field errors use `--color-danger` (U of T Magenta) on white rather than a tone pair.
 
 | Badge, Message or Banner | Tone |
 |---|---|
@@ -144,7 +140,6 @@ This table is the home of the mapping; the values live only in `public/css/token
 | On Hold | Grey |
 | Resolved | Green |
 | Closed | Slate |
-| Cancelled | Purple, with a dashed border |
 | High | Magenta |
 | Medium | Amber |
 | Low | Grey |
@@ -161,7 +156,7 @@ U of T style (D-34, which answers Q-12), hand-written in `public/css/{tokens, ba
 - **Type:** `--font-sans` "Trade Gothic Next", Arial, sans-serif, with no web font loaded (the CSP's `font-src 'self'` and the no-CDN rule exclude Adobe Fonts), so Arial renders wherever Trade Gothic Next is not installed; weights 400 and 700 only (Arial has no 600 or 800 face); 1rem for body copy, hints and error messages; 0.875rem for metadata and badges only; H1 1.75rem, H2 1.25rem, H3 1.125rem; line height 1.5 (headings 1.25); tabular numerals.
 - **Shape and motion:** a 10px radius for cards, buttons, text inputs, textareas, selects, messages and dialogs; pill badges; subtle shadows tinted with U of T Blue; only dialogs animate, fading in and rising slightly inside `prefers-reduced-motion: no-preference`.
 - **Max widths:** queue 72rem, detail 52rem, forms, confirm steps and error pages 40rem, dialogs 32rem, sign-in 28rem. **Breakpoints:** 40rem and 64rem.
-- **Buttons:** primary filled U of T Blue with white text; secondary outlined U of T Blue; danger outlined U of T Magenta (filled only for the final "Yes" in a confirm step). In the header band, Sign Out is outlined in `--color-header-text` and on hover inverts to a white fill with a U of T Blue label; the product name, nav items and user name stay white at rest, on hover and when pressed, the role uses `--color-header-text-muted`, and focus uses the yellow ring. The session dialog's Sign Out is a secondary button.
+- **Buttons:** primary filled U of T Blue with white text; secondary outlined U of T Blue; danger filled U of T Magenta, used only for the final "Yes" in a confirm step. In the header band, Sign Out is outlined in `--color-header-text` and on hover inverts to a white fill with a U of T Blue label; the product name, nav items and user name stay white at rest, on hover and when pressed, the role uses `--color-header-text-muted`, and focus uses the yellow ring. The session dialog's Sign Out is a secondary button.
 - **Icons:** Heroicons (MIT) inline SVG, one anonymous component per icon (`resources/views/components/icon/{name}.blade.php` holding the literal SVG with `aria-hidden="true" focusable="false"`, presentation attributes only, no `style=`), used as `<x-icon.check-circle />`; never `file_get_contents()`, `HtmlString` or `{!! !!}`.
 
 ## JavaScript Inventory
@@ -171,7 +166,7 @@ External `type="module"` files in `public/js`, loaded with `<script type="module
 | File | About | Does |
 |---|---|---|
 | `session-timeout.js` | 30 lines | Must (M4). Opens `#session-timeout` (`showModal()`, focus on its H2) 5 minutes before `data-lifetime-minutes` elapses since page load; Stay Signed In posts to `/session/keep-alive` with the `X-CSRF-TOKEN` header from the meta tag and restarts the timer; any response other than 204 shows the failure text; never pings unprompted; `textContent` only |
-| `confirm-dialog.js` | 15 lines | Post-Must queue. Intercepts the one-button GET form `[data-confirm-dialog]` and calls `showModal()` on the matching `<dialog>` (initial focus on its heading); copies the shared Note text into the dialog's note field when that field is empty; falls back to the confirm page when `showModal` is missing |
+| `confirm-dialog.js` | 15 lines | Post-Must queue. Intercepts the one-button GET form `[data-confirm-dialog]` and calls `showModal()` on the matching `<dialog>` (initial focus on its heading); falls back to the confirm page when `showModal` is missing |
 | `submit-once.js` | 15 lines | Blocks a second submit, sets `aria-disabled`, changes the button text to "Submitting…" via `textContent` |
 | `focus-on-load.js` | 5 lines | Only if `autofocus` on the summary or flash proves unreliable |
 

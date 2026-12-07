@@ -1,8 +1,8 @@
 # S2 | My Requests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests | **Seen By:** Requester
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests | **Seen By:** Requester
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle: sample rows and state badges) | Q-01 (official lifecycle table)
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: sample rows and state badges)
 
 ## In Short
 
@@ -17,8 +17,6 @@
 Lets a requester follow their own requests at a glance (brief feature 3: "Requesters see only their own requests") and open one for its details and History ([S4](S4-request-detail-requester.md)). Rows, totals and pages count only their own requests (R3.1).
 
 ## Wireframe (Desktop)
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in the [README](README.md#how-to-read-the-wireframes); `{High}` is a priority badge. Riley Requester's 10 seeded requests ([Sample Requests](../plans-and-milestones/03-domain-and-data-design.md#sample-requests)), timed as if seeded at 4:30 p.m. on 6 Dec 2026. Drawn at 72rem: that width is set for the queue, and My Requests is assumed to match.
 
@@ -61,8 +59,6 @@ Empty state: a requester with no requests (no seeded account starts empty).
 ```
 
 ## Wireframe (Narrow Screen)
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Below 40rem the New Request button moves under the H1 and the table scrolls sideways inside a focusable region; `>>` marks the columns off to the right.
 
@@ -121,8 +117,6 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 | Pagination (more than 15 requests) | Previous \| Next \| Page :current of :last | Title Case |
 
 ## States
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Seeded:** Riley sees 10 requests on one page, in this order: SR-0020 | SR-0013 | SR-0017 | SR-0015 | SR-0009 | SR-0011 | SR-0003 | SR-0005 | SR-0007 | SR-0001. Robin Requester sees only their own 10.
 - **Empty:** shown only to a requester with no requests (T-137).

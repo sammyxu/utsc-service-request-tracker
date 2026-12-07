@@ -1,6 +1,6 @@
 # S3 | New Request
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests/new | **Seen By:** Requester
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests/new | **Seen By:** Requester
 
 ## In Short
 
@@ -126,7 +126,7 @@ Below 40rem the form stays one column, hints wrap under each option, and the but
 4. Textarea `description`, 8 rows. "Do not include passwords." because people paste them into IT requests (SD-30).
 5. `<fieldset>` with the legend "Category": five radios, each with its own hint, none preselected. The group hint and any error belong to the fieldset.
 6. The same pattern, with Low, Medium and High in that order and none preselected, so priority is a conscious choice.
-7. The only button. There is no Cancel button, because "Cancel" means cancelling a request here; the back link and the nav cover leaving.
+7. The only button. There is no Cancel button: the back link and the nav cover leaving, and dismiss controls say Go Back.
 8. Error summary, first in `<main>` and focused on load ([S9](S9-messages-and-session-warning.md)). One link per message, in field order: to `#title` or `#description`, or to a radio group's first option (`#category-hardware`, `#priority-low`).
 9. A field in error is identified by its message and `aria-invalid` (annotation 10), never by colour alone.
 10. The message sits between the hint and the input, starts with a visually hidden "Error:", and follows the hint in `aria-describedby` (`title-hint`, then `title-error`). The input gets `aria-invalid="true"`.

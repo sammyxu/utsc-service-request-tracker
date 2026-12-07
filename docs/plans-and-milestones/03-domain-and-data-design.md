@@ -1,17 +1,19 @@
 # Domain and Data Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Project Plan](02-project-plan.md) | [API Design](04-api-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Project Plan](02-project-plan.md) | [API Design](04-api-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md)
 
 ## In Short
 
 - Two roles, Requester and Agent, one per user. Visibility comes before permission: a request a user cannot see is a 404, identical to a missing one. `ServiceRequestPolicy` decides what a role may do at all; `Lifecycle` decides each state change.
-- A provisional lifecycle (six states, 14 rules over 9 edges) stands in for the lifecycle table missing from the pasted brief; the table cannot be obtained (Q-01), so Sam confirmed this lifecycle for the build and the submission. Only two production files name state pairs, so the official table would drop in in about two hours if it ever turned up.
-- Assignment is a field, not a state: Assign to Me, or Take Over after a confirm step. Only the assigned agent makes agent changes.
-- Every change is one transaction: reload, optional `expected_state` check, compare-and-swap `UPDATE`, then an append-only history entry, all stamped with one `now()`.
+- The lifecycle is the brief's table (five states, seven rules over six edges), supplied by Sam on 2026-12-07: agents start, hold, resume, resolve and close; requesters confirm or reopen their own resolved requests; Closed is final, and there is no cancellation. Only two production files name state pairs.
+- Assignment is a field, not a state: Assign to Me, Take Over after a confirm step, or Start Work on an unassigned request, which assigns it to the agent who starts it. Otherwise only the assigned agent makes agent changes.
+- Every change is one transaction: reload, optional `expected_state` check, compare-and-swap `UPDATE`, then append-only history entries (one per change), all stamped with one `now()`.
 - Three application tables with portable string columns and `restrictOnDelete()` foreign keys; nothing is hard-deleted. Numbers such as SR-0042 derive from the id; times are stored in UTC and shown in Toronto time.
 - Seeds: four fictional demo accounts sharing `demo-password` (local and testing only) and 20 requests replayed through the real actions.
 
-> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-05 (provisional lifecycle, with Q-04) | D-07 (only the assigned agent makes agent changes, with Q-05) | D-15 (422 for invalid fields, including a missing required note) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-01 (official lifecycle table) | Q-03 (time box, which decides whether the Minimal Fallback applies)
+> **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-15 (422 for invalid fields, including a missing required note) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-03 (time box)
+
+> **Settled 2026-12-07:** Q-01 (Sam supplied the official lifecycle table) | D-05 (the official lifecycle, with Q-04) | D-07 (only the assigned agent makes agent changes, plus row 1, with Q-05)
 
 Validation rules, messages and the API contract live in the [API Design](04-api-design.md); screens and on-screen copy in the [wireframes](../wireframes/README.md). D- IDs are in the decisions register of the [Project Plan](02-project-plan.md), SD- IDs in the [Security and Privacy Design](05-security-and-privacy-design.md), T- IDs in the [Test Strategy](06-test-strategy.md), and GAP-, Q- and A- IDs in the [Requirements Review](01-requirements-review.md). Feature specs built on this document: [F01](../features/F01-sign-in-and-roles.md) | [F03](../features/F03-view-requests.md) | [F04](../features/F04-work-a-request.md) | [F05](../features/F05-lifecycle-rules.md) | [F06](../features/F06-history.md) | [F08](../features/F08-database.md).
 
@@ -32,8 +34,6 @@ Two roles (`App\Enums\Role`): `requester` (label "Requester") and `agent` (label
 
 ### Permissions Matrix
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
 The matrix assumes the request is in the rule's source state; otherwise the lifecycle answers first with 409. "n/a" means a combination the invariants make impossible (In Progress, On Hold, Resolved and Closed always have an assigned agent). For a state change, the first failing domain check wins in this order: 409 `stale_state`, 409 `invalid_transition`, 403 `forbidden`, 403 `not_assignee`, 422 on `note`. The full precedence for every endpoint is in the [API Design](04-api-design.md).
 
 | Action | G | RO | RX | AA | AO | AU |
@@ -45,15 +45,14 @@ The matrix assumes the request is in the rule's source state; otherwise the life
 | Edit or delete a request | No route (405) | No route | No route | No route | No route | No route |
 | Assign to Me | 401 | 403 `forbidden` | 404 | 200, no change | 409 `already_assigned` (use Take Over) | 200 if not final |
 | Take Over (`take_over_from`) | 401 | 403 `forbidden` | 404 | 200, no change | 200 if not final and `take_over_from` matches | 200 (treated as Assign to Me) |
-| Start Work (New to In Progress) | 401 | 403 `forbidden` | 404 | 200 | 403 `not_assignee` | 403 `not_assignee` |
+| Start Work (New to In Progress) | 401 | 403 `forbidden` | 404 | 200 | 403 `not_assignee` | 200; becomes the assigned agent |
 | Put on Hold (In Progress to On Hold) | 401 | 403 `forbidden` | 404 | 200, note required | 403 `not_assignee` | n/a |
 | Resume Work (On Hold to In Progress) | 401 | 403 `forbidden` | 404 | 200 | 403 `not_assignee` | n/a |
 | Resolve Request (In Progress to Resolved) | 401 | 403 `forbidden` | 404 | 200, note required | 403 `not_assignee` | n/a |
 | Resolved to Closed | 401 | 200 as "Confirm Resolution" | 404 | 200 as "Close Request" | 403 `not_assignee` | n/a |
-| Reopen Request (Resolved to In Progress) | 401 | 200, note required | 404 | 200, note required | 403 `not_assignee` | n/a |
-| Cancel Request (New, In Progress, On Hold to Cancelled) | 401 | 200, note optional | 404 | 200, note required | 403 `not_assignee` | 403 `not_assignee` (New only) |
-| Any change to a Closed or Cancelled request | 401 | 409 `invalid_transition` | 404 | 409 | 409 | 409 |
-| Assign a Closed or Cancelled request | 401 | 403 `forbidden` | 404 | 409 `request_in_final_state` | 409 | 409 |
+| Reopen Request (Resolved to In Progress) | 401 | 200, note required | 404 | 403 `forbidden` (only the requester reopens) | 403 `forbidden` | n/a |
+| Any change to a Closed request | 401 | 409 `invalid_transition` | 404 | 409 | 409 | n/a |
+| Assign a Closed request | 401 | 403 `forbidden` | 404 | 409 `request_in_final_state` | 409 | n/a |
 | Edit or delete history | No route (405) | Never | Never | Never | Never | Never |
 | Change a role | No route | Never | Never | Never | Never | Never |
 | Revoke own API token | 401 | Yes | Yes | Yes | Yes | Yes |
@@ -65,7 +64,7 @@ The matrix assumes the request is in the rule's source state; otherwise the life
 | Signed in | `auth` (web) or `auth:sanctum` (API) route middleware | Redirect to Sign In or 401 `unauthenticated` |
 | Can see the request | `Route::bind('serviceRequest', ...)` resolving through `ServiceRequest::visibleTo($user)`, digits only | 404 `request_not_found` |
 | Role may do this kind of action at all | `ServiceRequestPolicy`: `viewAny` (true), `view` (visible), `create` (requester), `assign` (agent), `transition` (agent, or the owning requester when any requester rule exists) via Form Request `authorize()`, which returns `Gate::inspect()` | 403 `forbidden` with the policy's message (the web 403 page shows it) |
-| Pair allowed, role on the edge, assigned agent, note | `TransitionServiceRequest` using `Lifecycle` (see [Lifecycle](#lifecycle)) | 409, 403, 422 in the precedence order above |
+| Pair allowed, role on the edge, assigned agent (or an unassigned request for Start Work), note | `TransitionServiceRequest` using `Lifecycle` (see [Lifecycle](#lifecycle)) | 409, 403, 422 in the precedence order above |
 | Takeover, final state, idempotence | `AssignServiceRequest` (see [Assignment Rules](#assignment-rules)) | 200, 409 |
 
 The policy never decides per-transition rules; the lifecycle never touches HTTP. Views and resources ask `Lifecycle::availableTo()` and the policy instead of computing permissions.
@@ -74,11 +73,9 @@ Visibility comes before permission (SD-07, SD-08): `visibleTo` returns every req
 
 ## Lifecycle
 
-The brief's lifecycle table was not in the pasted copy (GAP-1), and Sam confirmed on 2026-12-06 that it cannot be obtained (Q-01). The provisional lifecycle below (D-05) is therefore the lifecycle the app is built and submitted on, under the M6 submission gate's genuine-gap case. Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name state pairs in production code; seed story paths, copy, tests and docs follow the steps in [Dropping In the Official Table](#dropping-in-the-official-table).
+The brief's lifecycle table was missing from the pasted copy (GAP-1). Sam supplied it on 2026-12-07, before M1, and it is quoted verbatim in [The Brief](01-requirements-review.md#the-brief); the lifecycle below implements it (D-05), read with Sam's decisions of that day ("Agent" is the request's assigned agent, D-07, and row 1 assigns the agent who starts work on an unassigned request). Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name state pairs in production code; if the lifecycle ever changes, seed story paths, copy, tests and docs follow [Changing the Lifecycle](#changing-the-lifecycle).
 
 ### States
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
 
 | Code | Label | Initial | Final | Requires Assigned Agent | Sets `resolved_at` | Meaning (Requester Help Text) |
 |---|---|---|---|---|---|---|
@@ -87,34 +84,24 @@ The brief's lifecycle table was not in the pasted copy (GAP-1), and Sam confirme
 | `on_hold` | On Hold | No | No | Yes | No | "Paused while the agent waits for something, such as a part, a vendor or an approval. The latest note explains why." |
 | `resolved` | Resolved | No | No | Yes | Yes | "The agent believes it is fixed. Confirm the resolution or reopen the request." |
 | `closed` | Closed | No | Yes | Yes (kept) | No | "Finished. No further changes can be made." |
-| `cancelled` | Cancelled | No | Yes | No | No | "Withdrawn or cancelled. No further changes can be made." |
 
-"Final" is derived: a state is final when no rule leaves it (`Lifecycle::isFinal()`). Spelling: code `cancelled`, label "Cancelled" (keep both even if the official table says "Canceled"; note it in the README).
+"Final" is derived: a state is final when no rule leaves it (`Lifecycle::isFinal()`), so Closed is the only final state.
 
 ### Transition Rules
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
-One rule per (from, to, role). Agent rules require the actor to be the request's assigned agent (`assignedAgentOnly: true`, D-07). Requester rules require the actor to own the request. Every rule keeps the assigned agent unchanged, sets `updated_at`, and writes one `state_changed` history entry in the same transaction.
+One rule per (from, to, role), transcribed from the brief's table: brief rows 1 to 4 are rules 1 to 4, row 5 is rule 5 (agent) and rule 6 (requester), row 6 is rule 7, and row 7 ("Closed is final") is the absence of any rule leaving Closed. Agent rules require the actor to be the request's assigned agent (`assignedAgentOnly: true`, D-07). Rule 1 also accepts any agent while the request is unassigned, and assigns the request to that agent (`assignsIfUnassigned: true`), as the brief's "Request becomes assigned to that agent if unassigned" says. Requester rules require the actor to own the request. Every rule sets `updated_at` and writes one `state_changed` history entry in the same transaction; every rule keeps the assigned agent, except rule 1 on an unassigned request.
 
 | # | From | To | Allowed Actor | Action Key | Button Label | Precondition | Note | Side Effects Beyond the History Entry |
 |---|---|---|---|---|---|---|---|---|
-| 1 | New | In Progress | Assigned agent | `start` | Start Work | Request assigned to the actor | Optional | None |
-| 2 | In Progress | On Hold | Assigned agent | `hold` | Put on Hold | Actor is the assigned agent | **Required** | None |
+| 1 | New | In Progress | Assigned agent, or any agent while the request is unassigned | `start` | Start Work | Request unassigned, or assigned to the actor | Optional | If unassigned: sets `assigned_agent_id` to the actor and `assigned_at`, and writes an `assignee_changed` entry before the `state_changed` entry |
+| 2 | In Progress | On Hold | Assigned agent | `hold` | Put on Hold | Actor is the assigned agent | **Required** (the hold reason) | None |
 | 3 | On Hold | In Progress | Assigned agent | `resume` | Resume Work | Actor is the assigned agent | Optional | None |
-| 4 | In Progress | Resolved | Assigned agent | `resolve` | Resolve Request | Actor is the assigned agent | **Required** | Sets `resolved_at` |
+| 4 | In Progress | Resolved | Assigned agent | `resolve` | Resolve Request | Actor is the assigned agent | **Required** (the resolution notes) | Sets `resolved_at` |
 | 5 | Resolved | Closed | Assigned agent | `close` | Close Request | Actor is the assigned agent; confirm step | Optional | Sets `closed_at` |
 | 6 | Resolved | Closed | Requester (owner) | `close` | Confirm Resolution | Actor owns the request; confirm step | Optional | Sets `closed_at` |
-| 7 | Resolved | In Progress | Assigned agent | `reopen` | Reopen Request | Actor is the assigned agent | **Required** | Clears `resolved_at` |
-| 8 | Resolved | In Progress | Requester (owner) | `reopen` | Reopen Request | Actor owns the request | **Required** | Clears `resolved_at`; agent kept |
-| 9 | New | Cancelled | Assigned agent | `cancel` | Cancel Request | Request assigned to the actor; confirm step | **Required** | Sets `closed_at` |
-| 10 | In Progress | Cancelled | Assigned agent | `cancel` | Cancel Request | Actor is the assigned agent; confirm step | **Required** | Sets `closed_at` |
-| 11 | On Hold | Cancelled | Assigned agent | `cancel` | Cancel Request | Actor is the assigned agent; confirm step | **Required** | Sets `closed_at` |
-| 12 | New | Cancelled | Requester (owner) | `cancel` | Cancel Request | Actor owns the request; confirm step | Optional | Sets `closed_at`; agent (possibly none) kept |
-| 13 | In Progress | Cancelled | Requester (owner) | `cancel` | Cancel Request | Actor owns the request; confirm step | Optional | Sets `closed_at`; agent kept |
-| 14 | On Hold | Cancelled | Requester (owner) | `cancel` | Cancel Request | Actor owns the request; confirm step | Optional | Sets `closed_at`; agent kept |
+| 7 | Resolved | In Progress | Requester (owner) | `reopen` | Reopen Request | Actor owns the request | **Required** (the reason) | Clears `resolved_at`; agent kept |
 
-**Totals:** 9 allowed (from, to) pairs carried by 14 rules; 36 ordered pairs, of which 6 are same-state and 21 other pairs are rejected (409 `invalid_transition`). Notes are at most 2,000 characters on every rule.
+**Totals:** 6 allowed (from, to) pairs carried by 7 rules; 25 ordered pairs, of which 5 are same-state and 14 other pairs are rejected (409 `invalid_transition`; 4 of those leave Closed). Notes are at most 2,000 characters on every rule.
 
 **Required-note messages and where each note is typed.** The messages are copy (sentence case), returned as a 422 on `note`. On-screen labels and hints for note fields live only in the [S4](../wireframes/S4-request-detail-requester.md), [S6](../wireframes/S6-request-detail-agent.md) and [S7](../wireframes/S7-confirm-steps.md) wireframes.
 
@@ -122,50 +109,76 @@ One rule per (from, to, role). Agent rules require the actor to be the request's
 |---|---|---|
 | 2 | S6 shared note | "Enter a note explaining why the request is on hold." |
 | 4 | S6 shared note | "Enter a note explaining what was done to resolve the request." |
-| 7 | S6 shared note | "Enter a note explaining why the request is being reopened." |
-| 8 | S4 reopen form | "Enter a note explaining what is still not working." |
-| 9 to 11 | S7 confirm step, assigned agent | "Enter a reason for cancelling the request." |
+| 7 | S4 reopen form | "Enter a note explaining what is still not working." |
 | 1, 3 | S6 shared note | n/a |
 | 5 | S7 confirm step, assigned agent | n/a |
-| 6, 12 to 14 | S7 confirm step, requester | n/a |
+| 6 | S7 confirm step, requester | n/a |
 
-Every agent-facing note field (the S6 shared note and the S7 Cancel, Close and Take Over steps) tells the agent that the requester can see it.
+Every agent-facing note field (the S6 shared note and the S7 Close and Take Over steps) tells the agent that the requester can see it. No confirm step has a required note.
 
 ### State-by-State Matrix
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
+Rows are the current state; columns the requested state. RO = owning requester; AA = assigned agent; AU = any agent while the request is unassigned, who becomes its assigned agent; "(note)" = note required; "same" = 409 `invalid_transition` with the same-state message; "final" = 409 `invalid_transition` with the final-state message; "x" = 409 `invalid_transition` naming the allowed next states. In an allowed cell, a caller who is not listed gets 403: `forbidden` when no rule for the pair has their role, `not_assignee` when the pair has an agent rule and the request is assigned to another agent. Guests get 401 and other requesters 404 on every pair. Each caller's answer for each pair is in [Every Ordered Pair by Caller](#every-ordered-pair-by-caller).
 
-Rows are the current state; columns the requested state. RO = owning requester; AA = assigned agent; "(note)" = note required for that actor; "same" = 409 `invalid_transition` with the same-state message; "x" = 409 `invalid_transition`.
+| From / To | New | In Progress | On Hold | Resolved | Closed |
+|---|---|---|---|---|---|
+| **New** | same | AA; AU | x | x | x |
+| **In Progress** | x | same | AA (note) | AA (note) | x |
+| **On Hold** | x | AA | same | x | x |
+| **Resolved** | x | RO (note) | x | same | RO; AA |
+| **Closed** | final | final | final | final | same |
 
-| From / To | New | In Progress | On Hold | Resolved | Closed | Cancelled |
+#### Every Ordered Pair by Caller
+
+What each caller gets for each of the 25 ordered pairs, following the precedence in the [API Design](04-api-design.md#precedence-first-failure-wins) (409 `invalid_transition`, then 403 `forbidden`, then 403 `not_assignee`, then 422 on `note`). AO = an agent, with the request assigned to another agent; AU = an agent, with the request unassigned (only New can be unassigned, so AU is "n/a" elsewhere). Guests get 401 and other requesters 404 on every pair. Messages, with `:number` the request number: same-state ":number is already :state."; final ":number is Closed, a final state, so its state cannot change."; others ":number cannot move from :from to :to. Allowed next states: :allowed."
+
+| # | From | To | Owning Requester (RO) | Assigned Agent (AA) | Other Agent (AO) | Agent, Unassigned (AU) |
 |---|---|---|---|---|---|---|
-| **New** | same | AA | x | x | x | RO; AA (note) |
-| **In Progress** | x | same | AA (note) | AA (note) | x | RO; AA (note) |
-| **On Hold** | x | AA | same | x | x | RO; AA (note) |
-| **Resolved** | x | RO (note); AA (note) | x | same | RO; AA | x |
-| **Closed** | x | x | x | x | same | x |
-| **Cancelled** | x | x | x | x | x | same |
+| 1 | New | New | 409 same | 409 same | 409 same | 409 same |
+| 2 | New | In Progress | 403 `forbidden`: "Only the assigned agent can move :number to In Progress." (assigned) or "Only an agent can move :number to In Progress." (unassigned) | 200 (rule 1) | 403 `not_assignee` (take-over message) | 200 (rule 1); becomes the assigned agent; two entries |
+| 3 | New | On Hold | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) |
+| 4 | New | Resolved | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) |
+| 5 | New | Closed | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) |
+| 6 | In Progress | New | 409 (allowed: On Hold \| Resolved) | 409 (allowed: On Hold \| Resolved) | 409 (allowed: On Hold \| Resolved) | n/a |
+| 7 | In Progress | In Progress | 409 same | 409 same | 409 same | n/a |
+| 8 | In Progress | On Hold | 403 `forbidden`: "Only the assigned agent can move :number to On Hold." | 200 (rule 2); 422 without a note | 403 `not_assignee` | n/a |
+| 9 | In Progress | Resolved | 403 `forbidden`: "Only the assigned agent can move :number to Resolved." | 200 (rule 4); 422 without a note | 403 `not_assignee` | n/a |
+| 10 | In Progress | Closed | 409 (allowed: On Hold \| Resolved) | 409 (allowed: On Hold \| Resolved) | 409 (allowed: On Hold \| Resolved) | n/a |
+| 11 | On Hold | New | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | n/a |
+| 12 | On Hold | In Progress | 403 `forbidden`: "Only the assigned agent can move :number to In Progress." | 200 (rule 3) | 403 `not_assignee` | n/a |
+| 13 | On Hold | On Hold | 409 same | 409 same | 409 same | n/a |
+| 14 | On Hold | Resolved | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | n/a |
+| 15 | On Hold | Closed | 409 (allowed: In Progress) | 409 (allowed: In Progress) | 409 (allowed: In Progress) | n/a |
+| 16 | Resolved | New | 409 (allowed: In Progress \| Closed) | 409 (allowed: In Progress \| Closed) | 409 (allowed: In Progress \| Closed) | n/a |
+| 17 | Resolved | In Progress | 200 (rule 7); 422 without a note | 403 `forbidden`: "Only the requester can move :number to In Progress." | 403 `forbidden` (same message) | n/a |
+| 18 | Resolved | On Hold | 409 (allowed: In Progress \| Closed) | 409 (allowed: In Progress \| Closed) | 409 (allowed: In Progress \| Closed) | n/a |
+| 19 | Resolved | Resolved | 409 same | 409 same | 409 same | n/a |
+| 20 | Resolved | Closed | 200 (rule 6, Confirm Resolution) | 200 (rule 5, Close Request) | 403 `not_assignee` | n/a |
+| 21 | Closed | New | 409 final | 409 final | 409 final | n/a |
+| 22 | Closed | In Progress | 409 final | 409 final | 409 final | n/a |
+| 23 | Closed | On Hold | 409 final | 409 final | 409 final | n/a |
+| 24 | Closed | Resolved | 409 final | 409 final | 409 final | n/a |
+| 25 | Closed | Closed | 409 same | 409 same | 409 same | n/a |
+
+The take-over message is "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." The same-state check runs before the final-state check, so Closed to Closed is "is already Closed."
 
 ### Available Actions by State and Viewer
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
-What `Lifecycle::availableTo()` plus the assignment rules give each viewer (buttons in the UI, `actions` in the API). Verified by running the rule sketch on PHP 8.3.30. In the UI, Cancel Request and the agent's Close Request sit below a divider; Confirm Resolution is the requester's primary action. All three open a confirm step. The [S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) wireframes set the on-screen order, which differs from rule order (for example, Resolve Request comes before Put on Hold).
+What `Lifecycle::availableTo()` plus the assignment rules give each viewer (buttons in the UI, `actions` in the API). Verified by running the rule sketch on PHP 8.3.30. In the UI, Confirm Resolution (the requester's primary action) and the agent's Close Request (never primary) open a confirm step; on an unassigned request, Start Work is primary and Assign to Me secondary. The [S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) wireframes set the on-screen order, which differs from rule order (for example, Resolve Request comes before Put on Hold).
 
 | State | Owning Requester | Assigned Agent | Other Agent (Assigned Elsewhere) | Agent, Request Unassigned |
 |---|---|---|---|---|
-| New | Cancel Request | Start Work, Cancel Request | Take Over | Assign to Me |
-| In Progress | Cancel Request | Put on Hold, Resolve Request, Cancel Request | Take Over | n/a |
-| On Hold | Cancel Request | Resume Work, Cancel Request | Take Over | n/a |
-| Resolved | Confirm Resolution, Reopen Request | Reopen Request, Close Request | Take Over | n/a |
+| New | None | Start Work | Take Over | Start Work, Assign to Me |
+| In Progress | None | Put on Hold, Resolve Request | Take Over | n/a |
+| On Hold | None | Resume Work | Take Over | n/a |
+| Resolved | Confirm Resolution, Reopen Request | Close Request | Take Over | n/a |
 | Closed | None (follow-up hint) | None | None | n/a |
-| Cancelled | None (follow-up hint) | None | None | None |
 
-**Why requester rules are included (D-05):** they close the loop without comments, and because the rules already vary by role, an official table with requester rows drops in without code changes. Removing requester rights (Q-04) deletes rules 6, 8 and 12 to 14, the six seeds that use them, Guided Tour step 1, the requester screen actions and their tests.
+**Where the rules come from (D-05):** the brief's table as Sam supplied it on 2026-12-07, read with Sam's decisions of that day: "Agent" is the request's assigned agent (D-07), and row 1 lets the first agent to start work on an unassigned request become its assigned agent. Requesters act only on their own resolved requests, there is no cancellation (A-24), and agents do not reopen (A-25). Because the rules still vary by role, the requester rows need no special code.
 
 ### Lifecycle Diagram
 
-The provisional lifecycle above, validated with Mermaid 11.16.
+The lifecycle above, validated with Mermaid 11.16.
 
 ```mermaid
 stateDiagram-v2
@@ -174,29 +187,25 @@ stateDiagram-v2
     state "On Hold" as OnHold
 
     [*] --> New : Requester submits
-    New --> InProgress : Start Work (assigned agent)
-    InProgress --> OnHold : Put on Hold (assigned agent, note required)
+    New --> InProgress : Start Work (assigned agent, or any agent while unassigned, who becomes the assigned agent)
+    InProgress --> OnHold : Put on Hold (assigned agent, hold reason required)
     OnHold --> InProgress : Resume Work (assigned agent)
-    InProgress --> Resolved : Resolve Request (assigned agent, note required)
-    Resolved --> Closed : Close Request (assigned agent) or Confirm Resolution (requester)
-    Resolved --> InProgress : Reopen Request (assigned agent or requester, note required)
-    New --> Cancelled : Cancel Request
-    InProgress --> Cancelled : Cancel Request
-    OnHold --> Cancelled : Cancel Request
+    InProgress --> Resolved : Resolve Request (assigned agent, resolution notes required)
+    Resolved --> Closed : Confirm Resolution (requester) or Close Request (assigned agent)
+    Resolved --> InProgress : Reopen Request (requester, reason required)
     Closed --> [*]
-    Cancelled --> [*]
 
-    note right of Cancelled
-        Requester who owns it: note optional.
-        Assigned agent: note required.
+    note right of Closed
+        Closed is final.
+        No further changes are allowed.
     end note
 ```
 
 ### Rules as Code
 
-The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and a hand-written oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list are provisional (see [Dropping In the Official Table](#dropping-in-the-official-table)); the two classes and their queries are not.
+The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and a hand-written oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list follow the brief's table; [Changing the Lifecycle](#changing-the-lifecycle) says how they would change, and the two classes and their queries would not.
 
-`app/Enums/ServiceRequestState.php`: backed enum with cases `New = 'new'`, `InProgress = 'in_progress'`, `OnHold = 'on_hold'`, `Resolved = 'resolved'`, `Closed = 'closed'`, `Cancelled = 'cancelled'`; methods `label(): string`, `requiresAssignedAgent(): bool`, `setsResolvedAt(): bool`, `isFinal(): bool` (delegates to `Lifecycle::isFinal($this)`).
+`app/Enums/ServiceRequestState.php`: backed enum with cases `New = 'new'`, `InProgress = 'in_progress'`, `OnHold = 'on_hold'`, `Resolved = 'resolved'`, `Closed = 'closed'`; methods `label(): string`, `requiresAssignedAgent(): bool`, `setsResolvedAt(): bool`, `isFinal(): bool` (delegates to `Lifecycle::isFinal($this)`).
 
 `app/Lifecycle/TransitionRule.php`:
 
@@ -207,11 +216,12 @@ final readonly class TransitionRule
         public ServiceRequestState $from,
         public ServiceRequestState $to,
         public Role $role,
-        public string $action,                      // start | hold | resume | resolve | close | reopen | cancel
+        public string $action,                      // start | hold | resume | resolve | close | reopen
         public string $label,                       // Title Case button label
         public bool $noteRequired = false,
         public ?string $noteRequiredMessage = null, // sentence case; set when $noteRequired
         public bool $assignedAgentOnly = true,      // agent rules; requester rules are always owner-only
+        public bool $assignsIfUnassigned = false,   // rule 1: any agent may act while unassigned, and becomes the assigned agent
     ) {}
 
     public function permits(User $actor, ServiceRequest $serviceRequest): bool
@@ -222,15 +232,24 @@ final readonly class TransitionRule
 
         return match ($this->role) {
             Role::Requester => $serviceRequest->requester_id === $actor->id,
-            Role::Agent => ! $this->assignedAgentOnly || $serviceRequest->assigned_agent_id === $actor->id,
+            Role::Agent => ! $this->assignedAgentOnly
+                || $serviceRequest->assigned_agent_id === $actor->id
+                || ($this->assignsIfUnassigned && $serviceRequest->assigned_agent_id === null),
         };
+    }
+
+    public function assignsActor(ServiceRequest $serviceRequest): bool
+    {
+        return $this->assignsIfUnassigned && $serviceRequest->assigned_agent_id === null;
     }
 }
 ```
 
-`app/Lifecycle/Lifecycle.php` is static and framework-free, with a "PROVISIONAL" docblock ("stands in for the brief's missing lifecycle table", pointing to README > Lifecycle > How to Replace the Lifecycle). `initialState()` returns `S::New` (`ServiceRequestState` is imported as `S`). `rules()` returns the 14 rules of the [Transition Rules](#transition-rules) table, with the labels and required-note messages shown there; the six cancel rules are built with `array_map` over `$cancellable = [S::New, S::InProgress, S::OnHold]`. A rule with a required note reads:
+`app/Lifecycle/Lifecycle.php` is static and framework-free, with a docblock naming its source ("Transcribed from the brief's table 'Lifecycle: allowed state transitions', supplied on 2026-12-07"; to change it, README > Lifecycle > Changing the Lifecycle). `initialState()` returns `S::New` (`ServiceRequestState` is imported as `S`). `rules()` returns the seven rules of the [Transition Rules](#transition-rules) table, with the labels and required-note messages shown there. Rule 1 and a rule with a required note read:
 
 ```php
+new TransitionRule(S::New, S::InProgress, Role::Agent, 'start', 'Start Work',
+    assignsIfUnassigned: true),
 new TransitionRule(S::InProgress, S::OnHold, Role::Agent, 'hold', 'Put on Hold',
     noteRequired: true, noteRequiredMessage: 'Enter a note explaining why the request is on hold.'),
 ```
@@ -248,7 +267,11 @@ Its queries:
 
 **Derived from these two files:** server enforcement and messages in `TransitionServiceRequest`; buttons, labels and note rules in Blade; API `actions.transitions` and `GET /api/v1/meta`; "Allowed next states" in errors; the State filter options; badge text. **Not derived:** the test oracle `tests/Fixtures/lifecycle.php` (D-06).
 
-**Integrity tests on the definition (T-016):** every rule uses known states and no rule loops to its own state; no duplicate (from, to, role); every state is reachable from the initial state and every non-final state has an exit; a rule entering a state that requires an assigned agent from one that does not is an agent rule with `assignedAgentOnly`; every note-required rule has a message; every label is Title Case; every action key is one of the seven listed.
+**Rule 1 in `TransitionServiceRequest`.** When `$rule->assignsActor($serviceRequest)` is true, the compare-and-swap also requires `assigned_agent_id` to be null and sets it to the actor with `assigned_at`, in the same `UPDATE` (see [Concurrency Handling](#concurrency-handling)); the action then writes an `assignee_changed` entry (from none to the actor, note null) followed by the `state_changed` entry, both stamped with the command's `$now`. After commit it logs `service_request.assigned`, then `service_request.transitioned`. On an assigned request, rule 1 behaves like every other agent rule.
+
+**The test oracle (D-06).** `tests/Fixtures/lifecycle.php` is transcribed by hand from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and never from the [Transition Rules](#transition-rules) above, which the rule files follow; a misreading of the brief in this document therefore fails T-013 instead of agreeing with itself. It returns `states`, `initial`, `final` and `allowed` rows `[from, to, actor, note_required]`, with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`. Its shape, header, transcription rules and the way tests read the actor column are in the [Test Strategy](06-test-strategy.md#test-oracle).
+
+**Integrity tests on the definition (T-016):** every rule uses known states and no rule loops to its own state; no duplicate (from, to, role); every state is reachable from the initial state and every non-final state has an exit; a rule entering a state that requires an assigned agent from one that does not is an agent rule with `assignedAgentOnly`; `assignsIfUnassigned` appears only on such an agent rule (rule 1); every note-required rule has a message; every label is Title Case; every action key is one of the six listed.
 
 **Invariants after every command (T-036):**
 
@@ -256,7 +279,7 @@ Its queries:
 - In Progress, On Hold, Resolved and Closed have an assigned agent.
 - `assigned_at` is null exactly when `assigned_agent_id` is null.
 - `resolved_at` is set exactly in Resolved and Closed.
-- `closed_at` is set exactly in final states.
+- `closed_at` is set exactly in Closed.
 - The assigned agent has role `agent`, the requester role `requester`.
 - Exactly one `created` entry, first, `to_state` = `new`, actor = requester.
 - The latest state-bearing entry's `to_state` equals `state`.
@@ -267,16 +290,14 @@ Its queries:
 
 ### Assignment Rules
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
-Assignment never changes the state (no assignment state in the default lifecycle). It is a field, `assigned_agent_id` plus `assigned_at` (D-08): the brief separates assigning from moving, and Take Over prevents deadlock when the assigned agent is away.
+Assign to Me and Take Over never change the state; the one state change that also assigns is rule 1, Start Work on an unassigned New request. Assignment is a field, `assigned_agent_id` plus `assigned_at` (D-08): the brief separates assigning from moving, and Take Over prevents deadlock when the assigned agent is away.
 
 Endpoint: `PUT /api/v1/requests/{id}/assignee` (web: `PUT /requests/{serviceRequest}/assignee`), body fields optional: `take_over_from` (integer agent id), `note` (up to 2,000 characters). The assignee is always the caller. Outcomes in order (validation of `take_over_from` and `note`, a 422, runs between rows 1 and 2; messages are in the [API Design](04-api-design.md)):
 
 | # | Situation | Result | History |
 |---|---|---|---|
 | 1 | Caller is not an agent | 403 `forbidden` "Only agents can assign requests." | None |
-| 2 | Request is final (Closed, Cancelled) | 409 `request_in_final_state` | None |
+| 2 | Request is Closed (final) | 409 `request_in_final_state` | None |
 | 3 | Caller is already the assigned agent | 200, no change (idempotent) | None |
 | 4 | Unassigned (with or without `take_over_from`) | 200; `assigned_agent_id` = caller, `assigned_at` = now | `assignee_changed` from none to caller |
 | 5 | Held by another agent, no `take_over_from` | 409 `already_assigned` (use Take Over instead) | None |
@@ -288,9 +309,24 @@ Further rules:
 
 - Requesters never assign (and see no assignment controls).
 - There is no way to assign another agent or to unassign in v1.
-- Transitions keep the assigned agent (including cancel and reopen).
+- Transitions keep the assigned agent (reopen included), except rule 1 on an unassigned request, which assigns the acting agent.
+- Start Work on an unassigned request needs no Assign to Me first; Assign to Me stays for an agent who wants to hold a request before starting it (brief feature 4).
 - Take Over is offered in New, In Progress, On Hold and Resolved.
 - The UI shows Take Over only through its confirm step, which posts `take_over_from`.
+
+#### Start Work and Assignment (Rule 1)
+
+Every case of rule 1, the brief's "Request becomes assigned to that agent if unassigned" (D-07 with row 1, confirmed by Sam on 2026-12-07):
+
+| Situation | Result | History |
+|---|---|---|
+| New and unassigned; an agent sends `in_progress` | 200; In Progress; `assigned_agent_id` = the caller; `assigned_at` = `updated_at` = the command's time | `assignee_changed` (none to the caller, note null), then `state_changed` (New to In Progress, the submitted note), same `created_at` |
+| New and assigned to the caller | 200; In Progress; assignment unchanged | `state_changed` only |
+| New and assigned to another agent | 403 `not_assignee`: "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." | None |
+| Two agents start work on the same unassigned request at once | The first compare-and-swap wins (200, as in the first row). The other gets 409: `stale_state` naming In Progress when it sent `expected_state` (the web form always does) or its `UPDATE` matched no row, otherwise `invalid_transition` ":number is already In Progress." | The winner's two entries only |
+| One agent chooses Assign to Me while another starts work | Whichever commits first wins. If Assign to Me wins, the other agent's Start Work gets 403 `not_assignee` (the take-over message), or 409 `stale_state` naming New if its `UPDATE` matched no row (step 3 of [Concurrency Handling](#concurrency-handling); not re-evaluated). If Start Work wins, the other agent's Assign to Me gets 409 `already_assigned`, also when its `UPDATE` matched no row (row 8) | The winner's entries only |
+| A requester sends `in_progress` on their New request | 403 `forbidden`: "Only an agent can move :number to In Progress." (unassigned) or "Only the assigned agent can move :number to In Progress." (assigned) | None |
+| Closed; any agent sends `in_progress` | 409 `invalid_transition`: ":number is Closed, a final state, so its state cannot change." | None |
 
 ### Concurrency Handling
 
@@ -298,63 +334,42 @@ Every write is checked against the row as it is at the moment of the update, so 
 
 1. **Transaction:** every write runs in `DB::transaction(fn () => ..., attempts: 3)`; the closure reloads the row first, so a retry re-evaluates everything.
 2. **Expected state:** if the client sent `expected_state` and it differs from the reloaded state, throw `StaleStateException` (409 `stale_state`). The web form always sends it; API clients may omit it.
-3. **Compare-and-swap for transitions:** `ServiceRequest::query()->whereKey($id)->where('state', $from)->whereNullSafeEquals('assigned_agent_id', $agentId)->update(['state' => $to, 'updated_at' => $now, ...])`, plus `resolved_at` or `closed_at` (`whereNullSafeEquals` compiles to `is ?` on SQLite, `<=>` on MySQL and `is not distinct from` on PostgreSQL; never `whereRaw`). Zero rows changed: reload and throw `StaleStateException` naming the current state; nothing is written.
+3. **Compare-and-swap for transitions:** `ServiceRequest::query()->whereKey($id)->where('state', $from)->whereNullSafeEquals('assigned_agent_id', $agentId)->update(['state' => $to, 'updated_at' => $now, ...])`, where `$agentId` is the assigned agent the reload saw, plus `resolved_at` (set by rule 4, cleared by rule 7) or `closed_at` (set by rules 5 and 6) (`whereNullSafeEquals` compiles to `is ?` on SQLite, `<=>` on MySQL and `is not distinct from` on PostgreSQL; never `whereRaw`). When rule 1 assigns an unassigned request, the same `UPDATE` is guarded by `where('state', 'new')->whereNull('assigned_agent_id')` and also sets `assigned_agent_id` (the actor) and `assigned_at` (`$now`), so two agents can never both take it. Zero rows changed: reload and throw `StaleStateException` naming the current state; nothing is written.
 4. **Compare-and-swap for assignment:** the same builder guarded by `where('state', $state)` and `whereNull('assigned_agent_id')` (Assign to Me) or `where('assigned_agent_id', $takeOverFrom)` (Take Over). Zero rows: 409 as in row 8 of [Assignment Rules](#assignment-rules).
-5. **One clock per command:** `$now = now()` once; it is written to the request's timestamps and the history entry's `created_at`.
+5. **One clock per command:** `$now = now()` once; it is written to the request's timestamps and each history entry's `created_at`.
 6. **SQLite settings:** `journal_mode` `wal`, `busy_timeout` 5000, `foreign_key_constraints` true, `transaction_mode` `IMMEDIATE` (honoured on PHP 8.4+ only; harmless on 8.3; verified, M0 task 10 in the [Milestones](07-milestones.md)). Laravel retries "database is locked" for the outermost transaction.
 7. **No `lockForUpdate()`:** it compiles to nothing on SQLite and the compare-and-swap is portable.
 8. **UI:** Post/Redirect/Get; `submit-once.js` blocks double submission; a stale page gets the specific stale message and keeps the typed note.
-9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)). On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook test reaches that branch.
+9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)), and its two claim twins do the same for a Start Work on an unassigned request. On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook test reaches that branch.
 
-### Dropping In the Official Table
+### Official Table Applied Before M1
 
-The official table cannot be obtained (Q-01, answered 2026-12-06), so this procedure is a contingency: it applies only if the table ever turns up. Applying it then means editing two rule files and one hand-written test fixture, then the seeds, copy and docs below (about two hours):
+Sam supplied the brief's lifecycle table on 2026-12-07, while M0 was being built and before M1 started, so the plan's "Before M1" case applied: M1 transcribes the table into the fixture and implements it directly, and the provisional six-state lifecycle that Sam had confirmed on 2026-12-06 is never built. The table is quoted verbatim in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07); Sam's decisions of the same day read "Agent" as the request's assigned agent (D-07) and keep row 1's assignment. The planning documents were updated that day: the provisional callouts, the Cancelled state and the genuine-gap wording were removed.
 
-1. Transcribe the official table **by hand** into `tests/Fixtures/lifecycle.php` (states in the brief's order, final states, and `[from, to, actor, noteRequired]` rows, where actor is `requester`, `assigned_agent` or `any_agent`), citing the brief section in its header.
+### Changing the Lifecycle
+
+If the lifecycle ever changes (a clarified brief or a reviewer's request), the change is two rule files and one hand-written fixture, then the seeds, copy and docs (about two hours):
+
+1. Transcribe the new table **by hand** from its source (the brief, or the reviewer's request), not from this document, into `tests/Fixtures/lifecycle.php`, following the shape and transcription rules in the [Test Strategy](06-test-strategy.md#test-oracle) (states in the table's order, final states, and `[from, to, actor, note_required]` rows, where actor is `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`), and cite that source in the header.
 2. Run `composer test -- --group=f5`: failures show every place production differs.
-3. Edit `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()`, `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php` (expand "any state to X" into rows; "assigned agent" means `assignedAgentOnly: true`; "any agent" means `false`; "any note" means optional).
-4. Update `DemoSeeder` story paths (SR-0001, SR-0002, SR-0004, SR-0006, SR-0007 and SR-0009 use requester rules), then `composer demo:reset`.
+3. Edit `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()`, `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php` (expand "any state to X" into rows; "assigned agent" means `assignedAgentOnly: true`; "any agent" means `false`; "the assigned agent, or any agent while unassigned" adds `assignsIfUnassigned: true`; "any note" means optional).
+4. Update the `DemoSeeder` story paths so every path stays legal and every state stays covered, then `composer demo:reset`.
 5. Update:
    - the README Lifecycle table and diagram (T-166 compares the table with the fixture)
    - the OpenAPI `State` schema
    - status lines in `lang/en/requests.php` (a generic fallback covers new states)
    - `lang/en/transitions.php` (note labels, hints, confirm-step copy and success messages keyed by action key, with a generic fallback for unknown keys)
    - the badge tone mapping in `public/css/components.css` and each new state's badge icon (each state maps to a tone pair from `public/css/tokens.css`, as in the wireframes' [Badge Colours](../wireframes/README.md#badge-colours) table, and no token is added; a grey fallback shows a new state until it is mapped)
-   - assumptions A-07 to A-13 (in the [Requirements Review](01-requirements-review.md))
-   - T-016's action-key list
+   - assumptions A-07 to A-13 and A-24 to A-26 (in the [Requirements Review](01-requirements-review.md))
+   - T-016's action-key list and the rows in [Lifecycle-Dependent Rows](06-test-strategy.md#lifecycle-dependent-rows)
    - the [F04](../features/F04-work-a-request.md) to [F06](../features/F06-history.md) specs and the [wireframes](../wireframes/README.md) in `docs/`
 6. Re-pick the example pairs and expected copy in T-001, T-002, T-023 and T-029, and the seed numbers and expected output in the README Guided Tour (in [F10 README](../features/F10-readme.md#guided-tour-fixed-seed-numbers)) and the Curl Walkthrough (in the [API Design](04-api-design.md)), if their states disappear.
-7. Delete A-01, the README callout, the OpenAPI "PROVISIONAL codes" description, the PROVISIONAL docblocks and the PROVISIONAL markers in the planning documents (including the callouts in this document).
 
-No controller, policy, route, view logic or migration changes (`state` is `string(32)`).
-
-**Special cases:**
-
-| If the Official Table Has | Then |
-|---|---|
-| An "Assigned" state | Add the case, a New to Assigned rule labelled "Assign to Me", and a six-line branch in `AssignServiceRequest` that applies that rule (one `state_changed` entry with the agent columns filled) |
-| "Open" | It renames `new` |
-| "Completed" or "Done" | It renames `resolved` (decide which state sets `resolved_at`) |
-| No Resolved and Closed split | It means the minimal shape (see [Minimal Fallback](#minimal-fallback)) |
-| Reopening Closed | Add a row and clear `closed_at` |
-| "Canceled" | Keep code `cancelled` and label "Cancelled"; note it in the README |
-
-> **Note for Sam:** in the "Assigned" case the `state_changed` entry carries agent columns, which [Event Types](#event-types) (agent columns null on `state_changed`) and the T-036 replay invariant (built from `assignee_changed` entries) do not yet allow; adjust both together.
+No controller, policy, route, view logic or migration changes (`state` is `string(32)`). A new state that agents enter by assigning themselves would follow rule 1's pattern: two entries in one transaction, `assignee_changed` then `state_changed`.
 
 ### Minimal Fallback
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
-Does not apply: Sam has about 30 hours or more (Q-03, answered 2026-12-06). It stays for reference; the trigger and everything else that would be dropped are in the cut line in the [Milestones](07-milestones.md).
-
-- **States:** `new`, `in_progress`, `resolved` (final), `cancelled` (final).
-- **Rules:** agents only, with D-07 flipped to any agent (`assignedAgentOnly: false`, so no deadlock and no Take Over):
-  - New to In Progress ("Start Work")
-  - In Progress to Resolved (note required, sets `resolved_at` and `closed_at`, "Resolve Request")
-  - New to Cancelled (note required, "Cancel Request")
-- **Shape:** its edges are a strict subset of the default's; 16-pair matrix.
-
-> **Note for Sam:** this plan does not yet say how In Progress keeps an assigned agent in this shape: with `assignedAgentOnly: false`, an agent could Start Work on an unassigned request, which the T-036 invariant and the T-016 entry-rule check reject. Settle this before switching.
+Withdrawn 2026-12-07 (a reduced lifecycle would break brief feature 5 now that the official table is known, and Sam has about 30 hours or more; the [Under 10 Hours](07-milestones.md#under-10-hours) tier keeps the official lifecycle).
 
 ## History
 
@@ -365,10 +380,10 @@ History is the append-only record of a request's submission, assignment changes 
 | Event (`event`) | Written When | `from_state` | `to_state` | `from_agent_id` | `to_agent_id` | `note` | Actor |
 |---|---|---|---|---|---|---|---|
 | `created` | A request is submitted | null | `new` | null | null | null | The requester |
-| `assignee_changed` | Assign to Me or Take Over changes the assigned agent | null | null | Previous agent or null | The caller | Optional | The agent |
+| `assignee_changed` | Assign to Me, Take Over, or Start Work on an unassigned request (rule 1) changes the assigned agent | null | null | Previous agent or null | The caller | Optional (null when rule 1 writes it; the note goes on the `state_changed` entry) | The agent |
 | `state_changed` | Any successful transition | Previous state | New state | null | null | As submitted (required by some rules) | The requester or agent who acted |
 
-No entry is written for a no-op (assigning yourself again) or for any rejected attempt. The `new` in the `created` row is the provisional initial state (`Lifecycle::initialState()`); the event types themselves do not depend on the lifecycle.
+No entry is written for a no-op (assigning yourself again) or for any rejected attempt. Rule 1 on an unassigned request writes two entries in one transaction, `assignee_changed` then `state_changed`, with the same `created_at` and actor, so History reads "Assigned the request to themselves." and then "Changed the state from New to In Progress." The `new` in the `created` row is the initial state (`Lifecycle::initialState()`); the event types themselves do not depend on the lifecycle.
 
 ### Entry Fields
 
@@ -395,13 +410,13 @@ CREATE TRIGGER history_entries_block_delete BEFORE DELETE ON history_entries
 BEGIN SELECT RAISE(ABORT, 'history_entries is append-only'); END;
 ```
 
-- Foreign keys use `restrictOnDelete()`: a request with history cannot be deleted, and users referenced by history are never hard-deleted. Requests are never deleted (cancel instead).
+- Foreign keys use `restrictOnDelete()`: a request with history cannot be deleted, and users referenced by history are never hard-deleted. Requests are never deleted (a request that is no longer needed is resolved, then closed; A-24).
 - Tests use `RefreshDatabase`, never `DatabaseTruncation` (Laravel truncates SQLite with `DELETE FROM`, which the trigger blocks). Inside tests, never call `migrate:fresh` or `db:wipe` (on in-memory SQLite, `db:wipe` runs `VACUUM` inside the test transaction and fails): T-161 seeds twice with `$this->seed(DatabaseSeeder::class)`, and T-168 runs `migrate:rollback` then `migrate` (SQLite DDL is transactional). The repeatability of `migrate:fresh --seed` on a file database is checked by `readme-smoke` and probe 17.
 - Production note (README): on MySQL or PostgreSQL the application's database user gets only `SELECT` and `INSERT` on `history_entries`; equivalent triggers are a Stretch item.
 
 ### Visibility
 
-Anyone who can view the request sees every entry, including every note (no internal notes; every agent-facing note field, the S6 shared note and the S7 Cancel, Close and Take Over steps, tells the agent that the requester can see it). Requesters see agent names, never agent emails; agents also see the requester's email on the detail page. Rejected attempts (403, 409, 422) are logged at info level as `domain.rejected` with the correlation ID, never written to history. Logging and the correlation ID are covered in the [Security and Privacy Design](05-security-and-privacy-design.md).
+Anyone who can view the request sees every entry, including every note (no internal notes; every agent-facing note field, the S6 shared note and the S7 Close and Take Over steps, tells the agent that the requester can see it). Requesters see agent names, never agent emails; agents also see the requester's email on the detail page. Rejected attempts (403, 409, 422) are logged at info level as `domain.rejected` with the correlation ID, never written to history. Logging and the correlation ID are covered in the [Security and Privacy Design](05-security-and-privacy-design.md).
 
 ### Ordering
 
@@ -436,15 +451,13 @@ Embedded as `history` in single-request responses (view, create, assign, transit
 
 ### Timestamps
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
 | Column | UI Label | Set When | Cleared When |
 |---|---|---|---|
 | `created_at` | Submitted | Submission | Never |
 | `updated_at` | Last Updated | Every successful command (equals the latest history entry's `created_at`) | Never |
-| `assigned_at` | Assigned | Assign to Me or Take Over | Never in v1 (Return to Queue would clear it) |
-| `resolved_at` | Resolved | Entering a state whose `setsResolvedAt()` is true (Resolved) | Leaving it for a non-final state (reopen) |
-| `closed_at` | Closed or Cancelled (by state) | Entering a final state | Never (final states have no exits) |
+| `assigned_at` | Assigned | Assign to Me, Take Over, or Start Work on an unassigned request | Never in v1 (Return to Queue would clear it) |
+| `resolved_at` | Resolved | Entering a state whose `setsResolvedAt()` is true (Resolved) | Reopen Request (Resolved to In Progress) |
+| `closed_at` | Closed | Entering Closed | Never (Closed is final) |
 
 Lists show Submitted and Last Updated; the detail page shows every non-null date. All timestamps come from the application clock (one `now()` per command), never database defaults.
 
@@ -513,10 +526,10 @@ Types are Laravel schema types. "Null" = nullable. All foreign keys are `foreign
 | `description` | text | No | | 10 to 5,000 characters; plain text; line breaks kept |
 | `category` | string(32) | No | | `Category` enum cast: `hardware`, `software`, `account_access`, `network`, `other` |
 | `priority` | string(16) | No | | `Priority` enum cast: `low`, `medium`, `high` |
-| `state` | string(32) | No | none | `ServiceRequestState` enum cast; no database default, `ENUM` or `CHECK` (the lifecycle owns valid values, so the official table needs no migration) |
-| `assigned_at` | timestamp | Yes | null | Set by Assign to Me and Take Over |
+| `state` | string(32) | No | none | `ServiceRequestState` enum cast; no database default, `ENUM` or `CHECK` (the lifecycle owns valid values, so a lifecycle change needs no migration) |
+| `assigned_at` | timestamp | Yes | null | Set by Assign to Me, Take Over and Start Work on an unassigned request |
 | `resolved_at` | timestamp | Yes | null | Set entering Resolved; cleared on reopen |
-| `closed_at` | timestamp | Yes | null | Set entering a final state (Closed or Cancelled) |
+| `closed_at` | timestamp | Yes | null | Set entering Closed |
 | `created_at` | timestamp | No | | "Submitted" |
 | `updated_at` | timestamp | No | | "Last Updated"; equals the latest history entry's `created_at` |
 
@@ -527,7 +540,7 @@ Indexes:
 - `service_requests_assigned_agent_id_state_index` (`assigned_agent_id`, `state`)
 - `service_requests_updated_at_id_index` (`updated_at`, `id`) for the default sort
 
-Category and priority labels are the brief's: Hardware, Software, Account & Access, Network, Other; Low, Medium, High. The notes on `resolved_at` and `closed_at` name provisional states, but the columns themselves would stay even if the official table turned up.
+Category and priority labels are the brief's: Hardware, Software, Account & Access, Network, Other; Low, Medium, High.
 
 #### History Entries
 
@@ -601,7 +614,7 @@ erDiagram
         string state
         timestamp assigned_at "nullable"
         timestamp resolved_at "nullable"
-        timestamp closed_at "nullable, Closed or Cancelled"
+        timestamp closed_at "nullable, set entering Closed"
         timestamp created_at "Submitted"
         timestamp updated_at "Last Updated"
     }
@@ -660,8 +673,6 @@ README notice under the table (sentence case): "These accounts exist only for lo
 
 #### Sample Requests
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](#dropping-in-the-official-table).
-
 Created oldest first, so numbers rise with submission time. Every step runs through `SubmitServiceRequest`, `AssignServiceRequest` or `TransitionServiceRequest` with the clock set by `Date::setTestNow($at)` (reset afterwards), so an illegal path fails loudly. Each request's whole path is replayed before the next request is submitted, so history ids follow the table order.
 
 Times are relative to the seeding date: "D-21 09:15" means 21 days before the seeding date at 09:15 Toronto time (a day offset, not decision D-21); "now -2 h" means two hours before seeding.
@@ -669,16 +680,16 @@ Times are relative to the seeding date: "D-21 09:15" means 21 days before the se
 | Number | Requester | Title | Category | Priority | Final State | Assigned Agent |
 |---|---|---|---|---|---|---|
 | SR-0001 | Riley | Cannot sign in to the learning portal | Account & Access | High | Closed (Riley confirmed) | Alex |
-| SR-0002 | Robin | Printer on the third floor keeps jamming | Hardware | Low | Cancelled (by Robin, from In Progress) | Avery |
+| SR-0002 | Robin | Printer on the third floor keeps jamming | Hardware | Low | Resolved (no longer needed) | Avery |
 | SR-0003 | Riley | Book a laptop loan for a three-day workshop | Other | Low | Closed (agent closed) | Avery |
-| SR-0004 | Robin | Request a second monitor for my workstation | Hardware | Low | Cancelled (by Robin, from New) | Unassigned |
+| SR-0004 | Robin | Request a second monitor for my workstation | Hardware | Low | Closed (Robin confirmed) | Alex |
 | SR-0005 | Riley | Wi-Fi keeps dropping in the library | Network | Medium | On Hold | Alex |
 | SR-0006 | Robin | Email client crashes when opening attachments | Software | Medium | In Progress (reopened by Robin) | Avery |
 | SR-0007 | Riley | Install statistics software on my office computer | Software | Low | Closed (Riley confirmed) | Avery |
 | SR-0008 | Robin | Shared calendar does not sync on my phone | Software | Medium | Resolved | Alex |
-| SR-0009 | Riley | Need access to the department budget spreadsheet | Account & Access | Medium | Cancelled (by Riley, from On Hold) | Alex |
+| SR-0009 | Riley | Need access to the department budget spreadsheet | Account & Access | Medium | On Hold | Alex |
 | SR-0010 | Robin | Classroom computer will not start before my lecture | Hardware | High | Resolved | Avery |
-| SR-0011 | Riley | Wi-Fi drops in the library study area | Network | Low | Cancelled (by Alex, duplicate) | Alex |
+| SR-0011 | Riley | Wi-Fi drops in the library study area | Network | Low | Closed (agent closed, duplicate) | Alex |
 | SR-0012 | Robin | VPN disconnects every few minutes | Network | High | In Progress (taken over) | Avery |
 | SR-0013 | Riley | Question about recycling an old desktop computer | Other | Low | Resolved | Alex |
 | SR-0014 | Robin | Set up a laptop for a visiting researcher | Hardware | Medium | On Hold | Avery |
@@ -693,31 +704,32 @@ Times are relative to the seeding date: "D-21 09:15" means 21 days before the se
 
 | Dimension | Coverage |
 |---|---|
-| States | New 4 (2 unassigned), In Progress 4, On Hold 2, Resolved 3, Closed 3, Cancelled 4 |
+| States | New 4 (2 unassigned; 2 assigned through Assign to Me and not started), In Progress 4, On Hold 3, Resolved 4, Closed 5 |
 | Categories | Hardware 6, Software 4, Account & Access 4, Network 4, Other 2 |
 | Priorities | High 5, Medium 8, Low 7 |
 | Requesters | Riley 10, Robin 10 |
-| Agents | Avery 9, Alex 8, unassigned 3 |
-| Paths | Requester confirmation (0001, 0007), agent close (0003), requester cancel from New, In Progress and On Hold (0004, 0002, 0009), agent cancel (0011), requester reopen (0006), Take Over (0012), On Hold with a note (0005, 0014), Start Work with a note (0015, 0016) |
+| Agents | Avery 9, Alex 9, unassigned 2 |
+| Paths | Requester confirmation (0001, 0004, 0007) \| agent close (0003; 0011, a duplicate) \| Start Work that assigns an unassigned request (0002, 0004, 0009, 0011) \| Assign to Me, then Start Work (0001, 0003, 0005 to 0008, 0010, 0012 to 0016) \| Assign to Me, not started (0017, 0018) \| requester reopen (0006) \| Take Over (0012) \| On Hold with a reason (0005, 0009, 0014) \| Start Work with a note (0015, 0016) \| resolved because it is no longer needed (0002) |
 | Brief examples | Both brief examples word for word (0019, 0020) |
 | Edge cases | A 119-character title and a multi-line description (0018) |
-| Lists | The queue has two pages at 15 per page; a resolved request for each requester (0013 Riley; 0008 and 0010 Robin) |
+| Lists | The queue has two pages at 15 per page; a resolved request for each requester (0013 Riley; 0002, 0008 and 0010 Robin) |
+| History | 74 entries; SR-0001 to SR-0011 write 50, so SR-0012's entries are ids 51 to 54 |
 
 **Descriptions and histories:**
 
 | Number | Description (Seeded Text) | History Path (Actor: Action, Time, Note) |
 |---|---|---|
 | SR-0001 | I get an "invalid session" message every time I sign in to the learning portal, in any browser. | Riley: submitted D-21 09:15 → Alex: Assign to Me D-21 09:40 → Alex: Start Work D-21 09:45 → Alex: Resolve Request D-20 14:30, "Reset the portal account link. Please try signing in again." → Riley: Confirm Resolution D-19 10:05, "Works now, thank you." |
-| SR-0002 | The printer on the third floor jams on almost every print job, usually on the second page. | Robin: submitted D-20 11:00 → Avery: Assign to Me D-20 13:10 → Avery: Start Work D-20 13:15 → Robin: Cancel Request D-18 09:30, "It works again after a restart." |
-| SR-0003 | I am running a three-day workshop next month and need to borrow one laptop for a guest speaker. | Riley: submitted D-19 10:20 → Avery: Assign to Me D-19 11:00 → Avery: Start Work D-19 11:05 → Avery: Resolve Request D-18 15:45, "A loan laptop is reserved for you. Pick it up at the IT service counter." → Avery: Close Request D-10 09:00, "Closing after the loan period ended with no further issues." |
-| SR-0004 | I would like a second monitor so I can compare documents side by side. | Robin: submitted D-17 14:00 → Robin: Cancel Request D-16 08:50 (no note) |
+| SR-0002 | The printer on the third floor jams on almost every print job, usually on the second page. | Robin: submitted D-20 11:00 → Avery: Start Work D-20 13:15 (unassigned, so it is assigned to Avery) → Avery: Resolve Request D-18 09:30, "You let us know the printer works again after a restart, so no repair is needed." |
+| SR-0003 | I am running a three-day workshop next month and need to borrow one laptop for a guest speaker. | Riley: submitted D-19 10:20 → Avery: Assign to Me D-19 11:00 → Avery: Start Work D-19 11:05 → Avery: Resolve Request D-18 15:45, "A loan laptop is reserved for you. Pick it up at the IT service counter." → Avery: Close Request D-10 09:00, "Riley returned the laptop after the workshop and confirmed it worked, so this request is closed." |
+| SR-0004 | I would like a second monitor so I can compare documents side by side. | Robin: submitted D-17 14:00 → Alex: Start Work D-17 14:20 (unassigned, so it is assigned to Alex) → Alex: Resolve Request D-17 16:30, "Connected a spare monitor from the IT store to your workstation." → Robin: Confirm Resolution D-16 08:50 (no note) |
 | SR-0005 | My laptop loses the Wi-Fi connection every few minutes when I work in the library. | Riley: submitted D-16 09:30 → Alex: Assign to Me D-16 10:00 → Alex: Start Work D-16 10:10 → Alex: Put on Hold D-12 16:20, "Waiting for the network team to replace the library access point." |
 | SR-0006 | The email client closes without warning whenever I open an attachment. | Robin: submitted D-15 08:45 → Avery: Assign to Me D-15 09:30 → Avery: Start Work D-15 09:35 → Avery: Resolve Request D-13 11:00, "Reinstalled the mail client and cleared its cache." → Robin: Reopen Request D-12 09:15, "It still crashes when I open PDF attachments." |
 | SR-0007 | Please install the statistics software our department licenses on my office computer. | Riley: submitted D-14 13:30 → Avery: Assign to Me D-14 14:00 → Avery: Start Work D-14 14:05 → Avery: Resolve Request D-13 10:00, "Installed. Restart your computer before first use." → Riley: Confirm Resolution D-12 08:30 (no note) |
 | SR-0008 | My shared team calendar stopped syncing to my phone last week. | Robin: submitted D-13 10:10 → Alex: Assign to Me D-13 11:30 → Alex: Start Work D-13 11:35 → Alex: Resolve Request D-2 15:00, "Removed and re-added the calendar account on your phone. It syncs now." |
-| SR-0009 | I need read access to the department budget spreadsheet for the planning meeting. | Riley: submitted D-12 09:00 → Alex: Assign to Me D-12 09:20 → Alex: Start Work D-12 09:25 → Alex: Put on Hold D-11 10:00, "Waiting for approval from your department manager." → Riley: Cancel Request D-9 14:40, "My manager shared the file with me directly." |
+| SR-0009 | I need read access to the department budget spreadsheet for the planning meeting. | Riley: submitted D-12 09:00 → Alex: Start Work D-12 09:25 (unassigned, so it is assigned to Alex) → Alex: Put on Hold D-9 14:40, "Waiting for approval from your department manager." |
 | SR-0010 | The classroom computer does not turn on, and my lecture starts in an hour. | Robin: submitted D-11 08:05 → Avery: Assign to Me D-11 08:10 → Avery: Start Work D-11 08:12 → Avery: Resolve Request D-11 09:40, "Replaced the power supply. The computer starts normally now." |
-| SR-0011 | The Wi-Fi in the library study area keeps dropping during the afternoon. | Riley: submitted D-10 15:00 → Alex: Assign to Me D-10 15:30 → Alex: Cancel Request D-10 15:40, "Duplicate of SR-0005. We will track it there." |
+| SR-0011 | The Wi-Fi in the library study area keeps dropping during the afternoon. | Riley: submitted D-10 15:00 → Alex: Start Work D-10 15:30 (unassigned, so it is assigned to Alex) → Alex: Resolve Request D-10 15:35, "This is the same problem as SR-0005, which tracks the library Wi-Fi. Follow SR-0005 for updates." → Alex: Close Request D-10 15:40, "Riley agreed to follow SR-0005 instead, so this duplicate is closed." |
 | SR-0012 | The VPN disconnects every few minutes when I work from home. | Robin: submitted D-9 09:10 → Alex: Assign to Me D-9 09:30 → Alex: Start Work D-9 09:40 → Avery: Take Over D-3 08:30, "Taking over while Alex is away this week." |
 | SR-0013 | I have an old desktop computer to recycle. What is the right way to do it? | Riley: submitted D-7 11:20 → Alex: Assign to Me D-7 13:00 → Alex: Start Work D-7 13:05 → Alex: Resolve Request D-1 10:45, "Bring it to the IT service counter. We will erase the drive before it is recycled." |
 | SR-0014 | A visiting researcher starts next month and needs a laptop with the standard software. | Robin: submitted D-6 10:00 → Avery: Assign to Me D-6 10:30 → Avery: Start Work D-6 10:35 → Avery: Put on Hold D-5 14:00, "Waiting for the laptop to arrive from the vendor." |
@@ -756,7 +768,7 @@ Use these names verbatim in code, copy and docs.
 | Seeders | `DatabaseSeeder`, `DemoSeeder` |
 | Lifecycle fixture | `tests/Fixtures/lifecycle.php` |
 
-Vocabulary: say request (not ticket), State (not Status), Requester and Agent (the brief's role names), Assigned Agent (not owner, and not "assignee" in UI copy), History (not audit log), Note (not comment), Unassigned (not None) and Cancelled (Canadian spelling). UI copy says change or move, never transition.
+Vocabulary: say request (not ticket), State (not Status), Requester and Agent (the brief's role names), Assigned Agent (not owner, and not "assignee" in UI copy), History (not audit log), Note (not comment) and Unassigned (not None). UI copy says change or move, never transition.
 
 ## Glossary
 
@@ -767,13 +779,14 @@ Vocabulary: say request (not ticket), State (not Status), Requester and Agent (t
 | Agent | An IT staff member who works on requests | role `agent` \| `role: "agent"` \| "Agent" |
 | Assigned agent | The agent currently responsible for a request | `assigned_agent_id`, `assignedAgent()` \| `assigned_agent` \| "Assigned Agent", "Unassigned" when empty |
 | State | A request's position in the lifecycle | `state`, `ServiceRequestState` \| `state`, `state_label` \| "State" (never "Status") |
-| Final state | A state no rule leaves (Closed, Cancelled) | `Lifecycle::isFinal()` \| `meta.states[].final` \| "a final state" in messages |
-| Lifecycle | The states and the rules between them; PROVISIONAL, because the brief's table cannot be obtained (A-01) | `Lifecycle`, `ServiceRequestState` \| `GET /api/v1/meta` \| README "Lifecycle" |
+| Final state | A state no rule leaves (Closed) | `Lifecycle::isFinal()` \| `meta.states[].final` \| "a final state" in messages |
+| Lifecycle | The states and the rules between them, from the brief's table | `Lifecycle`, `ServiceRequestState` \| `GET /api/v1/meta` \| README "Lifecycle" |
 | Rule (transition rule) | One permitted (from, to, role) move with its label, action key and note requirement | `TransitionRule` \| `actions.transitions[]`, `meta.transitions[]` \| a button |
 | Transition | Code and API word for a state change | `TransitionServiceRequest`, `/transitions` \| `to_state` \| UI copy says "change" |
-| Action key | Stable key of a rule | `start`, `hold`, `resume`, `resolve`, `close`, `reopen`, `cancel` \| `action` \| (none) |
+| Action key | Stable key of a rule | `start`, `hold`, `resume`, `resolve`, `close`, `reopen` \| `action` \| (none) |
 | Assign to Me | An agent makes themselves the assigned agent of an unassigned request | `AssignServiceRequest` \| `PUT .../assignee` \| "Assign to Me" |
 | Take Over | An agent reassigns another agent's request to themselves, after a confirm step | `take_over_from` \| `PUT .../assignee` \| "Take Over" |
+| Start Work | The assigned agent, or any agent while the request is unassigned, moves a New request to In Progress; on an unassigned request it also makes that agent the assigned agent | rule 1, `start`, `assignsIfUnassigned` \| `to_state: "in_progress"` \| "Start Work" |
 | Confirm Resolution | The requester closes their own resolved request | rule 6 \| `to_state: "closed"` \| "Confirm Resolution" |
 | History | The append-only record of a request's submission, assignment changes and state changes | `HistoryEntry`, `history_entries` \| `history` \| "History" |
 | History event | The kind of history entry | `created`, `assignee_changed`, `state_changed` \| `event` \| sentence per event |
@@ -786,13 +799,12 @@ Vocabulary: say request (not ticket), State (not Status), Requester and Agent (t
 | Domain rule exception | A rule violation raised by an action and rendered as 403, 409 or 422 | `DomainRuleException` subclasses \| `code` \| error summary |
 | Error code | The stable machine-readable error identifier | `ErrorCode` \| `code` \| (not shown) |
 | Test oracle | The hand-written lifecycle fixture the tests compare against | `tests/Fixtures/lifecycle.php` \| n/a \| n/a |
-| Provisional | A stand-in for the brief's missing lifecycle table | `PROVISIONAL` docblocks \| OpenAPI `State` description \| README callout and the word "provisional" |
 | My Requests | The requester's list of their own requests | `requests.index` for requesters \| `GET /api/v1/requests` \| "My Requests" |
 | Request Queue | The agent's list of all requests with filters | `requests.index` for agents \| `GET /api/v1/requests` \| "Request Queue" |
 | Error summary | The box at the top of a page listing validation or rejection messages | `<x-error-summary>` \| `errors` \| "There Is a Problem" |
 | Session time-out warning | The dialog shown five minutes before the 60-minute idle limit, with Stay Signed In (WCAG 2.2.1) | `session-timeout.js`, `session.keep-alive` \| n/a \| "Your Session Is About to End" |
 | Post-Must queue | The larger Should deliverables, built in a fixed order after M5's Must exit and cut from the end | [Post-Must Queue](07-milestones.md#post-must-queue) \| n/a \| n/a |
-| Confirm step | The page or dialog that confirms a change into a final state or a Take Over | `requests.transitions.confirm`, `requests.assignee.confirm` \| n/a \| "Cancel This Request?" and others |
+| Confirm step | The page or dialog that confirms a change into Closed or a Take Over | `requests.transitions.confirm`, `requests.assignee.confirm` \| n/a \| "Close This Request?" and others |
 | Demo accounts | The four seeded fictional users | `DemoSeeder` \| `POST /api/v1/tokens` \| "Demo Accounts" |
 | SSO | UTORid via Shibboleth (SAML) or Microsoft Entra ID (OIDC); named for production, not built | `AUTH_MODE` (future) \| n/a \| README |
 | PRG | Post/Redirect/Get: every successful or rejected form post redirects to a page | web controllers \| n/a \| n/a |

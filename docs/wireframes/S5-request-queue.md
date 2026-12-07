@@ -1,8 +1,8 @@
 # S5 | Request Queue
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Route:** /requests | **Seen By:** Agent
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests | **Seen By:** Agent
 
-> **Settled 2026-12-06:** D-05 (provisional lifecycle: State filter options and sample rows) | Q-01 (official lifecycle table)
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: State filter options and sample rows)
 
 ## In Short
 
@@ -17,8 +17,6 @@
 Gives agents one place to see every request and narrow it to the work at hand (brief feature 3: "Agents see all requests and can filter by state"), then open one to work it ([S6](S6-request-detail-agent.md)). Requesters never see it: `/requests` renders [S2 My Requests](S2-my-requests.md) for them (R3.9, D-29).
 
 ## Wireframe (Desktop)
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 Legend as in the [README](README.md#how-to-read-the-wireframes); `{High}` is a priority badge and `[ Anyone v ]` a select. Avery Agent on page 1 of the 20 seeded requests ([Sample Requests](../plans-and-milestones/03-domain-and-data-design.md#sample-requests)), timed as if seeded at 4:30 p.m. on 6 Dec 2026. Max width 72rem.
 
@@ -110,14 +108,12 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 
 ## Copy
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
 | Element | Exact Copy | Case Rule |
 |---|---|---|
 | Page title | Request Queue, plus each applied filter ("Assigned to Me" for Me) and, from page 2, the page: Request Queue \| In Progress \| Assigned to Me \| Page 2 of 3 | Title Case |
 | H1 and nav item | Request Queue | Title Case |
 | Filter form | Filter Requests (H2) \| State \| Assigned To \| Apply Filters \| Clear Filters | Title Case |
-| State options | All States \| New \| In Progress \| On Hold \| Resolved \| Closed \| Cancelled | Title Case |
+| State options | All States \| New \| In Progress \| On Hold \| Resolved \| Closed | Title Case |
 | Assigned To options | Anyone \| Me \| Unassigned | Title Case |
 | Caption | Requests | Title Case |
 | Summary line | Showing :first to :last of :total requests \| State: :state \| Assigned To: :assigned \| Newest activity first | Sentence case; inserted labels keep Title Case |
@@ -128,8 +124,6 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 | Filters match nothing | Heading "No Matching Requests"; text "No requests match these filters." | Title Case; sentence case |
 
 ## States
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Seeded:** 20 requests on two pages. Page 1: SR-0020 | SR-0019 | SR-0013 | SR-0008 | SR-0018 | SR-0017 | SR-0012 | SR-0016 | SR-0014 | SR-0015 | SR-0009 | SR-0011 | SR-0003 | SR-0010 | SR-0005. Page 2: SR-0006 | SR-0007 | SR-0004 | SR-0002 | SR-0001.
 - **Filtered:** values persist across pages. State: New with Assigned To: Unassigned lists SR-0020 and SR-0019 in the seeds; Guided Tour step 4 runs it after SR-0021 is submitted, so it also lists SR-0021.
@@ -153,8 +147,6 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 - Table, badge and scroll-region semantics are as in [S2](S2-my-requests.md#accessibility-notes).
 
 ## Requirements and Tests
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
 
 - **Requirements:** R1.1 | R2.9 | R3.3 | R3.4 | R3.5 | R3.7 | R3.8 | R3.9 | R3.10 | RG.6 | RC.11 | A-12 | A-13
 - **Tests:** T-131 | T-142 | T-143 | T-151 | T-153 | T-181 | T-193 (Stretch) ([Test Strategy](../plans-and-milestones/06-test-strategy.md)); API twins on the same query object: T-086 | T-087 | T-088 | T-091 | T-092 | T-094 | T-096.

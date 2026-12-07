@@ -1,15 +1,17 @@
 # Planning Documents | Campus IT Service Request Tracker
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Requirements Review](01-requirements-review.md) | [Project Plan](02-project-plan.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Requirements Review](01-requirements-review.md) | [Project Plan](02-project-plan.md)
 
 ## In Short
 
 - This is the front door to the plans, feature specs and wireframes. Planning is complete; no application code exists yet, only the U of T design tokens and the uoft-brand skill (D-34).
-- On 2026-12-06 Sam confirmed all seven decisions and answered the three brief questions: the missing parts of the brief cannot be obtained, so the plan proceeds on its defaults. Nothing waits on Sam before M0; 14 smaller design points are settled during the build (Other Open Items for Sam).
-- The brief's lifecycle table cannot be obtained, so the app is built and submitted on the provisional lifecycle (D-05), which the README states as assumption A-01. If the table ever turns up, applying it takes about two hours ([Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table)).
+- On 2026-12-06 Sam confirmed all seven decisions and answered the three brief questions; on 2026-12-07 Sam supplied the brief's lifecycle table (Q-01). Sections 1, 3, 4 and 5 are still missing, so the plan proceeds on its defaults there. Nothing waits on Sam before M1; 16 smaller design points are settled during the build (Other Open Items for Sam).
+- The app implements the brief's official lifecycle table, supplied on 2026-12-07 before M1: five states, seven rules over six edges, no cancellation ([Lifecycle](03-domain-and-data-design.md#lifecycle)). The provisional lifecycle is never built.
 - The Must path is about 31 hours over M0 to M6, plus a post-Must queue of about 4.5 hours.
 
-> **Settled 2026-12-06:** D-01 | D-02 | D-05 | D-07 | D-15 | D-16 | D-24 | Q-01 | Q-02 | Q-03. Nothing waits on Sam before M0.
+> **Settled 2026-12-06:** D-01 | D-02 | D-15 | D-16 | D-24 | Q-02 | Q-03.
+
+> **Settled 2026-12-07:** Q-01 (Sam supplied the official lifecycle table) | D-05 | D-07. Nothing waits on Sam before M1.
 
 ## What This Project Is
 
@@ -17,7 +19,7 @@ The Campus IT Service Request Tracker is a small internal web application, built
 
 ## Where Things Stand
 
-Planning is complete and no application code exists yet. Claude Code drafted these documents with a multi-agent workflow on 2026-12-06; they are pending Sam's review, and the [AI Usage Log](../ai-usage-log.md) records how. The same day, Sam answered Q-12: the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill (`.claude/skills/uoft-brand/`) came over from the Call Stipends project (D-34). Sam then confirmed the seven decisions below and answered Q-01 to Q-03: the lifecycle table and sections 1, 3, 4 and 5 are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults. Next is [M0](07-milestones.md#m0-clarify-and-bootstrap-3-hours): bootstrap the skeleton.
+Planning is complete and no application code exists yet. Claude Code drafted these documents with a multi-agent workflow on 2026-12-06; they are pending Sam's review, and the [AI Usage Log](../ai-usage-log.md) records how. The same day, Sam answered Q-12: the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill (`.claude/skills/uoft-brand/`) came over from the Call Stipends project (D-34). Sam then confirmed the seven decisions below and answered Q-01 to Q-03: sections 1, 3, 4 and 5 are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults there. On 2026-12-07, before M1, Sam supplied the brief's lifecycle table, and the documents were updated to it; M1 builds it directly. Next is [M0](07-milestones.md#m0-clarify-and-bootstrap-3-hours): bootstrap the skeleton.
 
 ## Reading Path
 
@@ -60,36 +62,35 @@ If you read only three documents: this page, [01 Requirements Review](01-require
 
 ## Decisions Sam Confirmed
 
-Sam confirmed all seven on 2026-12-06, choosing the recommended option each time. The case for each is in [Decisions Sam Confirmed](02-project-plan.md#decisions-sam-confirmed); all 34 decisions are in the [Decisions Register](02-project-plan.md#decisions-register). Needed By is the milestone in [07 Milestones](07-milestones.md) that first builds on the decision.
-
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](03-domain-and-data-design.md#dropping-in-the-official-table).
+Sam confirmed all seven on 2026-12-06, choosing the recommended option each time. On 2026-12-07 Sam supplied the lifecycle table, which replaced D-05's provisional lifecycle before M1, and confirmed D-07 with the table's row 1. The case for each is in [Decisions Sam Confirmed](02-project-plan.md#decisions-sam-confirmed); all 34 decisions are in the [Decisions Register](02-project-plan.md#decisions-register). Needed By is the milestone in [07 Milestones](07-milestones.md) that first builds on the decision.
 
 | ID | Decision | Confirmed Choice | Needed By | Details |
 |---|---|---|---|---|
 | D-01 | Stack | Laravel 13 on PHP ^8.3, Composer platform pinned to `8.3.0` | M0 (Q-07) | [02](02-project-plan.md#stack-and-versions) |
 | D-02 | Front end | Server-rendered Blade, hand-written CSS, at most four small ES modules; no Node build | M0 (Q-07) | [02](02-project-plan.md#architecture) |
-| D-05 | Lifecycle | Six states, nine edges, 14 rules: assigned-agent rules for every edge, plus requester Cancel Request, Confirm Resolution and Reopen Request; built and submitted, since the official table cannot be obtained | M1 | [03](03-domain-and-data-design.md#transition-rules) |
-| D-07 | Who changes state | Only the assigned agent; others get 403 `not_assignee` and must Assign to Me or Take Over first | M1 | [03](03-domain-and-data-design.md#assignment-rules) |
+| D-05 | Lifecycle | The brief's official table, supplied 2026-12-07: five states, six edges, seven rules; agents start, hold, resume, resolve and close; requesters confirm or reopen their own resolved requests; no cancellation | M1 | [03](03-domain-and-data-design.md#transition-rules) |
+| D-07 | Who changes state | Only the assigned agent; others get 403 `not_assignee` and must Take Over first. Start Work on an unassigned request assigns it to the agent who starts it (the table's row 1, confirmed 2026-12-07) | M1 | [03](03-domain-and-data-design.md#assignment-rules) |
 | D-15 | Invalid input | 422 `validation_failed`; 400 for malformed JSON and query parameters | M3 | [04](04-api-design.md#status-code-policy) |
 | D-16 | Another requester's request | 404, identical to a missing id; 403 for visible requests the role or assignment does not allow | M3 | [04](04-api-design.md#status-code-policy) |
 | D-24 | Demo Accounts panel | Shown on Sign In only when `config('demo.show_accounts')` is true **and** `app()->environment('local')` | M2 | [S1](../wireframes/S1-sign-in.md) |
 
 ## Brief Questions
 
-Sam answered all three on 2026-12-06: these parts are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults and the README states them as assumptions. All twelve questions are in [01](01-requirements-review.md#open-questions).
+Sam answered all three on 2026-12-06: these parts are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults and the README states them as assumptions. On 2026-12-07 Sam supplied the lifecycle table (Q-01); sections 1, 3, 4 and 5 are still missing. All twelve questions are in [01](01-requirements-review.md#open-questions).
 
 | ID | Missing Part | Outcome |
 |---|---|---|
-| Q-01 | The official lifecycle table | The provisional lifecycle (D-05) is built and submitted, with assumption A-01; the M6 gate's genuine-gap case applies |
+| Q-01 | The official lifecycle table | Answered 2026-12-07: Sam supplied the table as a screenshot; M1 implements it directly (D-05), and the provisional lifecycle is never built |
 | Q-02 | Section 5 (AI Usage) | The plan's AI usage default applies; the README AI Usage section says section 5 was not in the copy received |
 | Q-03 | Sections 1, 3 and 4 | The defaults stand: no stack mandate, about 30 hours or more, a private GitHub repository shared with the reviewers, local review only |
 
 ## Other Open Items for Sam
 
-The document reviews found 17 smaller gaps and contradictions inside the design. None blocks M0. They are collected in one place, each with a proposed resolution and the milestone to settle it by, in [Design Points to Settle During the Build](01-requirements-review.md#design-points-to-settle-during-the-build) (DP-01 to DP-17). DP-01, DP-14 and DP-17 no longer apply: the first two depend on the official table, and the third on a time box under 10 hours. The ones to look at first:
+The document reviews found 17 smaller gaps and contradictions inside the design, and applying the official table added two more. None blocks M1. They are collected in one place, each with a proposed resolution and the milestone to settle it by, in [Design Points to Settle During the Build](01-requirements-review.md#design-points-to-settle-during-the-build) (DP-01 to DP-19). The official table settled DP-01 and DP-14 on 2026-12-07, and DP-17 was withdrawn with the Minimal Fallback. The ones to look at first:
 
 - **DP-02:** trimming and line-break handling for notes.
 - **DP-04:** promoting the creation and assignment history entries from Should to Must.
+- **DP-19:** whether row 5's rule, "Requester confirms the issue is fixed", also limits an agent's Close Request (proposed: yes, the agent closes once the requester has confirmed outside the tracker; the tracker does not check it, and the closing note stays optional).
 
 The design-token import (D-34) adds one item without an ID:
 

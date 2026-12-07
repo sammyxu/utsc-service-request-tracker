@@ -1,8 +1,10 @@
 # F03 | View Requests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
+**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
 
-> **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request; Q-06) | D-05 (provisional lifecycle: State filter options and detail-page dates) | Q-01 (official lifecycle table)
+> **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request; Q-06)
+
+> **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: State filter options and detail-page dates)
 
 ## In Short
 
@@ -25,7 +27,7 @@ Feature 9 adds the matching test: "a requester cannot view another requester's r
 - **Scope comes first.** A requester's list is limited to `requester_id = caller` before any filter applies, so totals and pagination count only theirs; `requester_id` and `assigned_agent_id` parameters are ignored.
 - **"Only" means invisible.** Another requester's request returns 404, not 403, so the app never confirms that it exists (OWASP API1:2023). 403 is the alternative Sam may choose (D-16, Q-06).
 - **"Filter by state"** offers All States plus each lifecycle state; the web ignores unknown values and the API returns 400. The Assigned To filter is a Should: it is cheap and makes the feature easier to verify.
-- **The seven items.** "SR-0042" comes from the id (D-12, A-12); requesters never see agents' email addresses (A-16); "dates" is plural, so detail pages add Assigned, Resolved and Closed or Cancelled (A-13), stored in UTC and shown in Toronto time (D-13).
+- **The seven items.** "SR-0042" comes from the id (D-12, A-12); requesters never see agents' email addresses (A-16); "dates" is plural, so detail pages add Assigned, Resolved and Closed (A-13), stored in UTC and shown in Toronto time (D-13).
 - **Not included:** client-chosen sort, Find by Number and extra filters (Stretch); search and dashboards (out of scope); editing or deleting requests (A-05).
 
 ## User Stories
@@ -38,18 +40,16 @@ Feature 9 adds the matching test: "a requester cannot view another requester's r
 
 ## Requirements and Acceptance Criteria
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Here that covers R3.4's six states, R3.6's dates and the seed numbers below. Types: E explicit | I implicit | S suggested (E and I are Must; S is a Should) | RC project constraint (Not Required by the Brief, but binding).
+Types: E explicit | I implicit | S suggested (E and I are Must; S is a Should) | RC project constraint (Not Required by the Brief, but binding).
 
 | ID | Source (Verbatim) | Type | Acceptance Criterion |
 |---|---|---|---|
 | R3.1 | "Requesters see only their own requests" | E | A requester's My Requests and `GET /api/v1/requests` contain only their requests; totals and pagination count only theirs. |
 | R3.2 | "only" (and required test 3) | E | Another requester's request returns 404 for the web page, `GET /api/v1/requests/{id}`, its history and every action, identical to a missing id and carrying no request data. |
 | R3.3 | "Agents see all requests" | E | An agent's Request Queue with no filter lists every request (paginated), final states included. |
-| R3.4 | "and can filter by state" | E | The State filter (All States plus each lifecycle state; six in the PROVISIONAL lifecycle) narrows the queue and the applied value stays visible; `GET /api/v1/requests?state=in_progress` does the same; an unknown API value returns 400 `invalid_query_parameter`; the web ignores unknown values. |
+| R3.4 | "and can filter by state" | E | The State filter (All States plus each of the five lifecycle states) narrows the queue and the applied value stays visible; `GET /api/v1/requests?state=in_progress` does the same; an unknown API value returns 400 `invalid_query_parameter`; the web ignores unknown values. |
 | R3.5 | "Each request shows its number, title, state, priority, requester, assigned agent and dates" | E | Lists (both roles), detail pages and API resources show Number, Title, State, Priority, Requester, Assigned Agent ("Unassigned" when empty), Submitted and Last Updated. |
-| R3.6 | (detail page) | I | The detail page adds Description, Category, the Assigned, Resolved and Closed or Cancelled dates when set, and History. |
+| R3.6 | (detail page) | I | The detail page adds Description, Category, the Assigned, Resolved and Closed dates when set, and History. |
 | R3.7 | (list behaviour) | I | Lists sort by Last Updated, newest first (id tie-break), 15 per page; filters persist across pages. |
 | R3.8 | (empty results) | I | Empty lists show a heading and a sentence ("No Requests Yet" or "No Matching Requests") instead of an empty table. |
 | R3.9 | "only" | I | Requesters never see the Request Queue: `/requests` renders My Requests for them; agent-only pages and actions (Take Over confirm step, assignment) return 403. |
@@ -103,13 +103,11 @@ Single-request API responses add `description`, `category`, `category_label`, `a
 
 ## Screens and Copy
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Here that covers the State filter options and status lines. Full copy: [wireframes](../wireframes/README.md).
+Full copy: [wireframes](../wireframes/README.md).
 
 - **[S2 My Requests](../wireframes/S2-my-requests.md)** (requester, `/requests`): H1 "My Requests"; "New Request" button; caption "Requests Submitted by Riley Requester"; no filter form. Summary line: "Showing 1 to 10 of 10 requests | Newest activity first". Empty state: H2 "No Requests Yet" with "When you submit a request, it will appear here so you can follow its progress."
-- **[S5 Request Queue](../wireframes/S5-request-queue.md)** (agent, `/requests`): H1 "Request Queue"; H2 "Filter Requests" with State (All States, New, In Progress, On Hold, Resolved, Closed, Cancelled) and Assigned To (Anyone, Me, Unassigned); "Apply Filters"; "Clear Filters" only while filtered; Assigned Agent "Avery Agent (you)", a name, or "Unassigned". Summary line: "Showing 1 to 15 of 20 requests | State: All States | Assigned To: Anyone | Newest activity first". Empty states: H2 "No Requests Yet" ("New requests from campus users will appear here.") and H2 "No Matching Requests" ("No requests match these filters." plus Clear Filters).
-- **[S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) Request Detail** (`/requests/{id}`, page title "SR-0042 | Request Title"): H2 "Details" with Number, State, Priority, Category, Requester, Assigned Agent, Submitted, Last Updated, then Assigned, Resolved, Closed or Cancelled when set (agents also see "Requester Email"); H2 "Description"; H2 "History" ([F06](F06-history.md)); back link "Back to My Requests" or "Back to Request Queue". The status line falls back to "This request is :state." Actions belong to [F04](F04-work-a-request.md).
+- **[S5 Request Queue](../wireframes/S5-request-queue.md)** (agent, `/requests`): H1 "Request Queue"; H2 "Filter Requests" with State (All States, New, In Progress, On Hold, Resolved, Closed) and Assigned To (Anyone, Me, Unassigned); "Apply Filters"; "Clear Filters" only while filtered; Assigned Agent "Avery Agent (you)", a name, or "Unassigned". Summary line: "Showing 1 to 15 of 20 requests | State: All States | Assigned To: Anyone | Newest activity first". Empty states: H2 "No Requests Yet" ("New requests from campus users will appear here.") and H2 "No Matching Requests" ("No requests match these filters." plus Clear Filters).
+- **[S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) Request Detail** (`/requests/{id}`, page title "SR-0042 | Request Title"): H2 "Details" with Number, State, Priority, Category, Requester, Assigned Agent, Submitted, Last Updated, then Assigned, Resolved and Closed when set (agents also see "Requester Email"); H2 "Description"; H2 "History" ([F06](F06-history.md)); back link "Back to My Requests" or "Back to Request Queue". The status line falls back to "This request is :state." Actions belong to [F04](F04-work-a-request.md).
 - **[S8 Error Pages](../wireframes/S8-error-pages.md):** 404 "Page Not Found" with "We could not find that page. Check the address, or use the link below to continue."; 403 "You Do Not Have Access to This Page" with the reason "Only agents can assign requests."
 
 ## API
@@ -140,13 +138,11 @@ F03 never writes. The data model and the indexes behind the filters and sort liv
 
 ## Validation and Errors
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Here that covers the state codes in the `state` message. API only; the web ignores invalid values. Home: [04 API Design](../plans-and-milestones/04-api-design.md).
+API only; the web ignores invalid values. Home: [04 API Design](../plans-and-milestones/04-api-design.md).
 
 | Parameter | Rule | Message (400 `invalid_query_parameter`) |
 |---|---|---|
-| `state` | A state code | "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed \| cancelled." |
+| `state` | A state code | "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed." |
 | `assigned` | `me` or `unassigned` | "Choose a valid assignment filter: me \| unassigned." |
 | `page` | Integer of 1 or more | "Page must be a whole number of 1 or more." |
 | `per_page` | Integer from 1 to 100 | "Per page must be a whole number from 1 to 100." |
@@ -188,9 +184,7 @@ T-003 lives in `tests/Feature/Brief/BriefMinimumTest.php`, carries the groups `b
 
 ### Test Catalogue for F03
 
-> **Provisional.** Sam's copy of the brief lacks the lifecycle table, and it cannot be obtained (Q-01). This section uses the provisional lifecycle (D-05), which Sam confirmed for the build and the submission; the README states it as assumption A-01. If the table ever turns up, see [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
-
-Here that covers T-011, T-035, T-087, T-143 and T-148. Layers: U unit | INT feature without HTTP | API | WEB | STATIC code scan | BR browser.
+Layers: U unit | INT feature without HTTP | API | WEB | STATIC code scan | BR browser.
 
 **Must**
 
@@ -226,7 +220,7 @@ The registers live in [01 Requirements Review](../plans-and-milestones/01-requir
 
 | ID | Question | Default | Effect on F03 |
 |---|---|---|---|
-| Q-01 | What is the official lifecycle table? | Answered 2026-12-06: it cannot be obtained, so the provisional lifecycle (D-05) stands | State filter options, status lines, detail dates |
+| Q-01 | What is the official lifecycle table? | Answered 2026-12-07: Sam supplied it; the lifecycle is the brief's table (D-05) | State filter options (five states), status lines, detail dates |
 | Q-06 | 422 or 400 for invalid fields; 404 or 403 for another requester's request? | Answered 2026-12-06: 422 and 404 (D-15, D-16), each a one-line switch | R3.2 and its tests |
 | Q-12 | Neutral or U of T-inspired visual style? | Answered 2026-12-06: the U of T design tokens (`public/css/tokens.css`, D-34) | Styling, including the state and priority badge tones in [Badge Colours](../wireframes/README.md#badge-colours); no logos (A-21) |
 
@@ -240,4 +234,4 @@ Assumptions: **A-12** numbers derived from the id | **A-13** which dates each pa
 - [ ] Detail pages show every display item and the extra dates when set; only agents see email addresses.
 - [ ] T-003, T-006 and every Must test above pass; Should and Could tests are written unless the cut line in [07 Milestones](../plans-and-milestones/07-milestones.md) applies.
 - [ ] RC.7 and RC.11: T-140, T-150, T-172 and T-183 pass, and the manual accessibility check in the [wireframes README](../wireframes/README.md#accessibility-requirements) shows no serious or critical axe issues.
-- [ ] The State filter options follow the provisional lifecycle (D-05); Sam confirmed D-16 on 2026-12-06.
+- [ ] The State filter options are the five lifecycle states (D-05); Sam confirmed D-16 on 2026-12-06.

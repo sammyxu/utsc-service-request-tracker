@@ -56,7 +56,7 @@ Where the brand guide or Call Stipends says otherwise, these hold here.
 |---|---|---|---|---|---|
 | U of T Blue | 655 | #1E3765 | `--uoft-blue` | White | Header band, headings, primary buttons, link hover, the focus ring on light surfaces |
 | Teal | 633 | #007894 | `--uoft-teal` | White | None directly: teal text uses `--shade-teal` |
-| Purple | 2613 | #6D247A | `--uoft-purple` | White | The purple tone (Cancelled) |
+| Purple | 2613 | #6D247A | `--uoft-purple` | White | The purple tone (no badge uses it) |
 | Magenta | 227 | #AB1368 | `--uoft-magenta` | White | `--color-danger` |
 | Sky Blue | 2985 | #6FC7EA | `--uoft-sky-blue` | Black only | The current-item bar on the header band |
 | Yellow | 7406 | #F1C500 | `--uoft-yellow` | Black only | The focus ring inside the header band; source of the amber tone |
@@ -73,13 +73,13 @@ Purple, magenta, sky blue, yellow and lime green are accents: small areas only, 
 - **Focus:** `--color-focus` on light surfaces and tints | `--color-focus-inverse` inside the header band.
 - **Banner and backdrop:** `--color-banner-text` on `--color-banner-bg` | `--color-backdrop`, the only translucent token, behind an open dialog.
 
-The tone mapping lives once in `components.css` and is documented in the Badge Colours table of `docs/wireframes/README.md`; like the lifecycle, it is provisional (D-05).
+The tone mapping lives once in `components.css` and is documented in the Badge Colours table of `docs/wireframes/README.md`; it follows the lifecycle (D-05).
 
-- **States:** New → blue | In Progress → amber | On Hold → grey | Resolved → green | Closed → slate | Cancelled → purple, with a dashed border | unmapped → grey.
+- **States:** New → blue | In Progress → amber | On Hold → grey | Resolved → green | Closed → slate | unmapped → grey.
 - **Priorities:** High → magenta | Medium → amber | Low → grey.
 - **Messages:** success → green | information → teal | environment banner → amber. The error summary and field errors use `--color-danger` on `--color-surface`, not a tone.
 
-A new state arrives through the lifecycle procedure (Dropping In the Official Table, step 5, in `docs/plans-and-milestones/03-domain-and-data-design.md`) and needs a mapping and an icon, not a token. Pick the tone by meaning: arriving → blue | being worked → amber | paused or waiting → grey | done but reopenable → green | final → slate | withdrawn → purple. So "Waiting for Parts" maps to grey, like On Hold, and takes an icon no other state or priority uses. Add the mapping to `components.css` and a row to Badge Colours; until then the grey default shows it with its text and icon.
+A new state arrives through the lifecycle procedure (Changing the Lifecycle, step 5, in `docs/plans-and-milestones/03-domain-and-data-design.md`) and needs a mapping and an icon, not a token. Pick the tone by meaning: arriving → blue | being worked → amber | paused or waiting → grey | done but reopenable → green | final → slate | withdrawn → purple. So "Waiting for Parts" maps to grey, like On Hold, and takes an icon no other state or priority uses. Add the mapping to `components.css` and a row to Badge Colours; until then the grey default shows it with its text and icon.
 
 ## Contrast
 
@@ -142,7 +142,7 @@ Forced colours drops shadows and repaints backgrounds but keeps borders and outl
 - One shape for every button: `--radius`, `--control-min-height`, `--font-weight-bold`, a Title Case label, the same padding everywhere, and a 1px border (in the fill's own token on filled buttons). No shadows.
 - **Primary:** `--color-accent` fill, `--color-on-accent` label, `--color-accent-hover` on hover.
 - **Secondary:** `--color-accent` label and border on `--color-surface`; hover and pressed fill with `--color-surface-alt`.
-- **Danger:** outlined, `--color-danger` label and border (Cancel Request), with a `--color-surface-alt` hover. The final "Yes" of a confirm step is the only filled one: `--color-danger` fill, `--color-on-danger` label, `--color-danger-hover` on hover.
+- **Danger:** used only for the final "Yes" of a confirm step, always filled: `--color-danger` fill, `--color-on-danger` label, `--color-danger-hover` on hover.
 - A busy button (`aria-disabled`, "Submitting…") keeps its colours and takes `cursor: progress`. Never fade anything that holds text.
 - Links are `--color-link`, underlined at rest and on hover, with `--color-link-hover` (a hover may thicken the underline, never remove it). Only the band's nav items and product name go without an underline. A link inside a tinted message takes the tone's ink and stays underlined.
 
@@ -157,7 +157,7 @@ Forced colours drops shadows and repaints backgrounds but keeps borders and outl
 - `<x-badge.state>` and `<x-badge.priority>` emit `data-state` or `data-priority` with the enum value, and `components.css` maps it to a tone pair, with grey as the default.
 - Tone ink for the text and icon on the tone tint | `--radius-pill` | `--font-size-small`. Badges are not interactive: no hover, no motion.
 - Text plus a decorative Heroicon (`aria-hidden="true"`, `currentColor`, `--icon-size`), with a distinct icon shape for each state and each priority, because some share a tone. The icon maps live in the badge components (`resources/views/components/badge/state.blade.php` and `badge/priority.blade.php`, built in M4) and in the Icon column M4 adds to Badge Colours; a new state takes a Heroicon not already listed. Never an upward chevron (`chevron-up`, `chevron-double-up`, `chevron-up-down`) or a ^ or ▲ glyph: that is the U of T caret, which this site may not use as an icon, bullet, arrow or sort cue.
-- A 1px border on every badge, transparent by default so the pill survives forced colours; Cancelled's is dashed in its ink. Outside tables, a visually hidden "State:" or "Priority:" prefix.
+- A 1px border on every badge, transparent so the pill survives forced colours. Outside tables, a visually hidden "State:" or "Priority:" prefix.
 
 ### Messages
 
