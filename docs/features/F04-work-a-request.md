@@ -111,7 +111,7 @@ Contract: [04 API Design](../plans-and-milestones/04-api-design.md#endpoints) an
 | POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 |
 
 - **Bodies:** `PUT .../assignee` takes an optional `take_over_from` (the id of the agent you are taking over from) and `note` (up to 2,000 characters); `agent_id` is ignored. Transitions take `to_state`, `note` and `expected_state` ([F05](F05-lifecycle-rules.md#api)).
-- **Responses:** 200 with the updated request, its `history` and the caller's `actions` (`assign_to_me`, `take_over`, `transitions`). Errors use the [envelope](../plans-and-milestones/04-api-design.md#error-envelope), with `assigned_agent` (no `email`) on `already_assigned`.
+- **Responses:** 200 with the updated request, its `history` and the caller's `actions` (`assign_to_me`, `take_over`, `transitions`). Errors use the [envelope](../plans-and-milestones/04-api-design.md#error-envelope), with `assigned_agent` (no `email`) on `already_assigned` and `not_assignee` (DP-06).
 
 ## Data
 

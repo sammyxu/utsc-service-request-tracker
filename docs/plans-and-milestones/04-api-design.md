@@ -216,7 +216,7 @@ The order holds for any lifecycle.
 1. 409 `stale_state` (`expected_state` differs)
 2. 409 `invalid_transition` (no rule for the pair in any role, including same state and leaving a final state)
 3. 403 `forbidden` (the pair exists, but not for the caller's role)
-4. 403 `not_assignee` (agent rule; the request is assigned to another agent, or is unassigned and the rule does not assign it to the caller; D-07)
+4. 403 `not_assignee` (agent rule; the request is assigned to another agent, or is unassigned and the rule does not assign it to the caller; D-07). A requester rule on another requester's request is 403 `forbidden` at this step, which HTTP never reaches (the binding answers 404)
 5. 422 `validation_failed` on `note` (note required)
 6. Compare-and-swap, which also sets the assigned agent when rule 1 assigns an unassigned request (0 rows: 409 `stale_state`)
 7. 200
@@ -483,7 +483,7 @@ If it ships, the README also points to `docs/api/openapi.yaml`.
 
 ## Validation Rules and Messages
 
-All messages are sentence case, Canadian English, without contractions, and identical in the web UI and the API. Validation messages live in each Form Request's `messages()`; lifecycle copy lives in `Lifecycle.php` (note-required messages) and `lang/en/transitions.php`; everything else in `lang/en/*.php`. Input is trimmed (`TrimStrings`) and empty strings become null (`ConvertEmptyStringsToNull`), so whitespace-only input counts as missing. Lists inside messages use " | ". The copy below is final: implement it exactly.
+All messages are sentence case, Canadian English, without contractions, and identical in the web UI and the API. Validation messages live in each Form Request's `messages()`; the note-required messages live with their rules in `Lifecycle.php`; the domain rejections (lifecycle and assignment), the `:who` phrases and the policy denials live in `lang/en/errors.php`; the rest of the lifecycle copy lives in `lang/en/transitions.php`, and everything else in `lang/en/*.php`. Input is trimmed (`TrimStrings`) and empty strings become null (`ConvertEmptyStringsToNull`), so whitespace-only input counts as missing. Lists inside messages use " | ". The copy below is final: implement it exactly.
 
 ### Sign In and Token Issuance
 
@@ -560,6 +560,7 @@ Domain exceptions raise these:
 | `invalid_transition` (409) | Current state is final | ":number is :state, a final state, so its state cannot change." |
 | `stale_state` (409) | `expected_state` differs, or the compare-and-swap matched no row | ":number changed while you were viewing it, so your change was not made. It is now :state. Check the latest details, then try again." |
 | `forbidden` (403) | The pair exists, but not for the caller's role | "Only :who can move :number to :to." `:who` comes from the rules for the pair: "the requester" for a requester rule; "the assigned agent" for an assigned-agent rule, or for rule 1 on an assigned request; "an agent" for an any-agent rule, or for rule 1 on an unassigned request; two different phrases are joined with " or ". Examples: "Only the requester can move SR-0010 to In Progress." \| "Only an agent can move SR-0020 to In Progress." |
+| `forbidden` (403) | Requester rule; the requester does not own the request (step 4 of the domain checks). Not reachable over HTTP, where the `{serviceRequest}` binding answers 404 first; only a direct call to `TransitionServiceRequest` gets it | The same "Only :who can move :number to :to.", with `:who` from every rule for the pair: "Only the requester can move SR-0010 to In Progress." (Reopen Request) \| "Only the assigned agent or the requester can move SR-0010 to Closed." |
 | `not_assignee` (403) | Agent rule; request unassigned | "Assign :number to yourself before changing its state." Not reachable with the official lifecycle: the only rule leaving New, Start Work, accepts any agent while the request is unassigned. Kept for a later lifecycle change. |
 | `not_assignee` (403) | Agent rule; another agent holds it | "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." |
 | `validation_failed` (422) | Required note missing | The rule's message ([Change State](#change-state)) |
@@ -581,6 +582,7 @@ The `not_assignee` messages exist because only the assigned agent makes agent ch
 |---|---|
 | `forbidden` (403), agent submitting | "Only requesters can submit requests." |
 | `forbidden` (403), requester assigning | "Only agents can assign requests." |
+| `forbidden` (403), `view` denied | "Your account does not have permission to do this." (the policy's `view`; over HTTP the binding answers 404 first, so only a caller that skips the binding gets it) |
 | `request_not_found` (404) | "Request not found." (web: the 404 page) |
 | `not_found` (404) | "No API endpoint exists at this URL." |
 | `unauthenticated` (401) | "Your API token is missing, invalid or expired. Request a new one from POST /api/v1/tokens." (web: redirect to Sign In with "Sign in to continue.") |

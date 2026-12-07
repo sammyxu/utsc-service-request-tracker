@@ -62,15 +62,15 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 **Tasks**
 
 1. [x] Obtain the full brief (lifecycle table, sections 1, 3, 4 and 5), the submission method and whether the brief's author can be contacted; send the drafted author note if allowed (Q-08). **Done 2026-12-06:** those parts are missing from Sam's copy, and the author cannot be contacted, so the note ([Requirements Review](01-requirements-review.md#clarifying-questions-for-the-briefs-author)) is not sent; the submission method is the default, a private GitHub repository shared with the reviewers. The lifecycle table arrived on 2026-12-07 (Q-01); sections 1, 3, 4 and 5 are still missing.
-2. [ ] Create `README.md` with the planned headings (README plan in the [Project Plan](02-project-plan.md)); Quick Start, Demo Accounts, Architecture Overview, Assumptions, AI Usage and What I Would Improve with More Time each get a draft paragraph. The [AI usage log](../ai-usage-log.md) already records the planning work; keep it current from here.
-3. [ ] `composer create-project laravel/laravel:^13.11 /private/tmp/srt-skeleton`, then copy it into the repository (skip `.git`, `.env`, `vendor`, the SQLite file); keep the `docs/` folders, `.claude/skills/` and `public/css/tokens.css` (the skeleton must not overwrite them); replace the repository's `.gitattributes` (`* text=auto`) with the skeleton's (`* text=auto eol=lf` plus its diff and export-ignore lines), adding `*.sh text eol=lf` and `*.sqlite binary`.
-4. [ ] `composer config platform.php 8.3.0`; raise `laravel/framework` to `^13.45`; move `laravel/tinker` to `require-dev`; delete the Node files (`package.json`, `vite.config.js`, `.npmrc`, `resources/css`, `resources/js`, `welcome.blade.php`); replace the `/` closure in `routes/web.php` with the `home` redirect; delete `tests/Feature/ExampleTest.php` and `tests/Unit/ExampleTest.php`.
-5. [ ] `composer remove phpunit/phpunit --dev`; `composer require --dev pestphp/pest:^4.7 pestphp/pest-plugin-laravel:^4.1 larastan/larastan:^3.16 symfony/dom-crawler:^7.4 symfony/css-selector:^7.4 --with-all-dependencies`; `vendor/bin/pest --init`; write `Tests\TestCase::createApplication()` (ephemeral key, database guard) and `setUp()` (`Sleep::fake()`) as the tooling section of the [Test Strategy](06-test-strategy.md) describes.
-6. [ ] `php artisan install:api` (Sanctum; it publishes `config/sanctum.php` and the token migration), then `composer require laravel/sanctum:^4.5` (the installer writes `^4.0`); add `HasApiTokens`; replace the `/user` route; set `sanctum.routes` to `false`.
-7. [ ] `php artisan config:publish hashing` (literal `argon2id`), set the GCM cipher (`AES-256-GCM`), `php artisan config:publish cors`; session, auth timebox, filesystem `serve`, `mask_bindings_in_exception_messages` and SQLite settings (configuration changes in the [Security and Privacy Design](05-security-and-privacy-design.md)); load `routes/auth.php` through `withRouting(web: [...])`; replace the framework's `/up` health page, which loads CDN assets, with a small JSON `HealthController` registered through `withRouting(then: ...)` (no `health:` argument); `lang:publish` is optional (a two-key `lang/en/auth.php` merges with the framework's file).
-8. [ ] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`, and `AGENTS.md` sends styling work to the uoft-brand skill, `.claude/skills/uoft-brand/SKILL.md`, and its contrast checker).
-9. [ ] CI `quality` job and the 8.3 `tests` leg (`vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml`, called directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`); Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs).
-10. [ ] Build on these framework behaviours. They were verified during the design review, so no spike is needed:
+2. [x] Create `README.md` with the planned headings (README plan in the [Project Plan](02-project-plan.md)); Quick Start, Demo Accounts, Architecture Overview, Assumptions, AI Usage and What I Would Improve with More Time each get a draft paragraph. The [AI usage log](../ai-usage-log.md) already records the planning work; keep it current from here.
+3. [x] `composer create-project laravel/laravel:^13.11 /private/tmp/srt-skeleton`, then copy it into the repository (skip `.git`, `.env`, `vendor`, the SQLite file); keep the `docs/` folders, `.claude/skills/` and `public/css/tokens.css` (the skeleton must not overwrite them); replace the repository's `.gitattributes` (`* text=auto`) with the skeleton's (`* text=auto eol=lf` plus its diff and export-ignore lines), adding `*.sh text eol=lf` and `*.sqlite binary`.
+4. [x] `composer config platform.php 8.3.0`; raise `laravel/framework` to `^13.45`; move `laravel/tinker` to `require-dev`; delete the Node files (`package.json`, `vite.config.js`, `.npmrc`, `resources/css`, `resources/js`, `welcome.blade.php`); replace the `/` closure in `routes/web.php` with the `home` redirect; delete `tests/Feature/ExampleTest.php` and `tests/Unit/ExampleTest.php`.
+5. [x] `composer remove phpunit/phpunit --dev`; `composer require --dev pestphp/pest:^4.7 pestphp/pest-plugin-laravel:^4.1 larastan/larastan:^3.16 symfony/dom-crawler:^7.4 symfony/css-selector:^7.4 --with-all-dependencies`; `vendor/bin/pest --init`; write `Tests\TestCase::createApplication()` (ephemeral key, database guard) and `setUp()` (`Sleep::fake()`) as the tooling section of the [Test Strategy](06-test-strategy.md) describes.
+6. [x] `php artisan install:api` (Sanctum; it publishes `config/sanctum.php` and the token migration), then `composer require laravel/sanctum:^4.5` (the installer writes `^4.0`); add `HasApiTokens`; replace the `/user` route; set `sanctum.routes` to `false`.
+7. [x] `php artisan config:publish hashing` (literal `argon2id`), set the GCM cipher (`AES-256-GCM`), `php artisan config:publish cors`; session, auth timebox, filesystem `serve`, `mask_bindings_in_exception_messages` and SQLite settings (configuration changes in the [Security and Privacy Design](05-security-and-privacy-design.md)); load `routes/auth.php` through `withRouting(web: [...])`; replace the framework's `/up` health page, which loads CDN assets, with a small JSON `HealthController` registered through `withRouting(then: ...)` (no `health:` argument); `lang:publish` is optional (a two-key `lang/en/auth.php` merges with the framework's file).
+8. [x] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`, and `AGENTS.md` sends styling work to the uoft-brand skill, `.claude/skills/uoft-brand/SKILL.md`, and its contrast checker).
+9. [x] CI `quality` job and the 8.3 `tests` leg (`vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml`, called directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`); Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs). **Done 2026-12-07**, except that the secret-scanning check is not recorded yet.
+10. [x] Build on these framework behaviours. They were verified during the design review, so no spike is needed:
     - (a) `SQLiteConnection` runs `BEGIN {transaction_mode} TRANSACTION` only on PHP 8.4.0 or later, with the value interpolated unvalidated, so use `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`; PHP 8.3 uses `PDO::beginTransaction()` (deferred).
     - (b) PHPUnit applies `<env>` only when `getenv()` returns false, and Laravel's env repository reads `$_SERVER` before `$_ENV`, so even `force="true"` cannot beat a container variable; keep test variables out of the container environment.
     - (c) `beforeRefreshingDatabase()` exists, but `RefreshDatabase` declares it too and shadows a TestCase override, so the guard lives in `createApplication()`.
@@ -83,10 +83,10 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 
 - [x] The full brief is pasted (lifecycle table and sections 1, 3, 4 and 5). If a part is genuinely missing from Sam's copy, Sam records a go-ahead on the default and, where Q-08 allows, the brief's author is asked. **Done 2026-12-06:** the four parts were missing, Q-08 rules out asking the author, and Sam chose the defaults. **2026-12-07:** Sam supplied the lifecycle table, so M1 builds it.
 - [x] Sam has confirmed or overridden D-01 and D-02. D-05, D-07, D-15, D-16 and D-24 each have a recorded answer, or an accepted default, before the milestone that needs them. **Done 2026-12-06:** Sam confirmed all seven (see [Decisions Sam Confirmed](README.md#decisions-sam-confirmed)).
-- [ ] A bare clone runs `composer install` then `composer test` with no `.env`.
-- [ ] `composer setup` works.
-- [ ] T-170, T-171, T-172, T-174 and T-177 are green.
-- [ ] `composer ci` and CI are green.
+- [x] A bare clone runs `composer install` then `composer test` with no `.env`.
+- [x] `composer setup` works.
+- [x] T-170, T-171, T-172, T-174 and T-177 are green.
+- [ ] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally. CI has run once on GitHub, on `a34e7cd` pushed to `main`: `quality` passed, and `tests (8.3)` failed only T-177, because that commit still had the stock `.env.example` (replaced in `ce56a6f`). CI runs again on the next push.
 
 **Commit:** `chore: bootstrap Laravel 13 with security defaults`
 
@@ -96,16 +96,16 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 
 **Tasks**
 
-- [ ] **Lifecycle Source:** the brief's official table, which Sam supplied on 2026-12-07 (Q-01, D-05). The fixture is transcribed from the verbatim copy in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07); the rule files follow [03 Transition Rules](03-domain-and-data-design.md#transition-rules); the provisional table is never built ([The Official Table and Later Changes](#the-official-table-and-later-changes)).
-- [ ] Enums (see the [Domain and Data Design](03-domain-and-data-design.md)).
-- [ ] Migrations for `service_requests`, `history_entries` and the SQLite triggers (explicit non-null timestamp columns); `users.role`.
-- [ ] Models with casts, `number`, relations, `visibleTo` scope and the append-only guard.
-- [ ] **Test-First Lifecycle:** before any rule file exists, transcribe `tests/Fixtures/lifecycle.php` from the table in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions under it and the transcription rules in the [Test Oracle](06-test-strategy.md#test-oracle), and from nothing else (not 03's Transition Rules); then T-010 and T-013 (red); then `ServiceRequestState`, `TransitionRule` and `Lifecycle` from [03 Rules as Code](03-domain-and-data-design.md#rules-as-code) (green). If the fixture and 03 disagree, Sam decides against The Brief; neither side is edited to match the other. **Fixture done 2026-12-07:** drafted by an isolated agent and reviewed line by line by Sam (Sam's choice); M1 starts from T-010 and T-013.
-- [ ] `ServiceRequestPolicy` (methods return `Response::allow()` or `Response::deny()`).
-- [ ] `SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`, with compare-and-swap and history.
-- [ ] Domain exceptions and `ErrorCode`.
-- [ ] Factories; `DisplayTime`.
-- [ ] **README Lifecycle Section:** state table, rule table between its markers, diagram, Changing the Lifecycle.
+- [x] **Lifecycle Source:** the brief's official table, which Sam supplied on 2026-12-07 (Q-01, D-05). The fixture is transcribed from the verbatim copy in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07); the rule files follow [03 Transition Rules](03-domain-and-data-design.md#transition-rules); the provisional table is never built ([The Official Table and Later Changes](#the-official-table-and-later-changes)).
+- [x] Enums (see the [Domain and Data Design](03-domain-and-data-design.md)).
+- [x] Migrations for `service_requests`, `history_entries` and the SQLite triggers (explicit non-null timestamp columns); `users.role`.
+- [x] Models with casts, `number`, relations, `visibleTo` scope and the append-only guard.
+- [x] **Test-First Lifecycle:** before any rule file exists, transcribe `tests/Fixtures/lifecycle.php` from the table in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions under it and the transcription rules in the [Test Oracle](06-test-strategy.md#test-oracle), and from nothing else (not 03's Transition Rules); then T-010 and T-013 (red); then `ServiceRequestState`, `TransitionRule` and `Lifecycle` from [03 Rules as Code](03-domain-and-data-design.md#rules-as-code) (green). If the fixture and 03 disagree, Sam decides against The Brief; neither side is edited to match the other. **Fixture done 2026-12-07:** drafted by an isolated agent and reviewed line by line by Sam (Sam's choice); M1 starts from T-010 and T-013. **Done 2026-12-07:** T-010 and T-013 ran red before the rule files existed and green after; the fixture is unchanged.
+- [x] `ServiceRequestPolicy` (methods return `Response::allow()` or `Response::deny()`).
+- [x] `SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`, with compare-and-swap and history.
+- [x] Domain exceptions and `ErrorCode`.
+- [x] Factories; `DisplayTime`.
+- [x] **README Lifecycle Section:** state table, rule table between its markers, diagram, Changing the Lifecycle.
 
 Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam confirmed on 2026-12-06 through Q-05, plus the table's row 1, which Sam confirmed on 2026-12-07: Start Work also assigns an unassigned request (`assignsIfUnassigned`).
 
@@ -113,10 +113,10 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 
 **Exit Criteria**
 
-- [ ] All listed tests are green, including the lifecycle matrix (T-013), integrity (T-016), compare-and-swap (T-033), append-only (T-106) and invariants (T-036).
-- [ ] Larastan level 8 is clean.
-- [ ] The README Lifecycle section is drafted (T-166).
-- [ ] `composer ci` and CI are green.
+- [x] All listed tests are green, including the lifecycle matrix (T-013), integrity (T-016), compare-and-swap (T-033), append-only (T-106) and invariants (T-036).
+- [x] Larastan level 8 is clean.
+- [x] The README Lifecycle section is drafted (T-166).
+- [ ] `composer ci` and CI are green. **2026-12-07:** `composer ci` green locally (173 tests); `build/v1` is not pushed, so CI runs on its first push.
 
 **Commit:** `feat: add lifecycle, actions and append-only history`
 

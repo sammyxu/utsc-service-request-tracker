@@ -1,12 +1,12 @@
 # AI Usage Log
 
-**Status:** Living Record | **Started:** 2026-12-06 | **Related:** [Planning Documents](plans-and-milestones/README.md)
+**Status:** Living Record | **Started:** 2026-12-06 | **Last Updated:** 2026-12-07 | **Related:** [Planning Documents](plans-and-milestones/README.md)
 
 ## In Short
 
 - The log records where AI tools were used on the Campus IT Service Request Tracker, what they produced, and how the output was checked.
 - It is a living record: Sam adds one entry per working session or significant task (see How to Add an Entry).
-- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), the third the walkthrough in which Sam settled the open decisions and brief questions, the fourth the update of the planning documents to the brief's official lifecycle table, the fifth M0 (the Laravel skeleton) and the sixth the lifecycle test fixture.
+- The first entry covers the planning pass, the second the U of T design tokens and brand skill (Q-12), the third the walkthrough in which Sam settled the open decisions and brief questions, the fourth the update of the planning documents to the brief's official lifecycle table, the fifth M0 (the Laravel skeleton), the sixth the lifecycle test fixture and the seventh M1 (the domain core).
 - The README's AI Usage section will be written from this log. Section 5 of the brief cannot be obtained (Q-02), so the section follows the plan's default structure.
 - The approach to AI usage is set out in [AI Usage Approach](plans-and-milestones/02-project-plan.md#ai-usage-approach).
 
@@ -83,3 +83,13 @@ Add one entry per working session or significant task: the date, the tool and mo
 - **Process:** the brief's table with Sam's decisions (01, The Brief) and the transcription rules (06, Test Oracle) were copied verbatim into one file. The agent read only that file, never 03, the change specification or any code. Pint added `declare(strict_types=1)`.
 - **Produced:** the fixture: five states, initial `new`, final `closed`, seven allowed rows.
 - **Verified by:** `php -l`, Pint, and a value-by-value comparison with the change specification's separate derivation, which the agent never saw: identical. **Sam's line-by-line review against The Brief is pending.**
+
+### 2026-12-07 | M1 Domain Core
+
+- **Tool:** Claude Code in VS Code, Claude Opus 5.5, in a multi-agent workflow: one build agent; four review lenses (domain fidelity, integrity and concurrency, tests, and architecture and README), each with an adversarial verifier; one fix round; and an exit-criteria checker.
+- **Asked:** build M1 as the milestones document describes.
+- **Process:** test-first: T-010 and T-013 ran red (51 of 51 cases failing) before the rule files existed, and green after. The rule files follow 03's Transition Rules, never the fixture.
+- **Produced:** the lifecycle as typed code (`ServiceRequestState` with five states, `TransitionRule`, and `Lifecycle` with seven rules and its queries) and the enums `Role`, `Category`, `Priority`, `HistoryEvent` and `ErrorCode`; migrations for `service_requests`, `history_entries` and the SQLite append-only triggers, and `users.role`; the `ServiceRequest` model (`number`, `visibleTo`, relations, casts) and `HistoryEntry` (append-only guard); `ServiceRequestPolicy`; `SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`, each a compare-and-swap inside a retried transaction, with history and after-commit log events (Start Work on an unassigned request writes `assignee_changed`, then `state_changed`); `DomainRuleException` and its seven subclasses, with 04's copy in `lang/en/errors.php`; `DisplayTime`; the factories; strict models; READ COMMITTED on the MySQL and MariaDB connections; Larastan's `parseModelCastsMethod`; the README Lifecycle section; and the M1 tests (T-010 to T-017, T-033 to T-036, T-063, T-077, T-106, T-107, T-166, T-169, T-173, T-178 and T-180) with the `caught()` helper and the `LifecycleFixture`, `Invariants` and `ReadmeTable` support classes.
+- **Changed after review:** 14 findings, of which 11 were confirmed and fixed. Among them: the clock is read inside the transaction, after the reload, so a command that waited for the row is never stamped before a change saved ahead of it; READ COMMITTED on MySQL and MariaDB, so the reload after a lost compare-and-swap sees the current row; four new T-033 cases; corrections to the README Lifecycle section; and labels on `HistoryEvent` and `ErrorCode`.
+- **Decided by Sam:** nothing new in M1. Sam committed the result as `c164708`.
+- **Verified by:** `composer ci` green (173 tests and 1,064 assertions, Larastan level 8 with 0 errors, no `composer audit` advisories); three mutation spot checks, each caught by a named test; the fixture byte-identical to `112c662`. Not yet run: CI on GitHub (`build/v1` is not pushed). **Sam's line-by-line review of app/Lifecycle/Lifecycle.php, app/Lifecycle/TransitionRule.php, the three actions and the policy is pending.**

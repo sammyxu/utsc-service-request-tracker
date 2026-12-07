@@ -26,7 +26,7 @@ Feature 9 of the brief sets the floor: "At minimum, test: a valid transition suc
 5. **A rejection writes nothing.** Every rejection asserts that state, assigned agent, `updated_at` and history count are unchanged after moving the clock.
 6. **Data comes through the actions.** Data for history and invariant tests is built through the actions, never with factories alone.
 7. **Errors are asserted exactly.** Error tests assert the status, `code`, exact `message`, the absence of debug keys, and a `correlation_id` equal to the `X-Correlation-ID` header.
-8. **Conflicts are tested deterministically.** T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE`; no test simulates parallel races ([Domain and Data Design](03-domain-and-data-design.md)).
+8. **Conflicts are tested deterministically.** T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` (or, in its two reload cases, just before the action's reload); no test simulates parallel races ([Domain and Data Design](03-domain-and-data-design.md)).
 9. **Must first.** Within each milestone, Must tests come first; Should items start only when that milestone's Must exit criteria are green. Each milestone ends with a green `composer ci` ([Milestones](07-milestones.md)).
 
 ## Tooling
@@ -35,7 +35,7 @@ Feature 9 of the brief sets the floor: "At minimum, test: a valid transition suc
 
 - **Runner:** Pest `^4.7` with `pestphp/pest-plugin-laravel` `^4.1` (PHPUnit 12.5 underneath). Pest 5 needs PHP 8.4, and named datasets suit the transition matrix (D-25).
 - **HTML queries:** `symfony/dom-crawler` and `symfony/css-selector` `^7.4` query HTML by label, heading and button name (8.x needs PHP 8.4.1).
-- **Static analysis and style:** Larastan level 8 with no baseline, over `app`, `bootstrap/app.php`, `config`, `database` and `routes` (D-26); Pint with the `laravel` preset plus `declare_strict_types`; Pest arch tests in `tests/Arch/ArchTest.php`.
+- **Static analysis and style:** Larastan level 8 with no baseline and no ignores, over `app`, `bootstrap/app.php`, `config`, `database` and `routes` (D-26); `phpstan.neon` sets Larastan's documented `parseModelCastsMethod: true`, so enum-cast attributes are typed from each model's `casts()` body rather than read as strings ([Configuration Changes](05-security-and-privacy-design.md#configuration-changes-from-laravel-defaults)); Pint with the `laravel` preset plus `declare_strict_types`; Pest arch tests in `tests/Arch/ArchTest.php`, with source scans in `tests/Arch/SourceScanTest.php`.
 - Versions and the full dependency list are in the [Project Plan](02-project-plan.md).
 
 ### Database
@@ -84,7 +84,7 @@ PCOV in CI. Locally, Xdebug stays off (`XDEBUG_MODE=off`) for speed; `composer t
 
 ### Helpers
 
-All in `tests/Pest.php`.
+The functions are in `tests/Pest.php`, which also registers the two lifecycle datasets; the classes are in `tests/Support/`.
 
 | Helper | Notes |
 |---|---|
@@ -93,9 +93,14 @@ All in `tests/Pest.php`.
 | `toBeApiError(int $status, string $code, ?string $message = null)` | Status, `code` and, when given, the exact `message` |
 | `toHaveFieldError(string $field, string $message)` | One field's validation message |
 | `snapshot(ServiceRequest $serviceRequest)` | State, agent, `updated_at` and history count |
+| `caught(Closure $callback)` | Runs the callback and returns the exception it throws, so a test can assert its class, exact message and details; fails if nothing is thrown |
 | `withoutCorrelationId(array $json)` | Drops `correlation_id` before comparing bodies |
 | `html(TestResponse $response)` | DomCrawler over the response |
 | `withBearer(string $token)` | Calls `$this->app['auth']->forgetGuards()`, then sends `Authorization: Bearer` (see [Gotchas](#gotchas)) |
+| `Tests\Support\LifecycleFixture` | Reads the test oracle, never changes it, and provides the `'state pairs'` and `'allowed rules'` datasets ([Test Oracle](#test-oracle)) |
+| `Tests\Support\Invariants` | `assertHold(int $serviceRequestId)` checks the T-036 invariants on the raw rows, so a cast cannot hide a bad value; state codes come from the oracle or literals, never application code |
+| `Tests\Support\ReadmeTable` | Reads a README table between its comment markers, normalizing `\r\n` first (T-165 to T-167) |
+| `Tests\Support\GuardPatterns`, `Tests\Support\RepositoryFiles` | The source scans: the `.github/guards/` pattern files, read as CI's `grep -iE` reads them, and the committable files, listed without calling git |
 
 ### Test Oracle
 
@@ -280,7 +285,7 @@ Unit tests comparing `ServiceRequestState`, `TransitionRule` and `Lifecycle` wit
 | T-030 | API | combined errors follow the documented precedence, role before assignment included (another agent asking Resolved to In Progress gets 403 `forbidden`, not `not_assignee`) (see [API Design](04-api-design.md)) | R5.3, R7.7 | Should | M3 |
 | T-031 | API | `expected_state`: stale → 409 `stale_state` with `current_state`; matching → 200 | R5.6 | Should | M3 |
 | T-032 | API | double submit: the second identical call → 409 and writes nothing (state, `updated_at` and history count unchanged from after the first call) | R5.6, R6.1 | Should | M3 |
-| T-033 | INT | compare-and-swap: a one-shot `DB::beforeExecuting()` hook sets the row to On Hold just before the `UPDATE` of an In Progress to Resolved change sent without `expected_state` → `StaleStateException` naming On Hold; after the rollback, state, `updated_at` and history count equal the snapshot; an assignment twin covers row 8 of the assignment rules, a concurrent change; two claim twins run a Start Work on an unassigned New request whose hook gives the row to another agent just before the `UPDATE`, once as that agent's Assign to Me (still New: `StaleStateException` naming New) and once as their Start Work (In Progress: naming In Progress), so the claim matches no row and nothing is written (see [Domain and Data Design](03-domain-and-data-design.md)) | R5.6 | Must | M1 |
+| T-033 | INT | compare-and-swap: a one-shot `DB::beforeExecuting()` hook sets the row to On Hold just before the `UPDATE` of an In Progress to Resolved change sent without `expected_state` → `StaleStateException` naming On Hold (409 `stale_state`, `expected_state` `in_progress`, `current_state` `on_hold`); after the rollback, state, assigned agent, `updated_at` and history count equal the snapshot, and with no competing change the same command then succeeds. The same pattern covers: the hook giving the row to another agent, state unchanged, before that non-claim change (`StaleStateException` naming In Progress); an Assign to Me losing to another agent's Assign to Me (409 `already_assigned` naming that agent, with `assigned_agent`; row 8 of the assignment rules); a Take Over twin whose hook closes the request first (409 `request_in_final_state`: "SR-000N is Closed, a final state, so its assignment cannot change."); and two claim twins, a Start Work on an unassigned New request whose hook gives the row to another agent, once as that agent's Assign to Me (still New: naming New) and once as their Start Work (naming In Progress). Two reload cases arm the hook just before the action's reload, as if a change committed while the command waited for the row: a Take Over that waits while a Put on Hold is saved one second later, and a Confirm Resolution that waits while a Take Over is saved one second later; each succeeds with `updated_at` (and `closed_at`) and its new entries stamped at the later second, history in order, and the T-036 invariants holding (see [Concurrency Handling](03-domain-and-data-design.md#concurrency-handling)) | R5.6 | Must | M1 |
 | T-034 | INT | atomicity: a failing history insert rolls the state change back | R6.1, RC.5 | Should | M1 |
 | T-035 | INT | timestamps: `resolved_at` set on Resolved and cleared on reopen; `closed_at` set on Closed only; `assigned_at` on assignment and on a Start Work that assigns | R3.6 | Should | M1 |
 | T-036 | INT | the invariants in [Domain and Data Design](03-domain-and-data-design.md) hold after every rule and assignment command, a Start Work that assigns (two entries) included | R6.9, R5.1 | Should | M1 |
@@ -441,7 +446,7 @@ Several mirror the [Guard Greps](#guard-greps).
 | T-170 | INT | the hash driver is `argon2id`; new hashes start with `$argon2id$` | RC.1 | Must | M0 |
 | T-171 | INT | the cipher is AES-256-GCM; an encrypted payload carries a GCM tag | RC.2 | Must | M0 |
 | T-172 | STATIC | Pest `arch()->preset()->security()` plus no `dd`, `dump`, `ray`, `var_dump` | RC.7 | Must | M0 |
-| T-173 | STATIC | custom arch and route audit: controllers do not use `DB` or call `ServiceRequest::find*()`; `App\Lifecycle` uses no HTTP or `DB`; actions are final and use no `Request` or `Auth`; no `env()` outside `config/`; every route except `home` (GET /, redirect only), `login`, `login.store`, the token-issuance route and `health` (/up) carries `auth` or `auth:sanctum`; no route name starts with `storage.` or `sanctum.`; every route whose URI contains `requests/{` names the parameter `serviceRequest` | R1.5, R5.5, R7.10, RG.8 | Should | M1 |
+| T-173 | STATIC | custom arch and route audit: controllers do not use `DB` or call `ServiceRequest::find*()`; `App\Lifecycle` uses no HTTP or `DB`; actions are final and use no `Request` or `Auth`; no `env()` outside `config/`; every route except `home` (GET /, redirect only), `login`, `login.store`, the token-issuance route and `health` (/up) carries `auth` or `auth:sanctum`; no route name starts with `storage.` or `sanctum.`; every route whose URI contains `requests/{` names the parameter `serviceRequest`. Split over three files: the layer rules in `tests/Arch/ArchTest.php` (which also checks that actions have one public `handle()` and read no session), the request-lookup and `env()` scans in `tests/Arch/SourceScanTest.php`, and the route audit in `tests/Feature/Platform/RouteAuditTest.php` | R1.5, R5.5, R7.10, RG.8 | Should | M1 |
 | T-174 | STATIC | weak-crypto scan: the case-insensitive patterns in `.github/guards/weak-crypto.txt` (MD5, SHA-1, DES, 3DES, RC4, ECB, AES-CBC) find nothing in project code | RC.1, RC.2 | Should | M0 |
 | T-175 | STATIC | Blade views contain no `{!! !!}`, and no `HtmlString` appears in `app` or `resources/views` | RC.7 | Should | M4 |
 | T-176 | STATIC | `public/js` and `resources` contain no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval` or `new Function` | RC.7 | Should | M4 |

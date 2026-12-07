@@ -299,7 +299,7 @@ utsc-service-request-tracker/
 │                      history_entries, history triggers | seeders: DatabaseSeeder, DemoSeeder
 ├── docker/            entrypoint.sh
 ├── docs/              ai-usage-log.md | api/openapi.yaml | features | mockups | plans-and-milestones | wireframes
-├── lang/en/           actions | app | auth | errors | history | requests | transitions
+├── lang/en/           actions | app | auth | errors (domain rejections, :who phrases, policy denials) | history | requests | transitions
 ├── public/            css/{tokens, base, layout, components}.css | js/{session-timeout, confirm-dialog, submit-once}.js
 ├── resources/views/   layouts | auth | service-requests | components | errors
 ├── routes/            web | auth | api | console
