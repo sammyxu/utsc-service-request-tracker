@@ -9,3 +9,6 @@ parameters:
         - config
         - database
         - routes
+    # Read each model's casts() method body, so enum and date casts give typed
+    # attributes. Without it Larastan reads only the method's PHPDoc return type.
+    parseModelCastsMethod: true

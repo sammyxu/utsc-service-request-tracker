@@ -115,14 +115,77 @@ _Completed as the code lands: the lifecycle table, the transition action, the ro
 
 ## Lifecycle
 
-_Written in M1: the state table, the rule table, a diagram and the steps below._
+The lifecycle is the brief's table "Lifecycle: allowed state transitions", implemented as written: five states, and seven rules over six moves between them. Where the table says "Agent", I read it as the request's assigned agent, and an agent who starts work on an unassigned request becomes its assigned agent, as the table's first row says (see [Assumptions](#assumptions)). The states are in `app/Enums/ServiceRequestState.php` and the rules in `app/Lifecycle/Lifecycle.php`; no other production code names a pair of states, and the server enforces the rules for the web pages and the API alike.
+
+### States
+
+| State | Code | Assigned Agent | Meaning |
+|---|---|---|---|
+| New | `new` | Optional | Submitted and waiting for an agent. Every request starts here. |
+| In Progress | `in_progress` | Required | An agent is working on it. |
+| On Hold | `on_hold` | Required | Paused while the agent waits for something, such as a part, a vendor or an approval. The latest note explains why. |
+| Resolved | `resolved` | Required | The agent believes it is fixed. The requester confirms the resolution or reopens the request. |
+| Closed | `closed` | Required (kept) | Finished. No further changes can be made. Closed is the only final state. |
+
+### Allowed State Changes
+
+The brief's table as I implemented it, one row per rule. The Who and Note Rule cells use fixed phrases, because a test reads this table back and compares it with the lifecycle test fixture.
 
 <!-- lifecycle-table:start -->
+| From | To | Who | Note Rule |
+|---|---|---|---|
+| New | In Progress | Assigned agent, or any agent while unassigned, who becomes the assigned agent | Optional |
+| In Progress | On Hold | Assigned agent | Required (hold reason) |
+| On Hold | In Progress | Assigned agent | Optional |
+| In Progress | Resolved | Assigned agent | Required (resolution notes) |
+| Resolved | Closed | Requester (own request) | Optional |
+| Resolved | Closed | Assigned agent | Optional |
+| Resolved | In Progress | Requester (own request) | Required (reason) |
 <!-- lifecycle-table:end -->
+
+The brief's last row: "Closed is final. No further changes are allowed."
+
+- **Names in the app,** in the table's order: Start Work | Put on Hold | Resume Work | Resolve Request | Confirm Resolution (the requester) | Close Request (the assigned agent) | Reopen Request.
+- **Any other change is refused with 409, and nothing is written:** the same state, skipping a step (New to Resolved), going back (In Progress to New) and anything out of Closed. For a skipped or backward step the message names the request, its state and the allowed next states, for example "SR-0017 cannot move from New to Closed. Allowed next states: In Progress." The same state gets "SR-0017 is already New.", and a change out of Closed gets "SR-0001 is Closed, a final state, so its state cannot change."
+- **An allowed change by the wrong person is refused with 403:** agents cannot reopen a request, a requester cannot make an agent's change (Start Work | Put on Hold | Resume Work | Resolve Request), and an agent who is not the assigned agent takes the request over first. Another requester's request is a 404, the same as one that does not exist. A missing required note is refused with 422.
+- **Assignment is separate from the lifecycle:** Assign to Me and Take Over change the assigned agent, never the state. Start Work on an unassigned request does both in one step, and History records two entries: the assignment, then the state change.
+- **Stale pages and races:** each change is checked against the request as it is when the change is saved, so a change based on an out-of-date page, or one that loses a race with another agent, is refused with 409 and writes nothing.
+
+### Diagram
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "In Progress" as InProgress
+    state "On Hold" as OnHold
+
+    [*] --> New : Requester submits
+    New --> InProgress : Start Work (assigned agent, or any agent while unassigned, who becomes the assigned agent)
+    InProgress --> OnHold : Put on Hold (assigned agent, hold reason required)
+    OnHold --> InProgress : Resume Work (assigned agent)
+    InProgress --> Resolved : Resolve Request (assigned agent, resolution notes required)
+    Resolved --> Closed : Confirm Resolution (requester) or Close Request (assigned agent)
+    Resolved --> InProgress : Reopen Request (requester, reason required)
+    Closed --> [*]
+
+    note right of Closed
+        Closed is final.
+        No further changes are allowed.
+    end note
+```
 
 ### Changing the Lifecycle
 
-_Written in M1._
+If the lifecycle changes, for example after a clarified brief or a reviewer's request, the change is two production files and one independently written test fixture, followed by the seeds, copy and documents. I expect it to take about two hours.
+
+1. **Transcribe the new table into `tests/Fixtures/lifecycle.php`,** independently of the code: by hand, or by an AI agent that sees only the new table and the transcription rules, and then I review it line by line. The fixture's header names its source. Its shape and transcription rules are under Test Oracle in [`docs/plans-and-milestones/06-test-strategy.md`](docs/plans-and-milestones/06-test-strategy.md#test-oracle).
+2. **Run `composer test -- --group=f5`.** Each failure is a place where the code still differs from the new table.
+3. **Edit the two production files:** `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()` and `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php`. "Assigned agent" is `assignedAgentOnly: true`, "any agent" is `assignedAgentOnly: false`, and "the assigned agent, or any agent while unassigned" adds `assignsIfUnassigned: true`.
+4. **Update the demo seeder's story paths,** so every seeded path stays legal and every state stays covered, then run `composer demo:reset`.
+5. **Update what describes the lifecycle:** this section (the test compares the table above with the fixture), the on-screen copy in `lang/en`, the state badges' colours and icons, T-016's list of action keys in `tests/Unit/Lifecycle/RuleTableTest.php` and the other hand-edited tests under Lifecycle-Dependent Rows in [`docs/plans-and-milestones/06-test-strategy.md`](docs/plans-and-milestones/06-test-strategy.md#lifecycle-dependent-rows), the assumptions, and the planning documents in `docs/`.
+6. **Re-pick the example pairs and expected copy** in the brief tests, T-023 and T-029, and the examples in the Guided Tour and the Curl Walkthrough, if their states have gone.
+
+No controller, policy, route, view logic or migration changes: `state` is a plain string column, and everything else asks the two files.
 
 ## Data Model
 

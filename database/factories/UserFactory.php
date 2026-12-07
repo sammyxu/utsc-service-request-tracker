@@ -4,44 +4,66 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
+ * Test users only. Names and emails come from a numbered sequence, such as
+ * "Test Agent 1" at test.agent1@example.com, never from Faker: its name and
+ * email providers can produce real-looking people and other domains (RC.10).
+ *
  * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Hashed once per run.
      */
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
+     * The last number used for each role.
+     *
+     * @var array<string, int>
+     */
+    private static array $sequence = [];
+
+    /**
+     * Define the model's default state: a requester, the least-privileged role.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            ...self::person(Role::Requester),
             'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function requester(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(fn (): array => self::person(Role::Requester));
+    }
+
+    public function agent(): static
+    {
+        return $this->state(fn (): array => self::person(Role::Agent));
+    }
+
+    /**
+     * @return array{name: string, email: string, role: Role}
+     */
+    private static function person(Role $role): array
+    {
+        $number = self::$sequence[$role->value] = (self::$sequence[$role->value] ?? 0) + 1;
+
+        return [
+            'name' => "Test {$role->label()} {$number}",
+            'email' => "test.{$role->value}{$number}@example.com",
+            'role' => $role,
+        ];
     }
 }

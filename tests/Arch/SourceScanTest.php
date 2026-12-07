@@ -85,3 +85,34 @@ test('T-177 .env.example holds no secrets and no committable file holds an app k
         expect($ignored)->toContain('.env', 'database/*.sqlite*');
     }
 })->group('f8');
+
+// T-173 | Should | M1 | R1.5, R5.5, R7.10, RG.8
+// Two architecture rules that arch() cannot see, because they are calls rather than
+// dependencies: controllers never look a request up themselves (the route binding
+// does, through visibleTo), and env() is read only in config/.
+test('T-173 controllers never look requests up, and env() appears only in config', function () {
+    $lookup = '~ServiceRequest::(query\(\)\s*->\s*)?find|->where\(\s*[\'"]id[\'"]~';
+    $env = '~(?<![\w$>:])env\s*\(~';
+
+    // The patterns must catch what they guard against and let the rest through.
+    expect('ServiceRequest::findOrFail($id)')->toMatch($lookup)
+        ->and('ServiceRequest::query()->find($id)')->toMatch($lookup)
+        ->and("->where('id', \$id)")->toMatch($lookup)
+        ->and('ServiceRequest::query()->visibleTo($user)')->not->toMatch($lookup)
+        ->and("env('APP_KEY')")->toMatch($env)
+        ->and("app()->environment('local')")->not->toMatch($env)
+        ->and("\$this->app->environment(['local', 'testing'])")->not->toMatch($env)
+        ->and(RepositoryFiles::read('config/app.php'))->toMatch($env);
+
+    $controllers = RepositoryFiles::phpFilesIn('app/Http/Controllers');
+    $outsideConfig = RepositoryFiles::phpFilesIn('app', 'bootstrap', 'database', 'lang', 'resources', 'routes');
+
+    expect($controllers)->toContain('app/Http/Controllers/HealthController.php')
+        ->and($outsideConfig)->toContain('app/Actions/TransitionServiceRequest.php', 'routes/web.php');
+
+    $lookups = array_values(array_filter($controllers, fn (string $path): bool => preg_match($lookup, RepositoryFiles::read($path)) === 1));
+    $envCalls = array_values(array_filter($outsideConfig, fn (string $path): bool => preg_match($env, RepositoryFiles::read($path)) === 1));
+
+    expect($lookups)->toBe([])
+        ->and($envCalls)->toBe([]);
+})->group('f1', 'f5', 'f7');
