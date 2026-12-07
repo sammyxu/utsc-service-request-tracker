@@ -1,0 +1,190 @@
+# F04 | Work a Request
+
+**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Milestones:** M1, M3, M4 | **Requirements:** R4.1 to R4.8
+
+> **Waiting on Sam:** D-07 (only the assigned agent makes agent changes; Q-05) | D-05 (provisional lifecycle) | D-15 and D-16 (422 for invalid fields; 404 for another requester's request; Q-06) | Q-01 (official lifecycle table)
+
+## In Short
+
+- Agents assign requests to themselves with Assign to Me (unassigned, not final) or Take Over (held by another agent; in the UI, after a confirm step that posts `take_over_from`). Both use `PUT .../assignee`, always assign the caller and never change the state (D-08).
+- Only the assigned agent makes agent changes (D-07, awaiting Sam's confirmation); any other agent gets 403 `not_assignee`.
+- The detail page offers only the changes this viewer can make now, from `Lifecycle::availableTo()`; the server re-checks every submission.
+- Non-final changes share one form and one note; Cancel Request, Close Request and Take Over open a confirm step (D-31).
+- Closed and Cancelled requests offer no Assign to Me or Take Over; the API returns 409 `request_in_final_state`.
+- The lifecycle rules and their rejections belong to [F05](F05-lifecycle-rules.md), and history entries to [F06](F06-history.md).
+
+## The Brief Says
+
+> 4 | Work a request | An agent can assign a request to themselves and move it through the lifecycle below.
+
+The table behind "the lifecycle below" was not in the pasted brief (GAP-1, Q-01); the provisional lifecycle (D-05) stands in until it arrives.
+
+## What It Means
+
+- **"An agent":** only agents assign; requesters see no assignment controls (R4.2).
+- **"to themselves":** no agent picker. The caller is always the assigned agent, and an `agent_id` field is ignored (R4.3, A-06). Assignment is a field (`assigned_agent_id`, `assigned_at`), not a state (D-08).
+- **Take Over** exists because v1 has no unassign and only the assigned agent may act: it keeps a request moving while its agent is away, as an explicit, recorded handoff (R4.4).
+- **"move it through the lifecycle below":** the assigned agent picks an allowed next state, adding a note where the rule requires one (R4.5). Buttons come from the lifecycle, never from view logic (R4.6).
+- **Who may act (D-07):** one accountable person per request; letting any agent act instead is one flag per rule (Q-05).
+- **Not included:** Return to Queue (Stretch), assigning another agent, team queues and routing by category (out of scope), triage edits to category or priority, internal notes and comments (A-23).
+
+## User Stories
+
+- As an agent, I want to assign an unassigned request to myself in one step, so that everyone can see who is responsible.
+- As an agent, I want to take over a colleague's request after confirming, so that work continues while they are away and the handoff is recorded.
+- As an agent, I want to see only the changes I can make now, with the usual next step as the primary button, so that I do not try changes the server will refuse.
+- As an agent, I want to add a note to a change and be told when one is required, so that the requester knows what was done and why.
+- As an API client acting as an agent, I want the assignee and transitions endpoints to enforce the UI's rules, so that scripts cannot bypass them.
+
+## Requirements and Acceptance Criteria
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Here that covers R4.5's next states and notes, R4.6's actions, R4.8's final states and the seed numbers below. Types: E explicit | I implicit | A assumption (documented in the README).
+
+| ID | Source (Verbatim) | Type | Acceptance Criterion |
+|---|---|---|---|
+| R4.1 | "An agent can assign a request to themselves" | E | Assign to Me on an unassigned, non-final request makes the agent the Assigned Agent, shown immediately and recorded in History. |
+| R4.2 | "An agent" | I | Requesters have no assignment action; `PUT /api/v1/requests/{id}/assignee` returns 403 `forbidden`. |
+| R4.3 | "themselves" | I | There is no agent picker; the API always assigns the caller, and an `agent_id` field is ignored. |
+| R4.4 | "themselves" | A | Take Over (with a confirm step) reassigns a request held by another agent to the caller; History records the previous and new agent. |
+| R4.5 | "and move it through the lifecycle below" | E | The assigned agent can choose an allowed next state (adding a note where required); the state changes and History records it. |
+| R4.6 | (what the UI offers) | I | The UI renders only the changes allowed now for this viewer (from `Lifecycle::availableTo()`); the server re-checks every submission. |
+| R4.7 | (who may act) | A | Only the assigned agent makes agent changes; any other agent gets 403 `not_assignee` with "Assign SR-0020 to yourself before changing its state." or the take-over message. |
+| R4.8 | (final states) | A | Final requests offer no Assign to Me or Take Over; the API returns 409 `request_in_final_state`. |
+
+**Scenarios** (seed data before any Guided Tour changes)
+
+- **R4.1:** **Given** SR-0020 is New and unassigned, **when** Avery Agent chooses Assign to Me, **then** the page shows "SR-0020 is now assigned to you.", the Assigned Agent is Avery Agent, the state stays New and History adds "Assigned the request to themselves." Sending `PUT .../assignee` again returns 200 with no change and no new entry.
+- **R4.2:** **Given** Riley owns SR-0020, **when** Riley sends `PUT /api/v1/requests/20/assignee`, **then** the response is 403 `forbidden` "Only agents can assign requests."; Robin gets 404.
+- **R4.4:** **Given** SR-0015 is In Progress and assigned to Alex Agent, **when** Avery opens it, **then** there are no state buttons, only the notice and Take Over. **When** Avery confirms Take Over ("Yes, Take Over"), **then** the page shows "SR-0015 is now assigned to you instead of Alex Agent." and History adds "Took over the request from Alex Agent." Without `take_over_from`, the API returns 409 `already_assigned`.
+- **R4.5:** **Given** SR-0020 is assigned to Avery, **when** Avery chooses Start Work, then Resolve Request without a note, **then** the second change is refused with "Enter a note explaining what was done to resolve the request." and nothing is written. With a note, the page shows "SR-0020 is now resolved. The requester can confirm the fix or reopen it."
+- **R4.7:** **When** Avery sends `POST .../transitions` with `to_state` `resolved` for SR-0015, **then** the response is 403 `not_assignee` "Only the assigned agent can change the state of SR-0015. It is assigned to Alex Agent. Take it over if you need to work on it." For unassigned SR-0019 and `to_state` `in_progress`, the message is "Assign SR-0019 to yourself before changing its state."
+- **R4.8:** **Given** SR-0004 is Cancelled, **when** an agent opens it, **then** there are no buttons, only the notice "No further changes can be made.", and `PUT .../assignee` returns 409 `request_in_final_state` "SR-0004 is Cancelled, a final state, so its assignment cannot change."
+
+## Rules and Behaviour
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Here that covers the actions table and the final states. Home: [03 Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md#assignment-rules).
+
+- **Assignment is a field (D-08):** no assignment state, no unassign and no assigning another agent; transitions keep the assigned agent, including cancel and reopen.
+- **Who may act (D-07):** agent rules carry `assignedAgentOnly: true`, so `TransitionRule::permits()` passes an agent only when `assigned_agent_id` is theirs.
+- **Derived, then re-checked:** buttons, the "Required for" hint and API `actions` come from `Lifecycle::availableTo()` plus the assignment rules, never from view logic; `AssignServiceRequest` and `TransitionServiceRequest` re-run every check, so hidden buttons are never the only guard.
+
+**Assignment outcomes, in order:** requester, 403 `forbidden` | invalid `take_over_from` or `note`, 422 | final request, 409 `request_in_final_state` | already the caller's, 200 with no change | unassigned, assigned to the caller (with or without `take_over_from`) | held by another agent, 409 `already_assigned` unless `take_over_from` names that agent, which reassigns it to the caller | concurrent change, 409 `already_assigned` (or `request_in_final_state` if the reload shows a final state). Only the two real changes write an `assignee_changed` entry. The `take_over_from` guard stops a takeover confirmed on a stale page from taking the request from someone new.
+
+### Available Actions by State and Viewer
+
+R4.6's acceptance table (T-014, T-144). Home: [03](../plans-and-milestones/03-domain-and-data-design.md#available-actions-by-state-and-viewer); screen order and primary buttons: [S6](../wireframes/S6-request-detail-agent.md).
+
+| State | Owning Requester | Assigned Agent | Other Agent (Assigned Elsewhere) | Agent, Request Unassigned |
+|---|---|---|---|---|
+| New | Cancel Request | Start Work, Cancel Request | Take Over | Assign to Me |
+| In Progress | Cancel Request | Put on Hold, Resolve Request, Cancel Request | Take Over | n/a |
+| On Hold | Cancel Request | Resume Work, Cancel Request | Take Over | n/a |
+| Resolved | Confirm Resolution, Reopen Request | Reopen Request, Close Request | Take Over | n/a |
+| Closed | None (follow-up hint) | None | None | n/a |
+| Cancelled | None (follow-up hint) | None | None | None |
+
+## Screens and Copy
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Here that covers the buttons and messages. Full copy: [S6](../wireframes/S6-request-detail-agent.md), [S7](../wireframes/S7-confirm-steps.md) and [S9](../wireframes/S9-messages-and-session-warning.md).
+
+- **[S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md)**, actions by situation:
+  - Unassigned, not final: Assign to Me (primary), a `PUT` form to `requests.assignee.update` that posts nothing else.
+  - Assigned to me: one form (`form_id` `change`, hidden `expected_state`) with the Note field and a button per non-final change, such as `<button name="to_state" value="resolved">Resolve Request</button>`; the primary is Start Work, Resolve Request or Resume Work (none in Resolved). Below a divider, Cancel Request (danger style) or Close Request opens a confirm step.
+  - Note hint: "The requester can see this note. Required for: Put on Hold | Resolve Request. Up to 2,000 characters." The list is computed and omitted when empty.
+  - Another agent's request: "Only the assigned agent can change the state of this request." and Take Over (primary). Closed or Cancelled: "No further changes can be made."
+- **[S7](../wireframes/S7-confirm-steps.md) Take Over step:** heading "Take Over This Request?"; body ":number is assigned to :agent. Taking over assigns it to you and is recorded in the history."; field "Note (Optional)"; "Yes, Take Over", then "Go Back". It posts hidden `take_over_from` and `form_id` `take-over` to `requests.assignee.update`. The agent's Cancel and Close steps: [F05](F05-lifecycle-rules.md#screens-and-copy).
+- **Messages ([S9](../wireframes/S9-messages-and-session-warning.md)):** ":number is now assigned to you." | ":number is now assigned to you instead of :agent." | ":number moved from :from to :to." | ":number is now on hold." | ":number is now resolved. The requester can confirm the fix or reopen it." | ":number has been reopened and is back in progress." | ":number is now closed." | ":number has been cancelled."
+
+## API
+
+Contract: [04 API Design](../plans-and-milestones/04-api-design.md#endpoints) and [F07](F07-rest-api.md); both endpoints are Must.
+
+| Method | Path | Purpose | Who | Success | Error Codes (Besides 429, 500, 503) |
+|---|---|---|---|---|---|
+| PUT | `/api/v1/requests/{id}/assignee` | Assign to Me, or Take Over with `take_over_from` | Agent | 200 | 400, 401, 403 `forbidden`, 404, 409 `already_assigned` \| `request_in_final_state`, 422 |
+| POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 |
+
+- **Bodies:** `PUT .../assignee` takes an optional `take_over_from` (the id of the agent you are taking over from) and `note` (up to 2,000 characters); `agent_id` is ignored. Transitions take `to_state`, `note` and `expected_state` ([F05](F05-lifecycle-rules.md#api)).
+- **Responses:** 200 with the updated request, its `history` and the caller's `actions` (`assign_to_me`, `take_over`, `transitions`). Errors use the [envelope](../plans-and-milestones/04-api-design.md#error-envelope), with `assigned_agent` (no `email`) on `already_assigned`.
+
+## Data
+
+Writes go only through `AssignServiceRequest` and `TransitionServiceRequest` ([03](../plans-and-milestones/03-domain-and-data-design.md#data-model)).
+
+- **`service_requests`:** assignment sets `assigned_agent_id`, `assigned_at` (never cleared in v1) and `updated_at`; transitions keep `assigned_agent_id`.
+- **`history_entries`:** one `assignee_changed` row (`from_agent_id`, `to_agent_id`, optional `note`) or `state_changed` row per change; none for a no-op or a rejection ([F06](F06-history.md)).
+
+## Validation and Errors
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Here that covers the final states and the `not_assignee` rows. Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` serves web and API; its `authorize()` denial carries "Only agents can assign requests."
+
+| Field | Rules | Messages |
+|---|---|---|
+| `take_over_from` | `nullable`, `integer` | "Enter the ID of the agent you are taking over from." |
+| `note` | `nullable`, `string`, `max:2000`, control-character rule | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+
+| Code (Status) | Situation | Message |
+|---|---|---|
+| `request_in_final_state` (409) | Request is Closed or Cancelled | ":number is :state, a final state, so its assignment cannot change." |
+| `already_assigned` (409) | Another agent holds it and no `take_over_from` was sent (or a race) | ":number is already assigned to :agent. Take it over if you need to work on it." |
+| `already_assigned` (409) | `take_over_from` no longer matches the holder | ":number is now assigned to :agent, so it was not taken over. Check the latest details, then try again." |
+| `not_assignee` (403) | Agent rule; request unassigned | "Assign :number to yourself before changing its state." |
+| `not_assignee` (403) | Agent rule; another agent holds it | "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." |
+
+On the web, a domain rejection reaches the detail page's error summary (typed note kept), a Take Over validation error returns to its step, and a policy denial is the 403 page.
+
+## Edge Cases
+
+- **Double submit or retry:** Assign to Me again is a 200 no-op with no new entry (T-041).
+- **Two agents at once:** the compare-and-swap `UPDATE` lets one win; the other gets 409 `already_assigned` naming the winner (T-033, [Concurrency Handling](../plans-and-milestones/03-domain-and-data-design.md#concurrency-handling)).
+- **Stale Take Over:** 409 with the "now assigned to" message (T-046); opening a Take Over step that no longer applies redirects with ":number is no longer assigned to another agent, so there is nothing to take over." (or, once final, the "no longer available" message; T-155).
+- **Taken over mid-edit:** the old agent's change is 403 `not_assignee`; the note is shown as text because the form is gone.
+- **Another requester** gets 404 from both endpoints (T-024, T-044); a guest gets 401 (T-047).
+
+## Tests
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Here that covers T-001, T-004, T-014, T-017, T-021, T-022, T-045, T-144, T-145, T-155 and T-193. Run `composer test -- --group=f4`; catalogue: [06](../plans-and-milestones/06-test-strategy.md#transitions-and-assignment-t-020-to-t-047).
+
+**Brief test T-001 `a valid transition succeeds`** (API | Must | M3; groups `brief`, `f4`, `f5`, `f6`, `f9`) proves R4.5: once Avery Agent has assigned Riley's request and started work (through the actions), Avery's `POST .../transitions` to `resolved` with a note and `expected_state` `in_progress` returns 200 with Avery still assigned and exactly one new `state_changed` entry ([steps](../plans-and-milestones/06-test-strategy.md#t-001-a-valid-transition-succeeds)). Web twin T-004 (WEB | Must | M4) shows "SR-000N is now resolved. The requester can confirm the fix or reopen it."
+
+| ID | Layer | Milestone | Must Test (Intent) |
+|---|---|---|---|
+| T-017 | U | M1 | `TransitionRule::permits()` per actor |
+| T-021 | API | M3 | another agent → 403 `not_assignee` on each `assigned_agent` rule |
+| T-022 | API | M3 | an unassigned request → 403 `not_assignee` |
+| T-040 | API | M3 | Assign to Me: 200, `assigned_at` set, `assignee_changed` entry |
+| T-042 | API | M3 | Take Over records the previous and new agent and the note |
+| T-044 | API | M3 | owner → 403 `forbidden`; another requester → 404 (shared with F03) |
+| T-045 | API | M3 | final requests → 409 `request_in_final_state` |
+| T-141 | WEB | M4 | no agent controls for requesters; the Take Over step → 403 |
+| T-144 | WEB | M4 | exactly the allowed actions per state and viewer |
+| T-146 | WEB | M4 | Assign to Me through the form |
+
+**Should:** T-014 (U, `availableTo()`) | T-041 (API, no-op) | T-043 (API, `agent_id` ignored) | T-046 (API, `already_assigned`) | T-145 (WEB, other agent and final views) | T-155 (WEB, confirm steps) | T-158 (WEB, Take Over). **Could:** T-193 (BR, Stretch). **Related:** T-033 (INT, Must, assignment race) | T-047 (API, Must, 401).
+
+## Open Questions and Assumptions
+
+Registers: [01](../plans-and-milestones/01-requirements-review.md#open-questions); decisions: [02](../plans-and-milestones/02-project-plan.md#decisions-register).
+
+- **Q-01** (blocking, M0 exit): the official lifecycle table; meanwhile the provisional lifecycle (D-05).
+- **Q-05:** only the assigned agent makes agent changes, with explicit Take Over (D-07). If Sam chooses any agent, each agent rule becomes `assignedAgentOnly: false` and Take Over is no longer required.
+- **Q-06:** 422 for invalid fields (D-15) and 404 for another requester's request (D-16), each a one-line switch.
+- **Assumptions:** A-06 | A-07, A-09 and A-11 (provisional) | A-23.
+
+## Definition of Done
+
+- [ ] `AssignServiceRequest` applies the outcomes in order, with compare-and-swap guards, and writes history only on a real change (M1).
+- [ ] Both endpoints return the documented statuses, codes and messages; `agent_id` is ignored (M3).
+- [ ] S6 shows exactly the actions above for each viewer; the Take Over step works without JavaScript (M4).
+- [ ] T-001, T-004 and every Must test pass; Should and Could tests are written unless the [cut line](../plans-and-milestones/07-milestones.md#cut-line) applies.
+- [ ] Sam has confirmed D-07 (or flipped it), and the actions follow the official table once Q-01 is answered.

@@ -1,0 +1,182 @@
+# Wireframes
+
+**Status:** Draft for Review | **Last Updated:** 2026-12-06 | **Related:** [Planning Documents](../plans-and-milestones/README.md) | [Feature Specs](../features/README.md)
+
+> **Waiting on Sam:** D-02 (server-rendered Blade, no Node build; Q-07) | D-05 (provisional lifecycle) | D-07 (only the assigned agent makes agent changes; S6 and S7) | D-16 (404 for another requester's request; S4, S8 and the Web Routes) | D-24 (Demo Accounts panel; Q-10) | Q-01 (official lifecycle table). Each screen file names its own.
+
+## In Short
+
+- Nine screens, S1 to S9: server-rendered Blade pages that all work without JavaScript. The one script WCAG conformance relies on is the session time-out warning.
+- One shared layout: skip link, a header with the role's navigation, one message block, the H1, and a footer that names the time zone.
+- This README is the home for web routes, layout and navigation, copy conventions, accessibility requirements, visual tokens, the JavaScript inventory, and views and components. Each screen file holds its own wireframe, copy, states and tests.
+- The target is WCAG 2.1 AA plus the WCAG 2.2 items that cost nothing.
+- Anything built on the lifecycle (S4, S6 and S7, the state badges, the State filter and the per-change messages) carries the Provisional callout.
+
+## How to Read the Wireframes
+
+- Low fidelity: wireframes fix content, order and hierarchy, not spacing. A box is the page at its maximum width; the shared header and footer are drawn in full here and on S1, and elsewhere as "(shared header: ...)".
+- Legend: `[ Button ]` button or button-styled link | `{State badge}` | `_link_` | `[____]` field | `( )` radio, `(o)` selected | `!` field in error | `[1]` callout, explained under Annotations.
+- Sample data is the seeded demo data: four fictional accounts and SR-0001 to SR-0020, seeded on 6 Dec 2026, in Toronto time ([Seed Data](../plans-and-milestones/03-domain-and-data-design.md#seed-data)). Other typed text is labelled sample text.
+- Copy tables are verbatim and win over the drawings; `:name`-style placeholders are filled at run time.
+- Screen files use these headings, in order: In Short | Purpose | Wireframe (Desktop) | Wireframe (Narrow Screen), only where the layout changes | Annotations | Copy | States | Behaviour and Interactions | Accessibility Notes | Requirements and Tests.
+
+## Screen Inventory
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+The full page title is "{Page} | Campus IT Service Request Tracker". Screen files write the digits-only `{serviceRequest}` parameter as `{id}`.
+
+| Screen | Route | Page Title ({Page} Part) |
+|---|---|---|
+| [S1 Sign In](S1-sign-in.md) | `GET /sign-in` (signed out) | Sign In |
+| [S2 My Requests](S2-my-requests.md) | `GET /requests` (requester) | My Requests; from page 2, "My Requests \| Page 2 of 3" |
+| [S3 New Request](S3-new-request.md) | `GET /requests/new` (requester) | New Request |
+| [S4 Request Detail, Requester View](S4-request-detail-requester.md) | `GET /requests/{id}` (owner) | SR-0042 \| Request Title (request title cut to 60 characters, never re-cased) |
+| [S5 Request Queue](S5-request-queue.md) | `GET /requests` (agent) | Request Queue plus applied filters and page, for example "Request Queue \| In Progress \| Assigned to Me \| Page 2 of 3" |
+| [S6 Request Detail, Agent View](S6-request-detail-agent.md) | `GET /requests/{id}` (agent) | SR-0042 \| Request Title |
+| [S7 Confirm Steps](S7-confirm-steps.md) | `GET /requests/{id}/transitions/{state}` and `GET /requests/{id}/assignee/take-over` | Cancel SR-0042?, Close SR-0042?, Confirm Resolution of SR-0042? or Take Over SR-0042? |
+| [S8 Error Pages](S8-error-pages.md) | Any URL, on error | One per code, for example Access Denied (403) and Page Not Found (404) |
+| [S9 Messages and Session Warning](S9-messages-and-session-warning.md) | Every page; the dialog on signed-in pages | None (no page of its own) |
+
+## Web Routes
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+All web routes are in `routes/web.php` (sign-in routes in `routes/auth.php`), in the `web` middleware group (session, `PreventRequestForgery` CSRF protection, bindings). `{serviceRequest}` is digits only and resolves through `ServiceRequest::visibleTo($user)`, so a missing or invisible request is a 404. Page titles are in the [Screen Inventory](#screen-inventory); the JSON API is in the [API Design](../plans-and-milestones/04-api-design.md).
+
+| Method | URI | Route Name | Middleware | Controller Action | Who |
+|---|---|---|---|---|---|
+| GET | `/` | `home` | | Redirect: guests to `/sign-in`, signed in to `/requests` | Everyone |
+| GET | `/sign-in` | `login` | `guest` | `Auth\SessionController@create` | Guests |
+| POST | `/sign-in` | `login.store` | `guest`, `throttle:sign-in` | `Auth\SessionController@store` | Guests |
+| POST | `/sign-out` | `logout` | `auth` | `Auth\SessionController@destroy` | Signed in |
+| POST | `/session/keep-alive` | `session.keep-alive` | `auth` | `Auth\KeepAliveController@store` (204, `Cache-Control: no-store`) | Signed in |
+| GET | `/requests` | `requests.index` | `auth` | `Web\ServiceRequestController@index` | Both roles |
+| GET | `/requests/new` | `requests.create` | `auth`, `can:create,App\Models\ServiceRequest` | `Web\ServiceRequestController@create` | Requesters (agents get 403) |
+| POST | `/requests` | `requests.store` | `auth` | `Web\ServiceRequestController@store` | Requesters |
+| GET | `/requests/{serviceRequest}` | `requests.show` | `auth` | `Web\ServiceRequestController@show` | Owner, agents |
+| PUT | `/requests/{serviceRequest}/assignee` | `requests.assignee.update` | `auth` | `Web\AssigneeController@update` | Agents |
+| GET | `/requests/{serviceRequest}/assignee/take-over` | `requests.assignee.confirm` | `auth`, `can:assign,serviceRequest` | `Web\AssigneeController@confirm` | Agents |
+| POST | `/requests/{serviceRequest}/transitions` | `requests.transitions.store` | `auth` | `Web\TransitionController@store` | Per the lifecycle |
+| GET | `/requests/{serviceRequest}/transitions/{state}` | `requests.transitions.confirm` | `auth` | `Web\TransitionController@confirm` | Per the lifecycle |
+
+- `GET /up` (route name `health`) is registered in `bootstrap/app.php` outside the `web` group, so it starts no session.
+- The two confirm routes render only when their change applies now; otherwise they return 404 or 403, or redirect to the detail page with an information message ([S7](S7-confirm-steps.md)).
+- The assignment form uses method spoofing (`@method('PUT')`); every form carries `@csrf`, and every state-change and assignment form posts a hidden `form_id` ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Assign to Me posts nothing else; the Take Over confirm form posts `take_over_from` and an optional `note`.
+- **Redirects** (Post/Redirect/Get throughout): sign-in goes to the intended URL, else `/requests` | a guest on a protected page goes to `/sign-in` with "Sign in to continue." (after a POST from an expired session: "Your session ended, so your last change was not saved. Sign in, then try again."; after signing in, the user returns to the page they came from) | a signed-in user on `/sign-in` goes to `/requests` | sign-out goes to `/sign-in` with "You have signed out." | create, assign and change go to `/requests/{id}` with a success message ([S9](S9-messages-and-session-warning.md#copy)) | a rejected change returns to `/requests/{id}` in its current state with the error summary, except validation and required-note errors from a confirm step, which return to that confirm step; typed notes are kept.
+
+## Layout and Navigation
+
+Every page, desktop, signed in as Riley Requester on My Requests:
+
+```text
++----------------------------------------------------------------------------------+
+| _Skip to Main Content_  (first focusable element; visible on focus)  [1]
+| Demo environment | All people and requests are fictional  [2]
+| _Campus IT Service Request Tracker_  [3]
+| My Requests   New Request                  Riley Requester | Requester  [ Sign Out ]
+| ===========  [4]                                                             [5]
++==================================================================================+
+| (error summary or success or information message, never both)  [6]
+| (back link and eyebrow, on detail and confirm pages)
+| Page Heading (H1)
+| (page content)
++----------------------------------------------------------------------------------+
+| Campus IT Service Request Tracker | All times are Eastern Time (Toronto)  [7]
++----------------------------------------------------------------------------------+
+```
+
+`<html lang="en-CA">`; a viewport without zoom limits; system font stack; no web fonts or CDNs. There is no sticky header and no hamburger menu: below 40rem nothing is hidden, and the header items wrap in DOM order.
+
+1. Skip link "Skip to Main Content", targeting `<main id="main" tabindex="-1">`.
+2. Environment banner "Demo environment | All people and requests are fictional" (sentence case): local only, when demo features are on.
+3. Product name "Campus IT Service Request Tracker", linking to `/`.
+4. `<nav aria-label="Main">` with a `<ul>`. The current item has `aria-current="page"` and a 3px underline bar; detail and confirm pages keep the parent's bar without `aria-current`.
+5. User block ":name | :role" and a Sign Out button (POST form). Signed-in layouts also render `<meta name="csrf-token" content="{{ csrf_token() }}">` and the session time-out dialog.
+6. `<main>` opens with the error summary or the flash message (never both), then the H1 ([S9](S9-messages-and-session-warning.md)).
+7. Footer: "Campus IT Service Request Tracker | All times are Eastern Time (Toronto)".
+
+| Viewer | Nav Items | Home After Sign-In | User Block |
+|---|---|---|---|
+| Requester | My Requests \| New Request | My Requests (`/requests`) | Riley Requester \| Requester |
+| Agent | Request Queue | Request Queue (`/requests`) | Avery Agent \| Agent |
+| Signed out | None | n/a | None |
+
+- **Page titles:** "{Page} | Campus IT Service Request Tracker"; when an error summary shows, "Error: {Page} | Campus IT Service Request Tracker". Examples: "SR-0042 | My laptop will not connect to the Wi-Fi" and the [Screen Inventory](#screen-inventory).
+- **Separators:** inline items render through `<x-meta>`: items in `<span>` elements with `<span class="sep"><span aria-hidden="true"> | </span><span class="visually-hidden">, </span></span>` between them, so sighted users see " | " and screen readers hear a pause ("Avery Agent, Agent, 6 Dec 2026, 2:30 p.m.") instead of "vertical line". `<title>` keeps literal pipes.
+- **Session time-out warning (D-32):** see [S9](S9-messages-and-session-warning.md) and the Accessibility Requirements below.
+
+## Copy Conventions
+
+These rules cover every screen, message and document (RC.12).
+
+- **Canadian English:** cancelled, cancelling, colour, behaviour, centre, catalogue, licence (noun).
+- **Title Case** for headings, page titles, field labels and legends, option labels, column headers, nav items, tab names and button labels. Articles, conjunctions and prepositions of four letters or fewer stay lowercase mid-phrase ("Assign to Me", "Put on Hold", "What I Would Improve with More Time"); verb particles are capitalized ("Take Over", "Sign In"); the first and last words are always capitalized. A full-sentence heading stays Title Case ("You Do Not Have Access to This Page").
+- **Sentence case** for body copy, intros, hints, flash and status messages, error messages and dialog bodies. A state, category or priority label inserted through a placeholder keeps its Title Case ("SR-0017 cannot move from New to Closed."); hand-written sentences describe the condition in lowercase ("SR-0042 is now on hold.").
+- **Messages** have no contractions and are identical in the web UI and the API. Validation messages live in each Form Request's `messages()`, lifecycle copy in `Lifecycle.php` and `lang/en/transitions.php`, everything else in `lang/en/*.php`.
+- **Separators:** " | " between inline items and in lists inside messages, never a middle dot.
+- **Words:** request, not ticket, case or incident | State, not Status | Requester, not user, customer, submitter or requestor | Agent, not technician or staff | Assigned Agent, not owner, and not "assignee" in UI copy | Number (SR-0042), not a raw database id | History, not audit log or activity | Note, not comment (comments are out of scope) | Sign In and Sign Out, not Log In, Login or Log Out | change or move in UI copy, not transition | Assign to Me, not Take, Claim or Grab | Unassigned, not None, N/A or a dash | Go Back to dismiss, never Cancel ("Cancel" means cancelling a request here) | Cancelled and cancelling, not Canceled or canceling | Wi-Fi, not WiFi or wifi | email, not e-mail | campus user, not client or end user.
+
+## Accessibility Requirements
+
+WCAG 2.1 AA (AODA's floor is WCAG 2.0 AA) plus the WCAG 2.2 items that cost nothing (RC.11). Screen files add their own notes.
+
+- **Tables:** real tables with `<caption>`, `<th scope="col">` and the Title cell as `<th scope="row">`. Below 40rem the table sits in a focusable sideways-scrolling region (`role="region"`, labelled by the caption, `tabindex="0"`) with a sticky Number column and the hint "Scroll sideways to see more columns."
+- **Badges:** state and priority badges always carry text plus a decorative icon (`aria-hidden="true"`); colour never stands alone; outside tables, a visually hidden "State:" or "Priority:" prefix.
+- **Forms:** visible labels above inputs (never placeholders as labels); hints linked with `aria-describedby` (ids `title-hint`, then `title-error`); `aria-invalid="true"` on failing inputs; radio-group errors on the `<fieldset>`; field ids unique on each page (`note`, `reopen-note`, `cancel-note`, `close-note`, `take-over-note`); input kept on error when the old value is a string (otherwise the field is empty; passwords are never refilled); paste always allowed.
+- **Focus:** `outline: 3px solid var(--color-focus); outline-offset: 2px;` on `:focus-visible`; DOM order equals visual order; buttons at least 44 px tall; no sticky header (2.4.11).
+- **Headings and names:** one H1 per page; unique page titles per page, filter and page number; links named by the request title (never "View" or "Click here"); accessible names start with the visible text (extra context as trailing hidden text, for example "Assign to Me (SR-0046)").
+- **Messages:** they arrive with a page load and take focus; the error summary also keeps `role="alert"` (the GOV.UK pattern), and there are no other live regions. No animation by default (the dialog fades only inside `prefers-reduced-motion: no-preference`).
+- **Reflow:** works at 320 CSS px and 200% zoom; `rem` sizing; no clipped containers.
+- **Session time-out (D-32):** every signed-in layout renders `<dialog id="session-timeout">`, opened 5 minutes before the 60-minute idle limit; Stay Signed In extends the session any number of times (2.2.1, Level A). Without JavaScript the session still ends without a warning, and the project README's Accessibility section says so.
+- **Manual check before submission** (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen (no serious or critical issues), Nu HTML Checker.
+
+### Badge Colours
+
+> **Provisional.** The official lifecycle table was not in the pasted brief. This section uses the provisional lifecycle (D-05) and changes when the official table arrives. See [Dropping In the Official Table](../plans-and-milestones/03-domain-and-data-design.md#dropping-in-the-official-table).
+
+Text on background, every pair at least 6:1 (ratios checked with the WCAG 2.x formula). Unknown states get a neutral badge. In Progress and Medium share amber, so they never appear without text and icon.
+
+| Badge | Text on Background | Ratio |
+|---|---|---|
+| New | #0B4F9C on #E7F0FB | 6.99:1 |
+| In Progress | #7A4500 on #FFF1D6 | 7.02:1 |
+| On Hold | #474F58 on #EDEFF2 | 7.21:1 |
+| Resolved | #17663A on #E3F4E8 | 6.13:1 |
+| Closed | #343A40 on #E2E5E9 | 9.10:1 |
+| Cancelled | #5C2D6E on #F3EAF7 (dashed border) | 8.72:1 |
+| High | #9B1C1C on #FDECEC | 7.14:1 |
+| Medium | #7A4500 on #FFF1D6 | 7.02:1 |
+| Low | #3D4650 on #EEF1F4 | 8.46:1 |
+
+## Visual Tokens
+
+Neutral style (D-34), hand-written in `public/css/{tokens, base, layout, components}.css` with no build step (D-02). The U of T-inspired variant is Stretch (Q-12); there are no U of T or UTSC logos (A-21).
+
+- **Colours:** `--color-text` #1F2328 | `--color-text-muted` #59636E | `--color-page` #F6F8FA | `--color-surface` #FFFFFF | `--color-border-input` #6E7781 | `--color-border-subtle` #D1D9E0 | `--color-accent` #0B5CAD | `--color-header-bg` #FFFFFF | `--color-focus` #0B5CAD | `--color-danger` #B3261E | environment banner #5C3B00 on #FFF4D6.
+- **Type:** 1rem base, line height 1.5, H1 1.75rem, H2 1.25rem, minimum 0.875rem, tabular numerals.
+- **Max widths:** queue 72rem, detail 52rem, forms 40rem, sign-in 28rem. **Breakpoints:** 40rem and 64rem.
+- **Buttons:** primary filled, secondary outlined, danger outlined red (filled red only for the final "Yes" in a confirm step).
+- **Icons:** Heroicons (MIT) inline SVG, one anonymous component per icon (`resources/views/components/icon/{name}.blade.php` holding the literal SVG with `aria-hidden="true" focusable="false"`, presentation attributes only, no `style=`), used as `<x-icon.check-circle />`; never `file_get_contents()`, `HtmlString` or `{!! !!}`.
+
+## JavaScript Inventory
+
+External `type="module"` files in `public/js`, loaded with `<script type="module" src="/js/...">`; no inline scripts, event-handler attributes or `style=""`; no `eval`, `new Function`, `innerHTML`, `outerHTML` or `insertAdjacentHTML`, which keeps the strict CSP enforceable ([Headers and CSP](../plans-and-milestones/05-security-and-privacy-design.md#headers-and-csp)). Every page works without JavaScript; `session-timeout.js` is the one script WCAG conformance relies on (2.2.1).
+
+| File | About | Does |
+|---|---|---|
+| `session-timeout.js` | 30 lines | Must (M4). Opens `#session-timeout` (`showModal()`, focus on its H2) 5 minutes before `data-lifetime-minutes` elapses since page load; Stay Signed In posts to `/session/keep-alive` with the `X-CSRF-TOKEN` header from the meta tag and restarts the timer; any response other than 204 shows the failure text; never pings unprompted; `textContent` only |
+| `confirm-dialog.js` | 15 lines | Post-Must queue. Intercepts the one-button GET form `[data-confirm-dialog]` and calls `showModal()` on the matching `<dialog>` (initial focus on its heading); copies the shared Note text into the dialog's note field when that field is empty; falls back to the confirm page when `showModal` is missing |
+| `submit-once.js` | 15 lines | Blocks a second submit, sets `aria-disabled`, changes the button text to "Submitting…" via `textContent` |
+| `focus-on-load.js` | 5 lines | Only if `autofocus` on the summary or flash proves unreliable |
+
+## Views and Components
+
+- **Views** (`resources/views/`): S1 `auth/sign-in` | S2 and S5 `service-requests/index` | S3 `service-requests/create` | S4 and S6 `service-requests/show` | S7 `service-requests/confirm-transition` and `confirm-take-over` | S8 `errors/{403, 404, 419, 429, 500, 503, 4xx}` | layouts `layouts/{app, minimal}` (minimal: 500 and 503, with no database, session or auth calls).
+- **Components** (`resources/views/components/`): badge/state, badge/priority, button, confirm-step, demo-accounts, error-summary, field/text, field/textarea, field/radios, flash, history, icon/{name}, latest-note, meta, pagination, queue-filters, request-actions, request-status, request-table, session-timeout; plus the class component `App\View\Components\Time` (`<x-time :at="$date" />`).
+- **Copy:** `lang/en/{actions, app, auth, errors, history, requests, transitions}.php`.
+
+## Requirements and Tests
+
+- **Requirements:** RG.10 | R1.4 | RC.7 | RC.11 | RC.12
+- **Tests:** T-151 | T-153 | T-175 | T-176 | T-179 | T-183 | T-190 | T-191 ([Test Strategy](../plans-and-milestones/06-test-strategy.md))
