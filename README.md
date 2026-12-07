@@ -49,7 +49,15 @@ _Planned for the post-Must queue: a Docker path for reviewers without PHP 8.3. I
 The demo seeder creates four fictional accounts, two per role: Riley Requester and Robin Requester are requesters, and Avery Agent and Alex Agent are agents. Two agents let you see assignment, Take Over and the rule that only a request's assigned agent makes agent changes (an agent who starts work on an unassigned request becomes its assigned agent). The table below matches the seeder exactly, and a test signs in with every row, so it cannot drift.
 
 <!-- demo-accounts:start -->
+| Name | Role | Email | Password |
+|---|---|---|---|
+| Riley Requester | Requester | riley.requester@example.com | demo-password |
+| Robin Requester | Requester | robin.requester@example.com | demo-password |
+| Avery Agent | Agent | avery.agent@example.com | demo-password |
+| Alex Agent | Agent | alex.agent@example.com | demo-password |
 <!-- demo-accounts:end -->
+
+These accounts exist only for local review. The demo seeder runs only when `APP_ENV` is `local` or `testing`, and the Docker setup listens on 127.0.0.1 only, so these published passwords never reach a deployment that sets `APP_ENV=production`.
 
 ## Brief Coverage
 

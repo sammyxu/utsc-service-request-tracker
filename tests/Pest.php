@@ -12,7 +12,9 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\ExpectationFailedException;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\Support\LifecycleFixture;
 use Tests\TestCase;
 
@@ -86,6 +88,31 @@ function snapshot(ServiceRequest $serviceRequest): array
         'updated_at' => $row?->updated_at,
         'history_count' => DB::table('history_entries')->where('service_request_id', $serviceRequest->id)->count(),
     ];
+}
+
+/**
+ * DomCrawler over an HTML response, so web tests query pages by label, heading
+ * and button name.
+ */
+function html(TestResponse $response): Crawler
+{
+    return new Crawler((string) $response->getContent(), 'http://localhost');
+}
+
+/**
+ * The text a sighted user reads: the nodes' text without anything inside
+ * .visually-hidden, with whitespace collapsed. Inline items separated the
+ * <x-meta> way therefore read "Riley Requester | Requester".
+ */
+function visibleText(Crawler $nodes): string
+{
+    $copy = new Crawler('<div>'.$nodes->outerHtml().'</div>');
+
+    foreach ($copy->filter('.visually-hidden') as $hidden) {
+        $hidden->parentNode?->removeChild($hidden);
+    }
+
+    return $copy->filter('div')->first()->text();
 }
 
 /**
