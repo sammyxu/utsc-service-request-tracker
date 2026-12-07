@@ -75,22 +75,323 @@ _Completed in M5: the three required tests by name, coverage, and what the suite
 
 ## API Reference
 
-_Written in M3._
+The API lives at `http://localhost:8000/api/v1` and speaks JSON only: every response is JSON, success or error, whatever the `Accept` header says. It uses the same Form Requests, policy and actions as the web pages, so a rule that holds in the browser holds here too. Changes are additive within v1; a breaking change would ship as `/api/v2`.
 
 ### Authentication
 
+The API takes Sanctum bearer tokens, never the browser's session cookie. I exchange a demo account's email and password for a token, then send it on every call as `Authorization: Bearer <token>`.
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/tokens -H 'Content-Type: application/json' \
+  -d '{"email":"avery.agent@example.com","password":"demo-password","device_name":"my-laptop"}'
+```
+
+```json
+{
+  "data": {
+    "token": "5|srt_EXAMPLEONLYnotarealtoken",
+    "token_type": "Bearer",
+    "expires_at": "2026-12-06T23:04:05Z",
+    "user": {"id": 3, "name": "Avery Agent", "email": "avery.agent@example.com", "role": "agent", "role_label": "Agent"}
+  }
+}
+```
+
+- **Fields:** `email` (required, up to 254 characters; trimmed and lowercased), `password` (required, never trimmed or logged) and `device_name` (optional, up to 100 characters, default `api-client`).
+- **Lifetime:** a token lasts 8 hours, and there are no refresh tokens. `DELETE /api/v1/tokens/current` revokes the token that makes the call (204), after which it gets 401. Expired tokens are pruned daily (`sanctum:prune-expired --hours=24`).
+- **Storage:** the plaintext token appears only in this one response, sent with `Cache-Control: no-store`; the database keeps its SHA-256 digest. Each token is its id, a `|`, then a secret that starts with `srt_` (as in `5|srt_...` above), so a leaked one is easy to spot in a scan.
+- **Failures:** an unknown email and a wrong password get the same 401 `invalid_credentials`, so the API never reveals which accounts exist. A missing, garbled, revoked or expired token gets 401 `unauthenticated` with `WWW-Authenticate: Bearer`.
+- **Throttling:** token requests allow 5 attempts a minute for one email from one address, and 20 a minute from one address; every other endpoint allows 60 calls a minute per user. Over the limit, the answer is 429 `rate_limited` with `Retry-After`. The limiter's keys are HMAC-SHA-256 digests, so the cache holds no plain email or IP addresses.
+- **In production** I would turn the password-for-token endpoint off and issue tokens through UTORid single sign-on (Shibboleth) or Microsoft Entra ID instead.
+
 ### Endpoints
 
+URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19.
+
 <!-- api-endpoints:start -->
+| Method | Path | Purpose | Who | Success | Error Codes (Besides 429, 500, 503) |
+|---|---|---|---|---|---|
+| POST | `/api/v1/tokens` | Exchange email and password for a token | Anyone | 201 | 400 `malformed_json`, 401 `invalid_credentials`, 422 `validation_failed` |
+| DELETE | `/api/v1/tokens/current` | Revoke the token used on this call | Signed In | 204 | 401 |
+| GET | `/api/v1/me` | Current user and role | Signed In | 200 | 401 |
+| GET | `/api/v1/requests` | List visible requests (requesters: own; agents: all) | Signed In | 200 | 400 `invalid_query_parameter`, 401 |
+| POST | `/api/v1/requests` | Submit a request | Requester | 201 + `Location` | 400 `malformed_json`, 401, 403 `forbidden`, 422 `validation_failed` |
+| GET | `/api/v1/requests/{id}` | One request with `actions` and `history` | Owner or Agent | 200 | 401, 404 `request_not_found` |
+| GET | `/api/v1/requests/{id}/history` | History entries only, oldest first | Owner or Agent | 200 | 401, 404 `request_not_found` |
+| PUT | `/api/v1/requests/{id}/assignee` | Assign to Me, or Take Over with `take_over_from` | Agent | 200 | 400, 401, 403 `forbidden`, 404, 409 `already_assigned` \| `request_in_final_state`, 422 |
+| POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 |
 <!-- api-endpoints:end -->
+
+- **Who:** "Per the Lifecycle" means the [Lifecycle](#lifecycle) rules decide who may make each change. HEAD works on every GET, any of these URLs answers an unsupported method (OPTIONS included) with 405 and an `Allow` header, and a body too large for the server gets 413.
+- **Single-request responses** (view, create, assign and transition) return the whole request with its `history` and the caller's fresh `actions`. List items carry every field except `history`.
+- **Bodies are JSON objects** sent with `Content-Type: application/json`; an empty body, or an empty JSON array `[]`, counts as `{}`. Only the fields below are read, so server-owned fields such as `state`, `requester_id`, `assigned_agent_id`, `number` or `agent_id` are ignored.
+
+| Endpoint | Field | Rule |
+|---|---|---|
+| `POST /requests` | `title` | Required, 5 to 120 characters after trimming, no control characters |
+| | `description` | Required, 10 to 5,000 characters; tabs and line breaks allowed |
+| | `category` | Required, a category code |
+| | `priority` | Required, a priority code |
+| `PUT /requests/{id}/assignee` | `take_over_from` | Optional: the id of the agent you are taking the request over from |
+| | `note` | Optional, up to 2,000 characters, recorded with the assignment |
+| `POST /requests/{id}/transitions` | `to_state` | Required, a state code |
+| | `note` | Optional, up to 2,000 characters, and required where the lifecycle says so |
+| | `expected_state` | Optional: the state you last saw, so a change based on an out-of-date view is refused |
+
+The assigned agent set by `PUT .../assignee` is always the caller: v1 has no way to assign someone else or to unassign.
+
+**List filters** (`GET /requests`): `state` (one state code), `assigned` (`me` or `unassigned`), `page` (1 or more) and `per_page` (1 to 100, default 15). A requester's list holds only their own requests, and filters only narrow it, so parameters such as `requester_id` are ignored. An invalid value, or a value sent as a list such as `state[]=new`, gets 400 `invalid_query_parameter` naming every bad parameter. The order is fixed, most recent activity first, and the `links` keep the filters. `meta` holds `current_page`, `per_page`, `from`, `to`, `total`, `last_page` and the applied `filters`.
+
+**A request** looks like this (`GET /api/v1/requests/12` as Avery Agent, its assigned agent, with `history` shortened to one entry):
+
+```json
+{
+  "data": {
+    "id": 12,
+    "number": "SR-0012",
+    "title": "VPN disconnects every few minutes",
+    "description": "The VPN disconnects every few minutes when I work from home.",
+    "category": "network",
+    "category_label": "Network",
+    "priority": "high",
+    "priority_label": "High",
+    "state": "in_progress",
+    "state_label": "In Progress",
+    "requester": {"id": 2, "name": "Robin Requester", "role": "requester", "email": "robin.requester@example.com"},
+    "assigned_agent": {"id": 3, "name": "Avery Agent", "role": "agent", "email": "avery.agent@example.com"},
+    "created_at": "2026-11-28T14:10:00Z",
+    "updated_at": "2026-12-04T13:30:00Z",
+    "assigned_at": "2026-12-04T13:30:00Z",
+    "resolved_at": null,
+    "closed_at": null,
+    "actions": {
+      "assign_to_me": false,
+      "take_over": false,
+      "transitions": [
+        {"to_state": "on_hold", "to_state_label": "On Hold", "action": "hold", "label": "Put on Hold", "note_required": true},
+        {"to_state": "resolved", "to_state_label": "Resolved", "action": "resolve", "label": "Resolve Request", "note_required": true}
+      ]
+    },
+    "links": {
+      "self": "http://localhost:8000/api/v1/requests/12",
+      "history": "http://localhost:8000/api/v1/requests/12/history"
+    },
+    "history": [
+      {"id": 51, "event": "created", "actor": {"id": 2, "name": "Robin Requester", "role": "requester"}, "actor_role": "requester", "from_state": null, "from_state_label": null, "to_state": "new", "to_state_label": "New", "from_agent": null, "to_agent": null, "note": null, "created_at": "2026-11-28T14:10:00Z"}
+    ]
+  }
+}
+```
+
+- Every key is always present, with `null` when empty, except `email` on people: agents see it, requesters never see an agent's. History people never carry an email.
+- Dates are UTC in ISO 8601 with seconds and `Z`.
+- `actions` is a hint for clients, computed for the caller; the server checks every call again.
 
 ### Codes and Labels
 
+The API sends and accepts codes; each code travels with a read-only `*_label` beside it for display. A label in a request body, such as "Account & Access" for a category, is refused with 422.
+
+| Field | Code | Label |
+|---|---|---|
+| `category` | `hardware` | Hardware |
+| `category` | `software` | Software |
+| `category` | `account_access` | Account & Access |
+| `category` | `network` | Network |
+| `category` | `other` | Other |
+| `priority` | `low` | Low |
+| `priority` | `medium` | Medium |
+| `priority` | `high` | High |
+| `state` | `new` | New |
+| `state` | `in_progress` | In Progress |
+| `state` | `on_hold` | On Hold |
+| `state` | `resolved` | Resolved |
+| `state` | `closed` | Closed |
+
+- Closed is the only final state.
+- `role` and `actor_role` are `requester` or `agent`. They travel as codes only, except `role_label` on the current user (`/me` and the token response).
+- History `event` is `created`, `assignee_changed` or `state_changed`, as a code only.
+- A transition's `action` is `start`, `hold`, `resume`, `resolve`, `close` or `reopen`; its button label travels as `label`, for example "Put on Hold".
+
 ### Status Codes
+
+> "If you cannot see it, you get 404. If you can see it but cannot do that, you get 403. If what you sent is fine but the request's state forbids it, you get 409."
+
+| Status | Meaning in This API | Codes |
+|---|---|---|
+| 200 | A read succeeded, or a state or assignment change succeeded (including assigning yourself again, which changes nothing) | |
+| 201 | A request or a token was created; a new request also gets `Location` | |
+| 204 | The token was revoked; no body | |
+| 400 | The HTTP request itself is malformed: broken JSON, a body that is not a JSON object (an empty `[]` counts as `{}`), a JSON body sent without `Content-Type: application/json`, or an invalid list filter | `malformed_json` \| `invalid_query_parameter` |
+| 401 | No valid token, or wrong credentials at token issuance | `unauthenticated` \| `invalid_credentials` |
+| 403 | The request is visible, but your role or assignment does not allow this | `forbidden` \| `not_assignee` |
+| 404 | No such endpoint, or no request you can see: a missing id and someone else's request look identical | `not_found` \| `request_not_found` |
+| 405 | A known URL with an unsupported method; `Allow` lists the methods it takes | `method_not_allowed` |
+| 409 | The body is fine, but the request's current state forbids the change | `invalid_transition` \| `stale_state` \| `already_assigned` \| `request_in_final_state` |
+| 413 | The body is larger than the server accepts | `payload_too_large` |
+| 422 | One or more body fields are invalid, including a missing required note | `validation_failed` |
+| 429 | Too many calls; `Retry-After` says how long to wait | `rate_limited` |
+| 500 | Something unexpected failed; the message is generic and carries the reference | `server_error` |
+| 503 | The tracker is down for maintenance | `service_unavailable` |
+
+Any other 4xx uses the code `http_error` with a generic message. When several things are wrong, the first failure wins, in this order: 400 for the body, 401, 429, 404, 403, 422, then the lifecycle's own checks. So a requester asking to move a Closed request back to In Progress gets 409 because it is final, not 403.
+
+#### Why 404 and Not 403 for Another Requester's Request?
+
+A 403 would confirm that the request exists. The API never tells anyone that someone else's request is there (OWASP API1:2023, broken object-level authorization), so another requester's request gets a 404 that is byte for byte the one for an id that does not exist, apart from `correlation_id`. One check enforces it everywhere: the route binding looks requests up only among the ones the caller may see.
+
+#### Why 409 for a Disallowed Transition?
+
+The body is well formed and every field is valid; what forbids the change is the request's current state. RFC 9110 defines 409 as a conflict with the current state of the target resource, which is exactly this case, and it lets a client tell "fix your input" (422) apart from "the request has moved on" (409). The body names the current state, the requested state and the allowed next states.
+
+#### Why 422 for Validation, and When Is It 400?
+
+422 means the content is well formed but its values are invalid, which is Laravel's default and what RFC 9110 describes. 400 is for requests that are broken before any field can be checked: JSON that does not parse, a body that is not a JSON object (an empty `[]` aside), a JSON body sent without a JSON `Content-Type` (curl's `-d` on its own), and invalid list filters in the query string.
+
+#### Why POST to /transitions and PUT for the Assignee?
+
+A state change is a command checked against the lifecycle and recorded in History, not a field edit, so it is a POST to the request's transitions and returns 200 with the updated request. Assigning yourself is a PUT because doing it twice has the same effect as doing it once.
 
 ### Errors
 
+Every error has the same JSON shape:
+
+| Member | Present | Content |
+|---|---|---|
+| `message` | Always | A plain, sentence-case explanation that names the request number and states where relevant |
+| `code` | Always | A stable snake_case code: switch on this, not on the message |
+| `correlation_id` | Always | The same value as the `X-Correlation-ID` header, which every response carries |
+| `errors` | 422 and 400 `invalid_query_parameter` | Each invalid field or parameter with its messages |
+| Extensions | Some codes | `current_state`, `requested_state`, `allowed_next_states`, `expected_state`, `assigned_agent` (id, name and role, never an email), `allowed_methods`, `retry_after` |
+
+```json
+{"message": "2 fields are invalid: title | category.", "code": "validation_failed", "errors": {"title": ["Enter a title."], "category": ["Select a valid category: hardware | software | account_access | network | other."]}, "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+```
+
+```json
+{"message": "SR-0017 cannot move from New to Closed. Allowed next states: In Progress.", "code": "invalid_transition", "current_state": "new", "requested_state": "closed", "allowed_next_states": ["in_progress"], "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+```
+
+```json
+{"message": "Only the assigned agent can change the state of SR-0015. It is assigned to Alex Agent. Take it over if you need to work on it.", "code": "not_assignee", "assigned_agent": {"id": 4, "name": "Alex Agent", "role": "agent"}, "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
+```
+
+An unexpected failure always gets the same generic 500, even with `APP_DEBUG=true`: "Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A." The details go only to the server log, under the same correlation ID, which the web pages show as "Reference". An error body never contains exception names, SQL, file paths, stack traces or anything from a request you cannot see, and the server never echoes a correlation ID that a client sends.
+
 ### Curl Walkthrough
+
+macOS, Linux, Git Bash or WSL. Run `composer demo:reset` first (Docker: `docker compose exec app php artisan migrate:fresh --seed`). The walkthrough changes SR-0019 and SR-0020, so a second run returns 409 at Start Work.
+
+The commands use the published demo password, double-quote every header because tokens contain `|`, and write ids explicitly (SR-0019 is id 19). The token is read without jq, and `-i` prints the status line and headers.
+
+```bash
+BASE=http://localhost:8000/api/v1
+BODY='{"title":"Request a docking station for my laptop","description":"I need a docking station so I can use two monitors at my desk.","category":"hardware","priority":"low"}'
+# Optional: remove -i and add | jq to pretty-print a response body.
+```
+
+**1. Get a Token as Avery Agent (201)**
+
+```bash
+TOKEN=$(curl -s -X POST "$BASE/tokens" -H 'Content-Type: application/json' -d '{"email":"avery.agent@example.com","password":"demo-password"}' | php -r 'echo json_decode(stream_get_contents(STDIN))->data->token;')
+```
+
+Docker only? Copy data.token from the response into TOKEN.
+
+**2. List Requests Without a Token (401)**
+
+```bash
+curl -s -i "$BASE/requests"
+```
+
+Expect 401 `unauthenticated` with `WWW-Authenticate: Bearer`.
+
+**3. List New Requests (200)**
+
+```bash
+curl -s -i "$BASE/requests?state=new" -H "Authorization: Bearer $TOKEN"
+```
+
+Expect four New requests, SR-0020 first, with `meta.total` 4.
+
+**4. List with an Invalid State (400)**
+
+```bash
+curl -s -i "$BASE/requests?state=done" -H "Authorization: Bearer $TOKEN"
+```
+
+Expect 400 `invalid_query_parameter`: "1 query parameter is invalid: state."
+
+**5. View SR-0019 (200)**
+
+```bash
+curl -s -i "$BASE/requests/19" -H "Authorization: Bearer $TOKEN"
+```
+
+SR-0019 is New and unassigned: `actions.assign_to_me` is true, `actions.transitions` offers only Start Work (`"action": "start"`, `"note_required": false`), because starting work on an unassigned request assigns it to you, and `history` holds one `created` entry.
+
+**6. Start Work on SR-0019 (200)**
+
+```bash
+curl -s -i -X POST "$BASE/requests/19/transitions" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"to_state":"in_progress"}'
+```
+
+`state` is `in_progress`, `assigned_agent` is Avery Agent and `assigned_at` equals `updated_at`; `history` gains two entries with the same `created_at`: `assignee_changed` (from none to Avery Agent), then `state_changed` (New to In Progress). On a second run this step returns 409 `invalid_transition`: "SR-0019 is already In Progress."
+
+**7. Assign to Me on SR-0020 (200)**
+
+```bash
+curl -s -i -X PUT "$BASE/requests/20/assignee" -H "Authorization: Bearer $TOKEN"
+```
+
+`assigned_agent` is now Avery Agent and `state` stays `new`; `actions.assign_to_me` is false, `actions.transitions` offers Start Work, and `history` gains an `assignee_changed` entry. A second run returns 200 with no change.
+
+**8. Submit a Request as Avery (403)**
+
+```bash
+curl -s -i -X POST "$BASE/requests" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY"
+```
+
+Expect 403 `forbidden`: "Only requesters can submit requests."
+
+**9. Close SR-0017 Straight from New (409)**
+
+```bash
+curl -s -i -X POST "$BASE/requests/17/transitions" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"to_state":"closed"}'
+```
+
+SR-0017 is New and assigned to Avery Agent. Expect 409 `invalid_transition`: "SR-0017 cannot move from New to Closed. Allowed next states: In Progress."
+
+**10. Get a Token as Robin Requester (201)**
+
+```bash
+TOKEN=$(curl -s -X POST "$BASE/tokens" -H 'Content-Type: application/json' -d '{"email":"robin.requester@example.com","password":"demo-password"}' | php -r 'echo json_decode(stream_get_contents(STDIN))->data->token;')
+```
+
+Avery's token stays valid until it expires.
+
+**11. View SR-0020 as Robin (404)**
+
+```bash
+curl -s -i "$BASE/requests/20" -H "Authorization: Bearer $TOKEN"
+```
+
+SR-0020 is Riley's. Expect 404 `request_not_found`: "Request not found." The body matches `$BASE/requests/9999` apart from `correlation_id`.
+
+**12. Submit a Request as Robin (201)**
+
+```bash
+curl -s -i -X POST "$BASE/requests" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY"
+```
+
+Expect 201 with `Location: http://localhost:8000/api/v1/requests/21`: SR-0021, state `new`, unassigned, with one `created` entry.
+
+**13. Revoke the Token (204)**
+
+```bash
+curl -s -i -X DELETE "$BASE/tokens/current" -H "Authorization: Bearer $TOKEN"
+```
+
+Expect 204 with no body; the same token then gets 401.
 
 ## Architecture Overview
 
