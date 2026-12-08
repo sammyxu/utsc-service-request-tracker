@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Lifecycle\Lifecycle;
 use App\Lifecycle\TransitionRule;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\AvailableActions;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * A request as the API shows it (04 API Design, Request Representation): codes
@@ -78,12 +77,9 @@ final class ServiceRequestResource extends JsonResource
     }
 
     /**
-     * What the caller could do now: a hint for clients, computed in memory from
-     * the policy and the lifecycle. The server checks every call again.
-     *
-     * - assign_to_me: an agent, and the request is unassigned and not final;
-     * - take_over: an agent, another agent holds it, and it is not final;
-     * - transitions: the lifecycle rules the caller could use now.
+     * What the caller could do now, as App\Support\AvailableActions decides it for
+     * the web and the API alike (from the policy and the lifecycle): a hint for
+     * clients, computed in memory. The server checks every call again.
      *
      * @return array{assign_to_me: bool, take_over: bool, transitions: list<array<string, mixed>>}
      */
@@ -93,19 +89,18 @@ final class ServiceRequestResource extends JsonResource
             return ['assign_to_me' => false, 'take_over' => false, 'transitions' => []];
         }
 
-        $mayAssign = Gate::forUser($caller)->allows('assign', $serviceRequest) && ! $serviceRequest->state->isFinal();
-        $agentId = $serviceRequest->assigned_agent_id;
+        $actions = AvailableActions::for($caller, $serviceRequest);
 
         return [
-            'assign_to_me' => $mayAssign && $agentId === null,
-            'take_over' => $mayAssign && $agentId !== null && $agentId !== $caller->id,
+            'assign_to_me' => $actions->assignToMe,
+            'take_over' => $actions->takeOver,
             'transitions' => array_map(fn (TransitionRule $rule): array => [
                 'to_state' => $rule->to->value,
                 'to_state_label' => $rule->to->label(),
                 'action' => $rule->action,
                 'label' => $rule->label,
                 'note_required' => $rule->noteRequired,
-            ], Lifecycle::availableTo($caller, $serviceRequest)),
+            ], $actions->transitions),
         ];
     }
 

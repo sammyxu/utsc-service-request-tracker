@@ -47,9 +47,9 @@ Types: E explicit | I implicit | S suggested | Constraint (Not Required by the B
 
 | ID | Source (Verbatim) | Type | Acceptance Criterion | Verified By |
 |---|---|---|---|---|
-| R9.1 | "a valid transition succeeds" | E | A test named `a valid transition succeeds`: the assigned agent moves In Progress to Resolved with a note through the API; 200, state saved, one history entry (actor, previous, new, note). | T-001, T-004 (M3) |
-| R9.2 | "an invalid transition is rejected" | E | A test named `an invalid transition is rejected`: Closed to In Progress and New to Resolved; 409 `invalid_transition` whose body names both states (`current_state`, `requested_state`) and carries the exact lifecycle-rejection message; state unchanged; no history entry. | T-002, T-005 (M3) |
-| R9.3 | "a requester cannot view another requester's request" | E | A test named `a requester cannot view another requester's request`: 404 identical to a missing id through the API and the web; absent from the other requester's list. | T-003, T-006 (M3) |
+| R9.1 | "a valid transition succeeds" | E | A test named `a valid transition succeeds`: the assigned agent moves In Progress to Resolved with a note through the API; 200, state saved, one history entry (actor, previous, new, note). | T-001 (M3), T-004 (M4) |
+| R9.2 | "an invalid transition is rejected" | E | A test named `an invalid transition is rejected`: Closed to In Progress and New to Resolved; 409 `invalid_transition` whose body names both states (`current_state`, `requested_state`) and carries the exact lifecycle-rejection message; state unchanged; no history entry. | T-002 (M3), T-005 (M4) |
+| R9.3 | "a requester cannot view another requester's request" | E | A test named `a requester cannot view another requester's request`: 404 identical to a missing id through the API and the web; absent from the other requester's list. | T-003 (M3), T-006 (M4) |
 | R9.4 | "At minimum" | I | Further tests cover 401, role 403s, validation per field, agent visibility, filters, assignment, the full transition matrix against an independently transcribed fixture, note rules, history content and order, the error envelope and the seeder. | Whole catalogue (M1 to M5) |
 | R9.5 | (one command) | I | `composer test` runs the whole suite offline straight after `composer install`, with no `.env`, deterministically and in seconds: `Tests\TestCase::createApplication()` sets an ephemeral in-memory key when `app.key` is empty, and no `APP_KEY` value is ever committed. | CI `tests` job, run with no `.env` (M0) |
 | R9.6 | (documentation) | I | README Running the Tests gives the command, what is covered and the three required test names. | Manual: README review (M5) |
@@ -86,7 +86,7 @@ The full arrangement of each brief test is in [Test Strategy](../plans-and-miles
 | ID | Test Name | Acceptance |
 |---|---|---|
 | T-004 | `a valid transition succeeds in the web UI` | Avery posts the detail-page form (`to_state` `resolved`, note, hidden `expected_state` `in_progress`); redirect to `requests.show`; the page shows "SR-000N is now resolved. The requester can confirm the fix or reopen it.", the Resolved badge and the note in History. |
-| T-005 | `an invalid transition is rejected in the web UI` | A forged post with `to_state` `closed` on a New request assigned to Avery; redirect to the detail page; the error summary contains the 409 message; nothing written. |
+| T-005 | `an invalid transition is rejected in the web UI` | A forged post with `to_state` `closed` on a New request assigned to Avery; redirect to the detail page (a 302, never a 409 response); the error summary shows the `invalid_transition` message; nothing written. |
 | T-006 | `a requester cannot view another requester's request in the web UI` | Robin gets the 404 page ("Page Not Found") for Riley's request URL, without the title; Riley gets 200; Robin's My Requests lists exactly one row, Robin's own request, and not Riley's. |
 
 ## Rules and Behaviour
@@ -104,7 +104,7 @@ Feature 9 has no screen of its own. The web twins cover:
 
 | Screen | Test | What It Checks |
 |---|---|---|
-| [S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md) | T-004, T-005 | Resolve Request through the shared form; the Resolved badge and the note in History; a rejected post shows the 409 message under "There Is a Problem" |
+| [S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md) | T-004, T-005 | Resolve Request through the shared form; the Resolved badge and the note in History; a rejected post shows the `invalid_transition` message under "There Is a Problem" |
 | [S9 Messages and Session Warning](../wireframes/S9-messages-and-session-warning.md) | T-004 | "SR-000N is now resolved. The requester can confirm the fix or reopen it." |
 | [S8 Error Pages](../wireframes/S8-error-pages.md) | T-006 | Page Not Found, without the request's title |
 | [S2 My Requests](../wireframes/S2-my-requests.md) | T-006 | Exactly one row: Robin's own request |
@@ -155,14 +155,16 @@ Error bodies always carry `message`, `code` and `correlation_id` and never debug
 
 ### The Brief's Mandatory Tests
 
-T-001 to T-003 are the brief's mandatory tests; T-004 to T-006 are their web twins. All carry the `brief` group.
+T-001 to T-003 are the brief's mandatory tests; T-004 to T-006 are their web twins. All carry the `brief` group; only the three API tests carry `f9`, and the twins carry their own feature groups instead. Until Sam writes T-001 to T-003, `--group=brief` runs the three twins only.
 
 | ID | Layer | Tier | Milestone | Groups |
 |---|---|---|---|---|
 | T-001 | API | Must (brief mandatory) | M3 | `brief`, `f4`, `f5`, `f6`, `f9` |
 | T-002 | API | Must (brief mandatory) | M3 | `brief`, `f5`, `f9` |
 | T-003 | API | Must (brief mandatory) | M3 | `brief`, `f3`, `f9` |
-| T-004 to T-006 | WEB | Must (web twins) | M4 | `brief` plus feature groups |
+| T-004 | WEB | Must (web twin) | M4 | `brief`, `f4`, `f5`, `f6` |
+| T-005 | WEB | Must (web twin) | M4 | `brief`, `f5` |
+| T-006 | WEB | Must (web twin) | M4 | `brief`, `f3` |
 
 ### How They Run
 

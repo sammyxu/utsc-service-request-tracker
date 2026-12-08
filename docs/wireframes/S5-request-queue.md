@@ -96,7 +96,7 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 1. Shared header ([wireframes README](README.md)): Request Queue is the agent's only nav item, marked current; agents get no New Request link (R2.9).
 2. The only H1.
 3. `<x-queue-filters>`: a `<form method="get">` labelled by its H2.
-4. Labels sit above the selects; State lists All States, then each state from `ServiceRequestState::cases()`. Only Apply Filters submits.
+4. Labels sit above the selects; State lists All States, then each state from `ServiceRequestState::cases()`. Only Apply Filters submits. Apply Filters is a secondary button and Clear Filters a link, which keeps dark fills rare on a page whose subject is the table.
 5. Caption (`id="requests-caption"`) and summary line (`id="requests-summary"`, the table's `aria-describedby`), which reads back the applied filters. Both sit above the scroll region: the visible title is `aria-hidden="true"`, and the real `<caption>`, with the same text, is visually hidden, so screen readers hear it once.
 6. Title cell: `<th scope="row">`, the request title as typed, wrapping, never truncated; the row's only link.
 7. The sort column (`aria-sort="descending"`): `updated_at` descending, then `id` descending.
@@ -116,12 +116,13 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 | State options | All States \| New \| In Progress \| On Hold \| Resolved \| Closed | Title Case |
 | Assigned To options | Anyone \| Me \| Unassigned | Title Case |
 | Caption | Requests | Title Case |
-| Summary line | Showing :first to :last of :total requests \| State: :state \| Assigned To: :assigned \| Newest activity first | Sentence case; inserted labels keep Title Case |
+| Summary line | Showing :first to :last of :total requests \| State: :state \| Assigned To: :assigned \| Newest activity first; for a list of one, Showing 1 to 1 of 1 request | Sentence case; inserted labels keep Title Case |
 | Column headers | Number \| Title \| State \| Priority \| Requester \| Assigned Agent \| Submitted \| Last Updated | Title Case |
 | Assigned Agent cell | :name (you) \| :name \| Unassigned | Title Case |
 | Pagination | Previous \| Next \| Page :current of :last | Title Case |
 | No requests at all | Heading "No Requests Yet"; text "New requests from campus users will appear here." | Title Case; sentence case |
 | Filters match nothing | Heading "No Matching Requests"; text "No requests match these filters." | Title Case; sentence case |
+| A page past the end | Heading "No Requests on This Page"; text "This list ends on page :last."; link "Go to Page :last" | Title Case; sentence case; Title Case |
 
 ## States
 
@@ -129,14 +130,15 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 - **Filtered:** values persist across pages. State: New with Assigned To: Unassigned lists SR-0020 and SR-0019 in the seeds; Guided Tour step 4 runs it after SR-0021 is submitted, so it also lists SR-0021.
 - **No Requests Yet:** no request exists and no filter is applied.
 - **No Matching Requests:** filters match nothing, as State: Closed with Assigned To: Unassigned does in the seeds.
+- **Past the end:** a page number beyond the last page of a list that has requests shows "No Requests on This Page" in place of the table, with a link to the last page that keeps the filters, a 200 status and no pagination; the filter form stays, and the page title keeps its pattern ("Request Queue | In Progress | Assigned to Me | Page 5 of 2").
 - **Invalid filter values:** `?state=done`, `?assigned=everyone` or `?state[]=new` load with a 200; the value is ignored, the select shows All States or Anyone, and the summary line reads back what was applied. Only the API answers 400 ([List Query](../plans-and-milestones/04-api-design.md#list-query)); this page never shows an error summary.
 - **Errors:** the 500 page ([S8](S8-error-pages.md)); after the session ends, Sign In returns to the same filtered URL.
 
 ## Behaviour and Interactions
 
 - `GET /requests` (`requests.index`, `auth`) renders the agent's columns through `ListServiceRequests` and `ServiceRequestFilters`, the query object behind `GET /api/v1/requests` ([Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
-- Parameters: `state` (a state code), `assigned` (`me`, the signed-in agent, or `unassigned`) and `page`; All States and Anyone send empty values, meaning no filter. Unknown parameter names are ignored; non-string values never cause a 500.
-- Filtered URLs can be bookmarked; the current queue URL is kept in the session, so "Back to Request Queue" on [S6](S6-request-detail-agent.md) returns to it.
+- Parameters: `state` (a state code), `assigned` (`me`, the signed-in agent, or `unassigned`) and `page`; All States and Anyone send empty values, meaning no filter. Unknown parameter names are ignored, `per_page` included, so the page size is always 15; non-string values never cause a 500.
+- Filtered URLs can be bookmarked; the queue URL as last shown is kept in the session (key `requests_list_url`), so "Back to Request Queue" on [S6](S6-request-detail-agent.md) returns to it. It is rebuilt from the filters the list applied, in the filter form's order (State, Assigned To, then the page), so it matches the URL Apply Filters sends, and a value the list ignored is dropped.
 - No JavaScript. Find by Number, client-chosen sort, category, priority and multi-state filters, and stacked cards on phones are Stretch ([Project Plan](../plans-and-milestones/02-project-plan.md#stretch)).
 
 ## Accessibility Notes

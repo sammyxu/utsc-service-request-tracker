@@ -83,7 +83,7 @@ The `<title>` follows the shared pattern, for example "Access Denied | Campus IT
 ## States
 
 - **403:** a policy denial on a page or form, such as an agent on New Request or a requester on the Take Over confirm step. Role rejections of a state change do not use this page; they return to the detail page with the message in the error summary ([S4](S4-request-detail-requester.md), [S6](S6-request-detail-agent.md)).
-- **404:** a missing id, a non-numeric id such as `/requests/SR-0042`, an unknown URL, or another requester's request: one identical page, so it never confirms that someone else's request exists.
+- **404:** a missing id, a non-numeric id such as `/requests/SR-0042`, an unknown URL, or another requester's request: one identical page, so it never confirms that someone else's request exists. Unknown URLs and non-numeric ids, by any method, reach the web `fallback` route ([Web Routes](README.md#web-routes)), which runs in the `web` group, so their page shows the same signed-in header and role-aware link as a missing request's; a guest gets the same page, not Sign In. A known URL by the wrong method keeps the router's 405.
 - **419:** rare by design. Laravel 13's `PreventRequestForgery` accepts same-origin posts by their `Sec-Fetch-Site` header, so current browsers never see it; a post from an expired session lands on Sign In instead ([S9](S9-messages-and-session-warning.md)) and returns to its page after sign-in. Only clients that send no `Sec-Fetch-Site` (older browsers, scripts) see this page, with no redirect back. Drafts are never kept in `localStorage`.
 - **429:** sign-in throttling does not use this page; it puts its message on Email Address ([S1](S1-sign-in.md)).
 - **500:** any unexpected exception; it is reported with its stack trace, and the page stays generic.
@@ -91,7 +91,8 @@ The `<title>` follows the shared pattern, for example "Access Denied | Campus IT
 
 ## Behaviour and Interactions
 
-- `bootstrap/app.php` maps `AccessDeniedHttpException` to the 403 page with the policy's message, `NotFoundHttpException` to the 404 page (Laravel's "No query results for model" text never shows), maintenance to 503 and any other `Throwable` to the generic 500; every error response carries `X-Correlation-ID`.
+- `bootstrap/app.php` maps `AccessDeniedHttpException` to the 403 page with the policy's message, `NotFoundHttpException` to the 404 page (Laravel's "No query results for model" text never shows), maintenance to 503 and any other `Throwable` to the generic 500 through `App\Http\Responses\ServerErrorPage`, which answers before Laravel's debug page whatever `APP_DEBUG` says; every error response carries `X-Correlation-ID`.
+- The error pages use the shared header but mark no nav item (`navCurrent` false), so every 404 page is the same whichever route produced it. The 4xx views get `viewer` from the view composer; the 500 and 503 views do not.
 - Views live in `resources/views/errors`. `401` and `402` render the 4xx fallback, because Laravel's own views for those codes would otherwise win over `errors/4xx`. The 5xx views read `Context::get('correlation_id')` and never print `$exception->getMessage()`.
 - A renderer may pass `$reason` (403), `$retryAfter` (429), `$statusCode` (any other 4xx), `$reference` and `$viewer` (the signed-in viewer, for the header and the role-aware link). Without them the views read the exception's message, its `Retry-After` header and its status code, and `Context::get('correlation_id')`; with no viewer, a page shows the signed-out header, and a role-aware link is "Go to Sign In".
 - No forms and no JavaScript; the only control is the link.

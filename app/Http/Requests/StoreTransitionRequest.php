@@ -22,8 +22,11 @@ use Illuminate\Validation\Rule;
  *
  * An empty note becomes null (ConvertEmptyStringsToNull), and Windows line
  * breaks become LF before the length check (DP-02).
+ *
+ * The one source of these rules: the web's Web\StoreTransitionRequest extends
+ * this class and adds only where a rejected form goes back to.
  */
-final class StoreTransitionRequest extends FormRequest
+class StoreTransitionRequest extends FormRequest
 {
     use NormalizesLineBreaks;
 

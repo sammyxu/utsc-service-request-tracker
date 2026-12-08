@@ -8,7 +8,7 @@
 
 ## In Short
 
-- Requesters submit a title, description, category and priority on New Request (`/requests/new`) or through `POST /api/v1/requests`; both run the same Form Request, policy and action (D-03).
+- Requesters submit a title, description, category and priority on New Request (`/requests/new`) or through `POST /api/v1/requests`; both run the same validation rules and messages, policy and action (D-03), through a Form Request class for each channel.
 - The server is the only validator (D-30): errors return with a focused "There Is a Problem" summary, inline messages and the input kept; the API returns 422 `validation_failed` with the same messages (D-15).
 - Category is Hardware, Software, Account & Access, Network or Other; priority is Low, Medium or High. Titles run 5 to 120 characters and descriptions 10 to 5,000, as trimmed plain text (A-14).
 - The server sets the state, requester, assigned agent, number and timestamps, and writes a `created` history entry in the same transaction; client values for those fields are ignored.
@@ -120,7 +120,7 @@ Full copy: [S3 New Request](../wireframes/S3-new-request.md) | [Wireframes](../w
 
 ## Validation and Errors
 
-`StoreServiceRequestRequest`, shared by web and API (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request)):
+`StoreServiceRequestRequest`, the shared class the API uses and the one in `App\Http\Requests\Web` extends, with these rules and messages (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request); the web class adds only its redirect, see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)):
 
 | Field | Rules (in This Order) | Messages |
 |---|---|---|

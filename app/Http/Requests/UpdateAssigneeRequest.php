@@ -16,8 +16,11 @@ use Illuminate\Support\Facades\Gate;
  * Assignment. The assigned agent is always the caller: there is no field to
  * name another agent, and an agent_id field is ignored. The outcomes are
  * AssignServiceRequest's.
+ *
+ * The one source of these rules: the web's Web\UpdateAssigneeRequest extends
+ * this class and adds only where a rejected form goes back to.
  */
-final class UpdateAssigneeRequest extends FormRequest
+class UpdateAssigneeRequest extends FormRequest
 {
     use NormalizesLineBreaks;
 

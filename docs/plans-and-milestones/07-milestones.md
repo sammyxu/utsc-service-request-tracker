@@ -129,7 +129,7 @@ Agent rules follow D-07 (only the assigned agent makes agent changes), which Sam
 - [x] `routes/auth.php`, `SessionController` and `SignInRequest`.
 - [x] The `sign-in` rate limiter (`LimiterKey`; a non-string email counts as empty).
 - [x] `lang/en/auth.php` overrides; guest and user redirects.
-- [x] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)). **Done 2026-12-07** as a self-contained view, with its own markup and on neither layout; it moves onto the shared layout and components in M4, and which layout it then uses is DP-10 ([Design Points](01-requirements-review.md#design-points-to-settle-during-the-build)), still open for Sam.
+- [x] The Sign In view (minimal layout; see [S1 Sign In](../wireframes/S1-sign-in.md)). **Done 2026-12-07** as a self-contained view, with its own markup and on neither layout. M4 moved it onto `layouts/minimal` and the shared components, which Sam confirmed on 2026-12-07 (DP-10, [Design Points](01-requirements-review.md#design-points-to-settle-during-the-build)).
 - [x] `DatabaseSeeder` and `DemoSeeder` (with `DemoSeeder::PASSWORD` and `DemoSeeder::ACCOUNTS`) with the environment guard; the seed data in the [Domain and Data Design](03-domain-and-data-design.md) lists the four accounts and the 20 sample requests. The sample requests' story paths follow the official lifecycle.
 - [x] The README Demo Accounts table between its markers (`<!-- demo-accounts:start -->` and `<!-- demo-accounts:end -->`).
 - [x] **Should:** the Demo Accounts panel and `config/demo.php` (D-24; Q-10, answered 2026-12-06).
@@ -183,27 +183,27 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 **Tasks**
 
 - [x] `base.css`, `layout.css` and `components.css` on `public/css/tokens.css`, which already exists (roles and tone pairs only, never a literal colour; badge and message tones as in [Badge Colours](../wireframes/README.md#badge-colours)); after any token change, re-run `php .claude/skills/uoft-brand/scripts/contrast.php` until it exits 0; layouts, header, nav and footer. **Done 2026-12-07** in the M4 foundation: `tokens.css` unchanged, and the checker exits 0.
-- [ ] Blade components (icons as anonymous components). **Foundation 2026-12-07:** the shared components and 11 Heroicons are built ([Views and Components](../wireframes/README.md#views-and-components)); the screens add `demo-accounts`, `queue-filters`, `request-actions`, `request-table` and `<x-time>`.
-- [ ] My Requests ([S2](../wireframes/S2-my-requests.md)); Request Queue with filters ([S5](../wireframes/S5-request-queue.md)).
-- [ ] New Request with the error summary ([S3](../wireframes/S3-new-request.md)).
-- [ ] Detail pages with the status block, Latest Note and actions per viewer ([S4](../wireframes/S4-request-detail-requester.md), [S6](../wireframes/S6-request-detail-agent.md)); the actions come from the lifecycle rules.
-- [ ] Confirm pages with `form_id` routing of errors ([S7](../wireframes/S7-confirm-steps.md)); they cover Close Request, Confirm Resolution and Take Over.
-- [ ] History; messages ([S9](../wireframes/S9-messages-and-session-warning.md)).
-- [ ] Error pages: 403 with the policy's message, 404, 419, 429, 500, 503 and 4xx ([S8](../wireframes/S8-error-pages.md)). **Foundation 2026-12-07:** the views are built (with 401 and 402, which render the 4xx fallback) and render through Laravel's exception handler (T-152); the mapping in `bootstrap/app.php` ([S8](../wireframes/S8-error-pages.md#behaviour-and-interactions)) is still to come.
-- [ ] The session time-out warning (`session-timeout.js`, `POST /session/keep-alive`). **Foundation 2026-12-07:** the script and the dialog are built (T-183's layout half); the keep-alive route is still to come.
+- [x] Blade components (icons as anonymous components). **Foundation 2026-12-07:** the shared components and 11 Heroicons are built ([Views and Components](../wireframes/README.md#views-and-components)). **Done 2026-12-07:** the screens added `demo-accounts`, `queue-filters`, `request-actions`, `request-table` and `<x-time>`.
+- [x] My Requests ([S2](../wireframes/S2-my-requests.md)); Request Queue with filters ([S5](../wireframes/S5-request-queue.md)). **Done 2026-12-07.**
+- [x] New Request with the error summary ([S3](../wireframes/S3-new-request.md)). **Done 2026-12-07.**
+- [x] Detail pages with the status block, Latest Note and actions per viewer ([S4](../wireframes/S4-request-detail-requester.md), [S6](../wireframes/S6-request-detail-agent.md)); the actions come from the lifecycle rules. **Done 2026-12-07**, through `App\Support\AvailableActions`, which asks `Lifecycle::availableTo()` and the policy.
+- [x] Confirm pages with `form_id` routing of errors ([S7](../wireframes/S7-confirm-steps.md)); they cover Close Request, Confirm Resolution and Take Over. **Done 2026-12-07.**
+- [x] History; messages ([S9](../wireframes/S9-messages-and-session-warning.md)). **Done 2026-12-07.**
+- [x] Error pages: 403 with the policy's message, 404, 419, 429, 500, 503 and 4xx ([S8](../wireframes/S8-error-pages.md)). **Foundation 2026-12-07:** the views are built (with 401 and 402, which render the 4xx fallback) and render through Laravel's exception handler (T-152). **Done 2026-12-07:** `DomainRejectionRedirect` and `ServerErrorPage` in `bootstrap/app.php` ([Error Handling](05-security-and-privacy-design.md#error-handling-and-the-correlation-id)), and the web `fallback` route, so an unknown URL gets the same 404 page with the signed-in header.
+- [x] The session time-out warning (`session-timeout.js`, `POST /session/keep-alive`). **Foundation 2026-12-07:** the script and the dialog are built (T-183's layout half). **Done 2026-12-07:** the keep-alive route and T-183's keep-alive half.
 - [x] `submit-once.js`. **Done 2026-12-07** in the M4 foundation.
-- [ ] README Guided Tour (fixed seed numbers and lifecycle moves).
-- [ ] Manual accessibility pass (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen, Nu HTML Checker (requirements in the [wireframes README](../wireframes/README.md)).
-- [ ] **Should:** the environment banner.
+- [x] README Guided Tour (fixed seed numbers and lifecycle moves). **Done 2026-12-07:** written into the README and walked end to end by keyboard only in Chrome; M6 runs it once more on fresh seeds ([Pre-Submission Checklist](#pre-submission-checklist)).
+- [ ] Manual accessibility pass (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen, Nu HTML Checker (requirements in the [wireframes README](../wireframes/README.md)). **Partly done 2026-12-07**, in headless Chrome and Firefox: axe-core with 0 violations on 132 page states, the Nu HTML Checker, keyboard-only runs (the Guided Tour, Tab order, focus rings, error-summary links), 320px and 640px viewports in place of 400% and 200% zoom, and Chrome's forced-colours emulation. **Still to do by hand:** VoiceOver with Safari, a WebKit run (the cached Playwright WebKit build would not open a page), real 200% and 400% browser zoom, real forced colours, and reduced motion.
+- [x] **Should:** the environment banner. **Done 2026-12-07:** on both layouts, Sign In included, only locally with demo features on (T-151).
 
-**Tests:** T-004 to T-006, T-136 to T-159 (except T-154 and T-157), T-175, T-176, T-181, T-182, T-183, T-198, T-199. T-004 to T-006 are the web twins of the three brief tests; T-183 covers the session time-out warning. **Foundation 2026-12-07:** T-151, T-152, T-153, T-175, T-176, T-198 and T-183's layout half are written and green; each screen adds its page to T-151's dataset.
+**Tests:** T-004 to T-006, T-136 to T-159 (except T-154 and T-157), T-175, T-176, T-181, T-182, T-183, T-198, T-199. T-004 to T-006 are the web twins of the three brief tests; T-183 covers the session time-out warning. **Foundation 2026-12-07:** T-151, T-152, T-153, T-175, T-176, T-198 and T-183's layout half are written and green; each screen adds its page to T-151's dataset. **Done 2026-12-07:** every listed test is written and green.
 
 **Exit Criteria**
 
-- [ ] All listed tests are green, including T-004 to T-006 and T-183.
-- [ ] The Guided Tour works end to end by keyboard and is written into the README.
-- [ ] On every screen, axe shows no serious or critical issues.
-- [ ] `composer ci` and CI are green.
+- [x] All listed tests are green, including T-004 to T-006 and T-183. **2026-12-07:** 428 tests green on `build/m4`, and 892 (16,654 assertions) on `build/v1` after the merge.
+- [x] The Guided Tour works end to end by keyboard and is written into the README. **2026-12-07:** walked by keyboard only in Chrome; the Curl Walkthrough it ends with was run end to end on `build/v1` after the merge.
+- [x] On every screen, axe shows no serious or critical issues. **2026-12-07:** axe-core found 0 violations on 132 page states: every screen at 1280px and 320px, as a guest and signed in as each role. The rest of the manual pass is the task above, still open.
+- [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green on `build/v1` after the merge, and all five CI jobs (`quality`, `tests (8.3)`, `tests (8.4)`, `tests (8.5)` and `readme-smoke`) passed on GitHub at `9b39270` (run 47893646145, a manual run).
 
 **Commit:** `feat: add server-rendered UI`
 

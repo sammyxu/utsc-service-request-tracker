@@ -106,13 +106,15 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 | H1 and nav item | My Requests | Title Case |
 | Button (a link) | New Request | Title Case |
 | Caption | Requests Submitted by :name (for example Requests Submitted by Riley Requester) | Title Case |
-| Summary line | Showing :first to :last of :total requests \| Newest activity first | Sentence case |
+| Summary line | Showing :first to :last of :total requests \| Newest activity first; for a list of one, Showing 1 to 1 of 1 request (counts from 1,000 take a thousands separator) | Sentence case |
 | Column headers | Number \| Title \| State \| Priority \| Requester \| Assigned Agent \| Submitted \| Last Updated | Title Case |
 | Requester cell | :name (you) | Name as stored |
 | Assigned Agent cell | The agent's name, or Unassigned | Title Case |
 | Dates | 6 Dec 2026, 2:30 p.m. (Toronto time; [Display Format](../plans-and-milestones/03-domain-and-data-design.md#display-format)) | n/a |
 | Empty-state heading | No Requests Yet | Title Case |
 | Empty-state text | When you submit a request, it will appear here so you can follow its progress. | Sentence case |
+| Past-the-end heading | No Requests on This Page | Title Case |
+| Past-the-end text and link | This list ends on page :last. \| Go to Page :last | Sentence case; Title Case link |
 | Scroll hint | Scroll sideways to see more columns. | Sentence case |
 | Pagination (more than 15 requests) | Previous \| Next \| Page :current of :last | Title Case |
 
@@ -121,6 +123,7 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 - **Seeded:** Riley sees 10 requests on one page, in this order: SR-0020 | SR-0013 | SR-0017 | SR-0015 | SR-0009 | SR-0011 | SR-0003 | SR-0005 | SR-0007 | SR-0001. Robin Requester sees only their own 10.
 - **Empty:** shown only to a requester with no requests (T-137).
 - **More than 15 requests:** pagination appears below the table, as in [S5](S5-request-queue.md), and the page title gains the page.
+- **Past the end:** a page number beyond the last page of a list that has requests (`?page=9` of 2) shows an H2 "No Requests on This Page", the text "This list ends on page :last." and the link "Go to Page :last", in place of the table, with a 200 status and no pagination. The New Request link beside the H1 stays, and the page title keeps its pattern, so it can read "My Requests | Page 9 of 2".
 - **After a change:** any successful change, by anyone, updates Last Updated and moves the request to the top; a new submission opens on [S4](S4-request-detail-requester.md), then heads this list.
 - **No validation or rejection states:** the page has no form of its own, so it never shows an error summary.
 - **Errors:** the 500 page with its reference ([S8](S8-error-pages.md)); after the session ends, Sign In ("Sign in to continue.") returns here.
@@ -128,7 +131,7 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 ## Behaviour and Interactions
 
 - `GET /requests` (`requests.index`, `auth`): `Web\ServiceRequestController@index` renders `service-requests/index.blade.php` with the requester's columns (`<x-request-table>`), through `ListServiceRequests` scoped by `ServiceRequest::scopeVisibleTo()` before anything else.
-- Fixed sort and 15 rows per page; `?page=2` moves through the pages, and pagination links keep the query string.
+- Fixed sort and 15 rows per page; `?page=2` moves through the pages, and pagination links keep the query string. The page is the only parameter read: there is no filter form, so `?state`, `?assigned` and `?per_page` are ignored on the web (the API lets requesters filter inside their own scope).
 - Title links open `/requests/{id}` ([S4](S4-request-detail-requester.md)); New Request opens `/requests/new` ([S3](S3-new-request.md)).
 - Signing in lands here (the intended URL, else `/requests`), and `/` redirects here when signed in.
 - No JavaScript is needed.

@@ -157,7 +157,7 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 - `skipping a step`: a New request assigned to Avery, `{"to_state": "resolved", "note": "Done."}` → 409 `invalid_transition`, "SR-000N cannot move from New to Resolved. Allowed next states: In Progress.", `allowed_next_states` `["in_progress"]`.
 - Both: state, assigned agent, `updated_at` and history count unchanged after `travel(5)->minutes()`; no `exception`, `file`, `line` or `trace` keys; `correlation_id` equals `X-Correlation-ID`.
 
-**Web twins** (WEB; Must, M4): T-004 `a valid transition succeeds in the web UI` shows "SR-000N is now resolved. The requester can confirm the fix or reopen it.", the Resolved badge and the note in History; T-005 `an invalid transition is rejected in the web UI` forges `closed` on a New request assigned to Avery and shows the 409 message in the error summary, writing nothing.
+**Web twins** (WEB; Must, M4): T-004 `a valid transition succeeds in the web UI` shows "SR-000N is now resolved. The requester can confirm the fix or reopen it.", the Resolved badge and the note in History; T-005 `an invalid transition is rejected in the web UI` forges `closed` on a New request assigned to Avery and, after the redirect to the detail page, shows the `invalid_transition` message in the error summary, writing nothing. The twins carry `brief` and their feature groups (T-004 `f4`, `f5`, `f6`; T-005 `f5`), not `f9`.
 
 ### Other Tests
 
