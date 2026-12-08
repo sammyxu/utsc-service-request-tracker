@@ -112,7 +112,7 @@
 
     <!-- 5 -->
     <section class="slide" id="explorer" aria-labelledby="explorer-h">
-        <div class="slide__inner">
+        <div class="slide__inner slide__inner--wide">
             <p class="eyebrow">Try It | Lifecycle Explorer</p>
             <h2 id="explorer-h">Who May Move a Request, and Where?</h2>
             <div class="explorer" data-render="explorer">
@@ -307,8 +307,10 @@
         <div class="slide__inner slide__inner--wide">
             <p class="eyebrow">F9 | Evidence</p>
             <h2 id="quality-h">Quality You Can Re-Run</h2>
-            <div class="stats" data-render="stats"></div>
-            <div class="chart" data-render="chart"></div>
+            <div class="quality">
+                <div data-render="stats"></div>
+                <div class="chart" data-render="chart"></div>
+            </div>
         </div>
         <aside class="notes" aria-label="Speaker Notes"><p>The suite grew milestone by milestone. Every test carries its catalogue ID from the test strategy, and CI runs it on PHP 8.3, 8.4 and 8.5 with an 85% coverage gate.</p></aside>
     </section>

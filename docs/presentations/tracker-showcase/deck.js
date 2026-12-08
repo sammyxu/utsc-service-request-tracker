@@ -97,14 +97,28 @@
         if (!s) {
             return el('p', { className: 'shot__missing', text: 'Screenshot "' + id + '" is not captured yet.' });
         }
-        return el('img', {
+        var w = s.width || 1280;
+        var h = s.height || 800;
+        var phone = w <= 800 && h / w > 1.5;
+        var img = el('img', {
             src: s.file,
             alt: s.alt,
-            width: s.width || 1280,
-            height: s.height || 800,
+            width: phone ? Math.round(w / 2) : w,
+            height: phone ? Math.round(h / 2) : h,
             loading: 'lazy',
             decoding: 'async',
         });
+        // A capture taller than the screen scrolls inside its own frame, which the
+        // keyboard can reach, so the slide itself never has to scroll.
+        if (phone || h / w > 1.2) {
+            return el('div', {
+                className: 'shot__scroll' + (phone ? ' shot__scroll--phone' : ''),
+                role: 'region',
+                tabindex: '0',
+                'aria-label': (s.caption || id) + ' (scrolls)',
+            }, img);
+        }
+        return img;
     }
 
     function statusTone(status) {
@@ -467,12 +481,14 @@
     }
 
     var DIAGRAM_POSITIONS = {
-        new: [80, 170],
-        in_progress: [300, 170],
-        on_hold: [300, 52],
-        resolved: [520, 170],
-        closed: [720, 170],
+        new: [95, 190],
+        in_progress: [360, 190],
+        on_hold: [360, 52],
+        resolved: [640, 190],
+        closed: [905, 190],
     };
+    var NODE_W = 160;
+    var NODE_H = 48;
 
     function renderExplorer(container) {
         if (!META) {
@@ -505,7 +521,7 @@
         })));
 
         append(controlsBox, [stateFieldset, viewerFieldset]);
-        append(container, [el('div', null, [diagram, outcomeBox]), controlsBox]);
+        append(container, [diagram, outcomeBox, controlsBox]);
 
         function syncRadios() {
             Array.prototype.forEach.call(stateFieldset.querySelectorAll('input'), function (input) {
@@ -532,7 +548,7 @@
         function drawDiagram(available) {
             clear(diagram);
             var titleId = nextId('diagram-title');
-            var root = svg('svg', { viewBox: '0 0 800 250', role: 'img', 'aria-labelledby': titleId }, [
+            var root = svg('svg', { viewBox: '0 0 1000 300', role: 'img', 'aria-labelledby': titleId }, [
                 svg('title', { id: titleId, text: 'Lifecycle diagram. Current state: ' + stateLabel(state) + '. Available: ' + (available.length ? available.map(function (r) { return r.label; }).join(', ') : 'nothing') + '.' }),
             ]);
             var defs = svg('defs');
@@ -557,32 +573,39 @@
                 }
                 var live = available.some(function (r) { return r.from_state === rule.from_state && r.to_state === rule.to_state; });
                 var labels = META.transitions.filter(function (r) { return r.from_state === rule.from_state && r.to_state === rule.to_state; })
-                    .map(function (r) { return r.label; }).join(' | ');
-                var reverse = Boolean(drawn[rule.to_state + '>' + rule.from_state]) || META.transitions.some(function (r) { return r.from_state === rule.to_state && r.to_state === rule.from_state; });
+                    .map(function (r) { return r.label; });
+                var hasReverse = META.transitions.some(function (r) { return r.from_state === rule.to_state && r.to_state === rule.from_state; });
+                var halfW = NODE_W / 2;
+                var halfH = NODE_H / 2;
                 var path;
                 var lx;
                 var ly;
-                if (rule.from_state === 'resolved' && rule.to_state === 'in_progress') {
-                    path = 'M ' + (a[0] - 10) + ' 192 Q ' + ((a[0] + b[0]) / 2) + ' 252 ' + (b[0] + 10) + ' 194';
+                var anchor = 'middle';
+                if (b[0] < a[0] && a[1] === b[1]) {
+                    // Backwards along the row (Reopen): a curve below the row.
+                    path = 'M ' + (a[0] - 30) + ' ' + (a[1] + halfH) + ' Q ' + ((a[0] + b[0]) / 2) + ' ' + (a[1] + halfH + 70) + ' ' + (b[0] + 30) + ' ' + (b[1] + halfH + 2);
                     lx = (a[0] + b[0]) / 2;
-                    ly = 238;
+                    ly = a[1] + halfH + 54;
                 } else if (a[0] === b[0]) {
-                    var offset = reverse ? (a[1] > b[1] ? -14 : 14) : 0;
-                    var top = Math.min(a[1], b[1]) + 22;
-                    var bottom = Math.max(a[1], b[1]) - 22;
-                    var x = a[0] + offset;
-                    path = a[1] > b[1] ? 'M ' + x + ' ' + bottom + ' L ' + x + ' ' + top : 'M ' + x + ' ' + top + ' L ' + x + ' ' + bottom;
-                    lx = x + (offset < 0 ? -10 : 10);
-                    ly = (a[1] + b[1]) / 2 + 4;
+                    // Up or down between a row state and the state above it.
+                    var x = a[0] + (hasReverse ? (a[1] > b[1] ? -18 : 18) : 0);
+                    var y1 = a[1] + (b[1] > a[1] ? halfH : -halfH);
+                    var y2 = b[1] + (b[1] > a[1] ? -halfH - 2 : halfH + 2);
+                    path = 'M ' + x + ' ' + y1 + ' L ' + x + ' ' + y2;
+                    lx = x + (x < a[0] ? -10 : 10);
+                    ly = (a[1] + b[1]) / 2 + 5;
+                    anchor = x < a[0] ? 'end' : 'start';
                 } else {
-                    var sx = a[0] + (b[0] > a[0] ? 70 : -70);
-                    var ex = b[0] + (b[0] > a[0] ? -72 : 72);
-                    path = 'M ' + sx + ' ' + a[1] + ' L ' + ex + ' ' + b[1];
-                    lx = (sx + ex) / 2;
-                    ly = a[1] - 10;
+                    var dir = b[0] > a[0] ? 1 : -1;
+                    path = 'M ' + (a[0] + dir * halfW) + ' ' + a[1] + ' L ' + (b[0] - dir * (halfW + 2)) + ' ' + b[1];
+                    lx = (a[0] + b[0]) / 2;
+                    // Above the boxes, so a long label never runs into one.
+                    ly = a[1] - halfH - 10 - (labels.length - 1) * 17;
                 }
                 root.appendChild(svg('path', { d: path, className: 'diagram__edge' + (live ? ' is-available' : ''), 'marker-end': 'url(#arrow-' + (live ? 'live' : 'plain') + ')' }));
-                root.appendChild(svg('text', { x: lx, y: ly, 'text-anchor': a[0] === b[0] ? (lx < a[0] ? 'end' : 'start') : 'middle', className: 'diagram__label', text: labels }));
+                root.appendChild(svg('text', { x: lx, y: ly, 'text-anchor': anchor, className: 'diagram__label' + (live ? ' is-available' : '') }, labels.map(function (label, n) {
+                    return svg('tspan', { x: lx, dy: n === 0 ? 0 : 17, text: label });
+                })));
             });
 
             META.states.forEach(function (s) {
@@ -592,8 +615,8 @@
                 }
                 var cls = 'diagram__node' + (s.code === state ? ' is-current' : '') + (s.final ? ' is-final' : '');
                 root.appendChild(svg('g', { className: cls }, [
-                    svg('rect', { x: p[0] - 70, y: p[1] - 22, width: 140, height: 44, rx: 10 }),
-                    svg('text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', text: s.label + (s.final ? ' (Final)' : '') }),
+                    svg('rect', { x: p[0] - NODE_W / 2, y: p[1] - NODE_H / 2, width: NODE_W, height: NODE_H, rx: 10 }),
+                    svg('text', { x: p[0], y: p[1] + 6, 'text-anchor': 'middle', text: s.label + (s.final ? ' (Final)' : '') }),
                 ]));
             });
             diagram.appendChild(root);
@@ -690,10 +713,7 @@
         var nextButton = el('button', { type: 'button', className: 'button', text: 'Next Step' });
 
         var buttons = steps.map(function (step, i) {
-            var b = el('button', { type: 'button' }, [
-                el('span', { text: (i + 1) + '. ' + step.title }),
-                el('span', { className: 'storyboard__who', text: step.who }),
-            ]);
+            var b = el('button', { type: 'button', text: (i + 1) + '. ' + step.title });
             b.addEventListener('click', function () { stop(); go(i); });
             list.appendChild(el('li', null, b));
             return b;
@@ -714,7 +734,8 @@
             append(figure, [
                 image(step.id),
                 el('figcaption', null, [
-                    el('h3', { text: (index + 1) + ' of ' + steps.length + ': ' + step.title }),
+                    el('p', { className: 'eyebrow', text: (index + 1) + ' of ' + steps.length + ' | ' + step.who }),
+                    el('h3', { text: step.title }),
                     el('p', { text: step.text }),
                     s && s.caption ? el('p', { className: 'small', text: s.caption }) : null,
                 ]),
@@ -993,13 +1014,17 @@
             missing(container, 'The quality figures');
             return;
         }
+        function axeLabel(s) {
+            var states = String(s.display || '').match(/(\d[\d,]*)\s+page states/);
+            return 'axe-core Violations' + (states ? ' on ' + states[1] + ' Page States' : '');
+        }
         var tiles = [
-            ['tests', 'Automated Tests'],
-            ['coverage', 'Line Coverage of app/'],
-            ['probes', 'Pre-Submission Probes'],
-            ['ciJobs', 'CI Jobs on Every Push'],
-            ['apiRoutes', 'API Routes'],
-            ['axe', 'Page States Checked by axe-core'],
+            ['tests', function (s) { return s.display; }, function () { return 'Automated Tests, All Passing'; }],
+            ['coverage', function (s) { return s.display; }, function () { return 'Line Coverage of app/ (Gate: 85%)'; }],
+            ['probes', function (s) { return s.display; }, function () { return 'Pre-Submission Probes Passing'; }],
+            ['ciJobs', function (s) { return String(Array.isArray(s.value) ? s.value.length : s.value); }, function () { return 'CI Jobs, with Tests on PHP 8.3 | 8.4 | 8.5'; }],
+            ['apiRoutes', function (s) { return s.display; }, function () { return 'Versioned API Routes'; }],
+            ['axe', function (s) { return String(s.value); }, axeLabel],
         ];
         var list = el('ul', { className: 'stats' });
         tiles.forEach(function (t) {
@@ -1007,10 +1032,9 @@
             if (!s) {
                 return;
             }
-            var value = s.display || (Array.isArray(s.value) ? String(s.value.length) : String(s.value));
             list.appendChild(el('li', { className: 'stat' }, [
-                el('span', { className: 'stat__value', text: value }),
-                el('span', { className: 'stat__label', text: s.label || t[1] }),
+                el('span', { className: 'stat__value', text: t[1](s) }),
+                el('span', { className: 'stat__label', text: t[2](s) }),
             ]));
         });
         clear(container);
@@ -1025,7 +1049,7 @@
         }
         var width = 760;
         var height = 260;
-        var m = { top: 24, right: 12, bottom: 54, left: 52 };
+        var m = { top: 24, right: 12, bottom: 64, left: 52 };
         var max = Math.max.apply(null, points.map(function (p) { return p.tests; }));
         var step = max > 500 ? 250 : (max > 100 ? 50 : 10);
         var top = Math.ceil(max / step) * step;
@@ -1065,8 +1089,11 @@
             var bar = svg('path', { d: d, className: 'chart__bar' });
             root.appendChild(bar);
 
-            var short = String(p.label).split(' ')[0];
-            root.appendChild(svg('text', { x: cx, y: height - m.bottom + 18, 'text-anchor': 'middle', className: 'chart__axis-text', text: short }));
+            var words = String(p.label).split(' ');
+            root.appendChild(svg('text', { x: cx, y: height - m.bottom + 18, 'text-anchor': 'middle', className: 'chart__axis-text chart__axis-text--strong' }, [
+                svg('tspan', { x: cx, text: words[0] }),
+                svg('tspan', { x: cx, dy: 15, className: 'chart__axis-sub', text: words.slice(1).join(' ') }),
+            ]));
             if (i === points.length - 1 || i === 0) {
                 root.appendChild(svg('text', { x: cx, y: yTop - 6, 'text-anchor': 'middle', className: 'chart__value', text: String(p.tests) }));
             }
