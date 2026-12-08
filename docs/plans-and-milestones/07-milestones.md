@@ -301,7 +301,7 @@ Both run in M6. The Guided Tour and the Curl Walkthrough change seeded requests,
 ### Pre-Submission Checklist
 
 - [ ] The [M6 submission gate](#m6-submission-readiness-2-hours) is passed: the official lifecycle is implemented and documented, and AI Usage says section 5 was not in the copy received (Q-02, Q-08).
-- [ ] All 19 probes in the [Probe List](#probe-list) pass.
+- [x] All 19 probes in the [Probe List](#probe-list) pass. **2026-12-08:** a scripted harness ran all 19 against the final code and every one passed (probe 9 with five rounds of eight parallel Start Work posts on four PHP workers: one 200 and seven 409s each round, no 500). Its first full run passed 17: probe 15 lost the session-ended message on about 2% of expired-session posts (fixed by turning off the session lottery and scheduling `session:garbage-collect`), and probe 17's wording missed the accounts' own times and password salts (reworded).
 - [x] The Guided Tour runs as written on fresh seeds. **2026-12-08:** every step passed at `836a539`, keyboard only in Chrome, on its own fresh seed for each branch (Confirm Resolution and Reopen Request, the Take Over note given and left empty), with the confirm steps as dialogs and, with JavaScript off, as pages; `03d60b7` then named the arrow keys for radio options.
 - [x] The Curl Walkthrough runs as written on fresh seeds. **2026-12-08:** all 13 steps passed at `836a539`, run as printed with only the address changed, and a second run without reseeding behaved as the README says; `03d60b7` added that the walkthrough creates SR-0021.
 - [x] `git log -p` is checked for `.env`, database files, `vendor/` and secrets. **2026-12-08:** across every branch, the only such path ever added is `.env.example`, and no patch adds an app key literal, a private key or a token; gitleaks also scans the full history on every CI run.
@@ -317,25 +317,25 @@ Both run in M6. The Guided Tour and the Curl Walkthrough change seeded requests,
 
 Probes 6 and 8 depend on the lifecycle (probe 8 on D-07). The expected codes follow D-15 (422 in probe 7) and D-16 (404 in probe 4); Sam confirmed both on 2026-12-06; if either is ever switched, update the probe.
 
-1. [ ] Remove `required` in devtools or POST with curl: missing, blank, too long and off-list values are rejected.
-2. [ ] Change a category radio value to "Urgent": rejected.
-3. [ ] A title of `<script>alert(1)</script>` shows as text everywhere, History included.
-4. [ ] Robin opens Riley's request URL (web, API, history): 404.
-5. [ ] A requester posts to the assignment endpoint: 403.
-6. [ ] An agent posts an unlisted pair, a same-state change or a change out of a final state: 409, nothing written.
-7. [ ] `to_state: "banana"`: 422 listing the valid codes.
-8. [ ] A non-assigned agent posts a valid change: 403 with the take-over message.
-9. [ ] A double-clicked button or two tabs: one success, one 409, and nothing written by the second.
-10. [ ] An API call without a token and without `Accept`: JSON 401.
-11. [ ] A malformed JSON body: 400.
-12. [ ] `DELETE /api/v1/requests/1`: JSON 405.
-13. [ ] A create that sends `state: "closed"`, another `requester_id` or an `assigned_agent_id`: ignored.
-14. [ ] Six wrong passwords in a minute: throttled with the wait time.
-15. [ ] A form submitted after the session expired: Sign In with "Your session ended, so your last change was not saved. Sign in, then try again.", nothing saved, and back to the page after signing in; a curl POST with a stale token and no `Sec-Fetch-Site` header gets the 419 page.
-16. [ ] A forced server error in a test: generic message with a reference, no stack trace.
-17. [ ] `php artisan migrate:fresh --seed` twice: same data, apart from the times of SR-0019 and SR-0020 and their entries, which the [Seed Data](03-domain-and-data-design.md#seed-data) sets relative to now; `APP_ENV=production php artisan db:seed --force` writes nothing (the demo seeder is skipped outside `local` and `testing`, SD-24), and `--class=DemoSeeder` refuses with SD-24's message.
-18. [ ] Keyboard only: every action reachable, focus visible, errors announced.
-19. [ ] A JSON body sent without the `Content-Type` header: 400 naming the header.
+1. [x] Remove `required` in devtools or POST with curl: missing, blank, too long and off-list values are rejected.
+2. [x] Change a category radio value to "Urgent": rejected.
+3. [x] A title of `<script>alert(1)</script>` shows as text everywhere, History included.
+4. [x] Robin opens Riley's request URL (web, API, history): 404.
+5. [x] A requester posts to the assignment endpoint: 403.
+6. [x] An agent posts an unlisted pair, a same-state change or a change out of a final state: 409, nothing written.
+7. [x] `to_state: "banana"`: 422 listing the valid codes.
+8. [x] A non-assigned agent posts a valid change: 403 with the take-over message.
+9. [x] A double-clicked button or two tabs: one success, one 409, and nothing written by the second.
+10. [x] An API call without a token and without `Accept`: JSON 401.
+11. [x] A malformed JSON body: 400.
+12. [x] `DELETE /api/v1/requests/1`: JSON 405.
+13. [x] A create that sends `state: "closed"`, another `requester_id` or an `assigned_agent_id`: ignored.
+14. [x] Six wrong passwords in a minute: throttled with the wait time.
+15. [x] A form submitted after the session expired: Sign In with "Your session ended, so your last change was not saved. Sign in, then try again.", nothing saved, and back to the page after signing in; a curl POST with a stale token and no `Sec-Fetch-Site` header gets the 419 page.
+16. [x] A forced server error in a test: generic message with a reference, no stack trace.
+17. [x] `php artisan migrate:fresh --seed` twice: same data, apart from the times of SR-0019 and SR-0020 and their entries, which the [Seed Data](03-domain-and-data-design.md#seed-data) sets relative to now, the demo accounts' own created and updated times (the time of seeding), and each password hash's salt (every hash is Argon2id and verifies the demo password); `APP_ENV=production php artisan db:seed --force` writes nothing (the demo seeder is skipped outside `local` and `testing`, SD-24), and `--class=DemoSeeder` refuses with SD-24's message.
+18. [x] Keyboard only: every action reachable, focus visible, errors announced.
+19. [x] A JSON body sent without the `Content-Type` header: 400 naming the header.
 
 ## The Official Table and Later Changes
 
