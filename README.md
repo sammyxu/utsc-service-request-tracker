@@ -96,7 +96,7 @@ Each of the brief's ten features, where to see it working on fresh demo data, an
 
 ## Guided Tour
 
-I built this tour on seeded requests whose numbers never change, so you can see the brief's features working in about ten minutes. Every step in the browser works with the keyboard alone: Tab, Shift+Tab, Enter and Space, plus typing into the fields.
+I built this tour on seeded requests whose numbers never change, so you can see the brief's features working in about ten minutes. Every step in the browser works with the keyboard alone: Tab, Shift+Tab, Enter and Space, the arrow keys to choose a radio option, plus typing into the fields.
 
 Start from fresh demo data: `composer demo:reset` (Docker: `docker compose exec app php artisan migrate:fresh --seed`). These steps change seeded requests, so a second run gives different results.
 
@@ -228,7 +228,7 @@ The assigned agent set by `PUT .../assignee` is always the caller: v1 has no way
 
 **List filters** (`GET /requests`): `state` (one state code), `assigned` (`me` or `unassigned`), `page` (1 or more) and `per_page` (1 to 100, default 15). A requester's list holds only their own requests, and filters only narrow it, so parameters such as `requester_id` are ignored. An invalid value, or a value sent as a list such as `state[]=new`, gets 400 `invalid_query_parameter` naming every bad parameter. The order is fixed, most recent activity first, and the `links` keep the applied filters and `per_page`, never a parameter the list ignored. `meta` holds `current_page`, `per_page`, `from`, `to`, `total`, `last_page` and the applied `filters`.
 
-**A request** looks like this (`GET /api/v1/requests/12` as Avery Agent, its assigned agent, with `history` shortened to one entry):
+**A request** looks like this (`GET /api/v1/requests/12` as Avery Agent, its assigned agent, with `history` shortened to one entry). The demo data is dated relative to the day you seed it, so your times will differ:
 
 ```json
 {
@@ -365,7 +365,7 @@ An unexpected failure always gets the same generic 500, even with `APP_DEBUG=tru
 
 ### Curl Walkthrough
 
-macOS, Linux, Git Bash or WSL. Run `composer demo:reset` first (Docker: `docker compose exec app php artisan migrate:fresh --seed`). The walkthrough changes SR-0019 and SR-0020, so a second run returns 409 at Start Work.
+macOS, Linux, Git Bash or WSL. Run `composer demo:reset` first (Docker: `docker compose exec app php artisan migrate:fresh --seed`). The walkthrough changes SR-0019 and SR-0020 and creates SR-0021, so a second run lists SR-0021 first, returns 409 at Start Work and creates SR-0022.
 
 The commands use the published demo password, double-quote every header because tokens contain `|`, and write ids explicitly (SR-0019 is id 19). The token is read without jq, and `-i` prints the status line and headers.
 
