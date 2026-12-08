@@ -203,7 +203,7 @@ stateDiagram-v2
 
 ### Rules as Code
 
-The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and a hand-written oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list follow the brief's table; [Changing the Lifecycle](#changing-the-lifecycle) says how they would change, and the two classes and their queries would not.
+The lifecycle is typed code with an independent test fixture (D-06). A backed enum names the states, a static, framework-free `Lifecycle` class returns `TransitionRule` value objects, and an independently transcribed oracle checks both. Typed references let Larastan catch typos, there is one file to read, and a wrong rule cannot pass its own test. The enum cases and the rule list follow the brief's table; [Changing the Lifecycle](#changing-the-lifecycle) says how they would change, and the two classes and their queries would not.
 
 `app/Enums/ServiceRequestState.php`: backed enum with cases `New = 'new'`, `InProgress = 'in_progress'`, `OnHold = 'on_hold'`, `Resolved = 'resolved'`, `Closed = 'closed'`; methods `label(): string`, `requiresAssignedAgent(): bool`, `setsResolvedAt(): bool`, `isFinal(): bool` (delegates to `Lifecycle::isFinal($this)`).
 
@@ -269,7 +269,7 @@ Its queries:
 
 **Rule 1 in `TransitionServiceRequest`.** When `$rule->assignsActor($serviceRequest)` is true, the compare-and-swap also requires `assigned_agent_id` to be null and sets it to the actor with `assigned_at`, in the same `UPDATE` (see [Concurrency Handling](#concurrency-handling)); the action then writes an `assignee_changed` entry (from none to the actor, note null) followed by the `state_changed` entry, both stamped with the command's `$now`. After commit it logs `service_request.assigned`, then `service_request.transitioned`. On an assigned request, rule 1 behaves like every other agent rule.
 
-**The test oracle (D-06).** `tests/Fixtures/lifecycle.php` is transcribed by hand from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and never from the [Transition Rules](#transition-rules) above, which the rule files follow; a misreading of the brief in this document therefore fails T-013 instead of agreeing with itself. It returns `states`, `initial`, `final` and `allowed` rows `[from, to, actor, note_required]`, with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`. Its shape, header, transcription rules and the way tests read the actor column are in the [Test Strategy](06-test-strategy.md#test-oracle).
+**The test oracle (D-06).** `tests/Fixtures/lifecycle.php` is transcribed independently from the brief's table as quoted in [The Brief](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), read with Sam's decisions printed under it, and never from the [Transition Rules](#transition-rules) above, which the rule files follow; a misreading of the brief in this document therefore fails T-013 instead of agreeing with itself. It returns `states`, `initial`, `final` and `allowed` rows `[from, to, actor, note_required]`, with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`. Its shape, header, transcription rules and the way tests read the actor column are in the [Test Strategy](06-test-strategy.md#test-oracle).
 
 **Integrity tests on the definition (T-016):** every rule uses known states and no rule loops to its own state; no duplicate (from, to, role); every state is reachable from the initial state and every non-final state has an exit; a rule entering a state that requires an assigned agent from one that does not is an agent rule with `assignedAgentOnly`; `assignsIfUnassigned` appears only on such an agent rule (rule 1); every note-required rule has a message; every label is Title Case; every action key is one of the six listed.
 
@@ -296,7 +296,7 @@ Endpoint: `PUT /api/v1/requests/{id}/assignee` (web: `PUT /requests/{serviceRequ
 
 | # | Situation | Result | History |
 |---|---|---|---|
-| 1 | Caller is not an agent | 403 `forbidden` "Only agents can assign requests." | None |
+| 1 | Caller is not an agent | 403 `forbidden` "Only agents can assign requests." Over HTTP the policy refuses first; `AssignServiceRequest` checks the role again and throws Laravel's `AuthorizationException` with the policy's message, so a seeder or test cannot make a requester an assigned agent | None |
 | 2 | Request is Closed (final) | 409 `request_in_final_state` | None |
 | 3 | Caller is already the assigned agent | 200, no change (idempotent) | None |
 | 4 | Unassigned (with or without `take_over_from`) | 200; `assigned_agent_id` = caller, `assigned_at` = now | `assignee_changed` from none to caller |
@@ -335,12 +335,12 @@ Every write is checked against the row as it is at the moment of the update, so 
 1. **Transaction:** every write runs in `DB::transaction(fn () => ..., attempts: 3)`; the closure reloads the row first, so a retry re-evaluates everything.
 2. **Expected state:** if the client sent `expected_state` and it differs from the reloaded state, throw `StaleStateException` (409 `stale_state`). The web form always sends it; API clients may omit it.
 3. **Compare-and-swap for transitions:** `ServiceRequest::query()->whereKey($id)->where('state', $from)->whereNullSafeEquals('assigned_agent_id', $agentId)->update(['state' => $to, 'updated_at' => $now, ...])`, where `$agentId` is the assigned agent the reload saw, plus `resolved_at` (set by rule 4, cleared by rule 7) or `closed_at` (set by rules 5 and 6) (`whereNullSafeEquals` compiles to `is ?` on SQLite, `<=>` on MySQL and `is not distinct from` on PostgreSQL; never `whereRaw`). When rule 1 assigns an unassigned request, the same `UPDATE` is guarded by `where('state', 'new')->whereNull('assigned_agent_id')` and also sets `assigned_agent_id` (the actor) and `assigned_at` (`$now`), so two agents can never both take it. Zero rows changed: reload and throw `StaleStateException` naming the current state; nothing is written.
-4. **Compare-and-swap for assignment:** the same builder guarded by `where('state', $state)` and `whereNull('assigned_agent_id')` (Assign to Me) or `where('assigned_agent_id', $takeOverFrom)` (Take Over). Zero rows: 409 as in row 8 of [Assignment Rules](#assignment-rules).
-5. **One clock per command:** `$now = now()` once; it is written to the request's timestamps and each history entry's `created_at`.
-6. **SQLite settings:** `journal_mode` `wal`, `busy_timeout` 5000, `foreign_key_constraints` true, `transaction_mode` `IMMEDIATE` (honoured on PHP 8.4+ only; harmless on 8.3; verified, M0 task 10 in the [Milestones](07-milestones.md)). Laravel retries "database is locked" for the outermost transaction.
+4. **Compare-and-swap for assignment:** the same builder guarded by `where('state', $state)` and `whereNullSafeEquals('assigned_agent_id', $previousAgentId)`, where `$previousAgentId` is the assigned agent the reload saw: null for Assign to Me on an unassigned request, the holder for Take Over (row 7 has already refused a `take_over_from` naming anyone else), so one condition covers both. The transition compare-and-swap keeps its explicit `whereNull('assigned_agent_id')` for rule 1's claim (step 3). Zero rows: reload, then 409 as in row 8 of [Assignment Rules](#assignment-rules).
+5. **One clock per command:** `$now = now()` is read inside the transaction closure on every attempt, right after the reload (first thing in `SubmitServiceRequest`, which has no row to reload), never once before `DB::transaction()`. It is written to the request's timestamps and each history entry's `created_at`, so a command that waited for the row, or was retried, is never stamped earlier than a change that committed ahead of it.
+6. **SQLite settings:** `journal_mode` `wal`, `busy_timeout` 5000, `foreign_key_constraints` true, `transaction_mode` `IMMEDIATE`, so every transaction takes the write lock when it begins and a second writer waits up to `busy_timeout` instead of reading data that is about to change. Laravel applies it on PHP 8.4 or later only (M0 task 10 in the [Milestones](07-milestones.md)). On PHP 8.3 it starts a deferred transaction, and in WAL mode a transaction that has already read cannot wait for the lock: once another writer commits, SQLite refuses it at once with "database is locked", whatever `busy_timeout` says. The M6 probe harness found this on 2026-12-07 (with four PHP workers, 2 of 40 racing Start Work posts got a 500 instead of a 409), so `App\Database\SQLiteConnection`, registered in `AppServiceProvider::register()`, starts each PHP 8.3 transaction on a database file with a write that changes nothing, which takes the lock as `BEGIN IMMEDIATE` would; with it, the same race gave one 200 and seven 409s in every round, and no lock errors. Laravel still retries "database is locked" for the outermost transaction.
 7. **No `lockForUpdate()`:** it compiles to nothing on SQLite and the compare-and-swap is portable.
 8. **UI:** Post/Redirect/Get; `submit-once.js` blocks double submission; a stale page gets the specific stale message and keeps the typed note.
-9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)), and its two claim twins do the same for a Start Work on an unassigned request. On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook test reaches that branch.
+9. **Tests:** the conflict path is tested deterministically, not with simulated parallel races: T-033 arms a one-shot `DB::beforeExecuting()` hook that changes the row just before the compare-and-swap `UPDATE` runs (details in the [Test Strategy](06-test-strategy.md)), its two claim twins do the same for a Start Work on an unassigned request, and its two reload cases arm the hook just before the reload to check step 5's clock. On SQLite the zero-row branch is a safety net for MySQL and PostgreSQL: PHP 8.4+ serializes writers with IMMEDIATE transactions, and on PHP 8.3 a concurrent writer surfaces as "database is locked", which Laravel retries with a fresh reload. Only the hook tests reach that branch. On MySQL and MariaDB the connections run at READ COMMITTED (`isolation_level` in `config/database.php`), so the reload after a zero-row compare-and-swap sees the current row, not the transaction's first snapshot (InnoDB's default, REPEATABLE READ, would name a stale state); PostgreSQL defaults to READ COMMITTED and needs no setting.
 
 ### Official Table Applied Before M1
 
@@ -348,17 +348,17 @@ Sam supplied the brief's lifecycle table on 2026-12-07, while M0 was being built
 
 ### Changing the Lifecycle
 
-If the lifecycle ever changes (a clarified brief or a reviewer's request), the change is two rule files and one hand-written fixture, then the seeds, copy and docs (about two hours):
+If the lifecycle ever changes (a clarified brief or a reviewer's request), the change is two rule files and one independently transcribed fixture, then the seeds, copy and docs (about two hours):
 
-1. Transcribe the new table **by hand** from its source (the brief, or the reviewer's request), not from this document, into `tests/Fixtures/lifecycle.php`, following the shape and transcription rules in the [Test Strategy](06-test-strategy.md#test-oracle) (states in the table's order, final states, and `[from, to, actor, note_required]` rows, where actor is `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`), and cite that source in the header.
+1. Transcribe the new table **independently** from its source (the brief, or the reviewer's request), not from this document: by hand, or by an agent that sees only that source and the transcription rules, then reviewed line by line by Sam; into `tests/Fixtures/lifecycle.php`, following the shape and transcription rules in the [Test Strategy](06-test-strategy.md#test-oracle) (states in the table's order, final states, and `[from, to, actor, note_required]` rows, where actor is `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` or `any_agent`), and cite that source in the header.
 2. Run `composer test -- --group=f5`: failures show every place production differs.
 3. Edit `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()`, `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php` (expand "any state to X" into rows; "assigned agent" means `assignedAgentOnly: true`; "any agent" means `false`; "the assigned agent, or any agent while unassigned" adds `assignsIfUnassigned: true`; "any note" means optional).
 4. Update the `DemoSeeder` story paths so every path stays legal and every state stays covered, then `composer demo:reset`.
 5. Update:
    - the README Lifecycle table and diagram (T-166 compares the table with the fixture)
-   - the OpenAPI `State` schema
+   - `docs/api/openapi.yaml`: the `State` and `TransitionAction` schemas, the `GET /meta` example, the `actions.transitions` examples, the Start Work example, and every 403 and 409 example whose message names a state or a rule (for example SR-0010, SR-0017, SR-0019 and SR-0004)
    - status lines in `lang/en/requests.php` (a generic fallback covers new states)
-   - `lang/en/transitions.php` (note labels, hints, confirm-step copy and success messages keyed by action key, with a generic fallback for unknown keys)
+   - `lang/en/transitions.php`, where each group has a generic `fallback` for keys it does not know: success messages keyed by the rule's role, then its action key (`success.{role}.{action}`, plus `{action}_and_assign` for a change that also assigns, as rule 1 does on an unassigned request); confirm-step copy keyed by role, then action key (`confirm.{role}.{action}`); requester form labels and hints, and the hint under a change that also assigns, keyed by action key; confirm-trigger hints keyed by role, then action key. The fallback copy is in the wireframes ([S4](../wireframes/S4-request-detail-requester.md#copy), [S6](../wireframes/S6-request-detail-agent.md#copy) and [S7](../wireframes/S7-confirm-steps.md#copy))
    - the badge tone mapping in `public/css/components.css` and each new state's badge icon (each state maps to a tone pair from `public/css/tokens.css`, as in the wireframes' [Badge Colours](../wireframes/README.md#badge-colours) table, and no token is added; a grey fallback shows a new state until it is mapped)
    - assumptions A-07 to A-13 and A-24 to A-26 (in the [Requirements Review](01-requirements-review.md))
    - T-016's action-key list and the rows in [Lifecycle-Dependent Rows](06-test-strategy.md#lifecycle-dependent-rows)
@@ -668,7 +668,7 @@ README notice under the table (sentence case): "These accounts exist only for lo
 - Hashed with Argon2id at seed time (`Hash::make()`); no hash literals anywhere in the repository.
 - **The guard:** `DatabaseSeeder` calls `DemoSeeder` only when `app()->environment(['local', 'testing'])`; `DemoSeeder::run()` checks again and otherwise throws `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`, so `db:seed --class=DemoSeeder --force` cannot bypass it.
 - The skeleton's `test@example.com` / `password` user is removed.
-- Accounts use `updateOrCreate` by email; sample requests are created only when `service_requests` is empty, so `db:seed` twice changes nothing and `migrate:fresh --seed` always rebuilds the same set.
+- Each account is found by email or created (`firstOrNew`), and its name and role are set again; `DemoSeeder::PASSWORD` is hashed again only when the account is new or its stored hash no longer verifies the demo password. Sample requests are created only when `service_requests` is empty. So `db:seed` twice changes nothing (a literal `updateOrCreate` with `Hash::make()` would write a new hash and `updated_at` on every run), and `migrate:fresh --seed` always rebuilds the same set.
 - Names are obviously fictional with the role in the name; emails use `example.com`; no phone numbers, room numbers, asset tags, UTORids, student or employee numbers, SINs or other identifiers.
 
 #### Sample Requests
@@ -750,7 +750,7 @@ I have restarted the laptop and tried both HDMI ports.
 
 #### Factories (Tests Only)
 
-`UserFactory` with states `requester()` and `agent()` (names from a sequence, "Test Requester 1" or "Test Agent 1", with emails `test.requester1@example.com` or `test.agent1@example.com`; no Faker name or email providers, because `safeEmail()` also yields `example.org` and `example.net`; default password hashed once per run); `ServiceRequestFactory` with states `inState(ServiceRequestState $state)` and `assignedTo(User $agent)` that also set the matching timestamps; `HistoryEntryFactory` for unit tests only. Feature tests that check history or invariants build data through the actions, never through factories alone. No Faker identifier providers (no SIN, phone or student-number generators).
+`UserFactory` with states `requester()` and `agent()` (names from a sequence, "Test Requester 1" or "Test Agent 1", with emails `test.requester1@example.com` or `test.agent1@example.com`; no Faker name or email providers, because `safeEmail()` also yields `example.org` and `example.net`; default password hashed once per run; `remember_token` null, as on a user read from the database, because Sign Out reads it under strict models); `ServiceRequestFactory` with states `inState(ServiceRequestState $state)` and `assignedTo(User $agent)` that also set the matching timestamps; `HistoryEntryFactory` for unit tests only. Feature tests that check history or invariants build data through the actions, never through factories alone. No Faker identifier providers (no SIN, phone or student-number generators).
 
 ## Canonical Names
 
@@ -760,11 +760,13 @@ Use these names verbatim in code, copy and docs.
 |---|---|
 | Model, table, route parameter | `ServiceRequest`, `service_requests`, `{serviceRequest}` |
 | History model and table | `HistoryEntry`, `history_entries` |
-| Enums | `Role`, `ServiceRequestState`, `Category`, `Priority`, `HistoryEvent`, `ErrorCode` |
+| Enums | `Role`, `ServiceRequestState`, `Category`, `Priority`, `HistoryEvent`, `ErrorCode`, `AssignedFilter` (the list's Assigned To filter: `me`, `unassigned`) |
 | Lifecycle classes | `App\Lifecycle\Lifecycle`, `App\Lifecycle\TransitionRule` |
-| Actions | `SubmitServiceRequest`, `AssignServiceRequest`, `TransitionServiceRequest` |
+| Actions | `SubmitServiceRequest`, `AssignServiceRequest`, `TransitionServiceRequest` (the first two check the caller's role again and throw Laravel's `AuthorizationException` with the policy's message, rendered as 403 `forbidden`, so a seeder or test cannot make an agent a requester or a requester an assigned agent) |
 | Policy | `ServiceRequestPolicy` (`viewAny`, `view`, `create`, `assign`, `transition`) |
-| Exceptions | `DomainRuleException`, `InvalidTransitionException`, `StaleStateException`, `TransitionNotPermittedException`, `NotAssignedAgentException`, `NoteRequiredException`, `AlreadyAssignedException`, `RequestInFinalStateException` |
+| API resources | `ServiceRequestResource`, `ServiceRequestCollection`, `HistoryEntryResource`, `UserSummaryResource`, `CurrentUserResource`, `TokenResource`, `MetaResource` |
+| Exceptions | `DomainRuleException`, `InvalidTransitionException`, `StaleStateException`, `TransitionNotPermittedException`, `NotAssignedAgentException`, `NoteRequiredException`, `AlreadyAssignedException`, `RequestInFinalStateException`; outside the domain, the API's `MalformedJsonException`, `InvalidQueryParameterException` (400) and `InvalidCredentialsException` (401) |
+| Correlation ID | `App\Support\CorrelationId` (header `X-Correlation-ID`, key `correlation_id`) |
 | Seeders | `DatabaseSeeder`, `DemoSeeder` |
 | Lifecycle fixture | `tests/Fixtures/lifecycle.php` |
 
@@ -798,7 +800,7 @@ Vocabulary: say request (not ticket), State (not Status), Requester and Agent (t
 | Visible request | A request the caller may see: any request for agents, own requests for requesters | `ServiceRequest::scopeVisibleTo()` \| 404 otherwise \| 404 page otherwise |
 | Domain rule exception | A rule violation raised by an action and rendered as 403, 409 or 422 | `DomainRuleException` subclasses \| `code` \| error summary |
 | Error code | The stable machine-readable error identifier | `ErrorCode` \| `code` \| (not shown) |
-| Test oracle | The hand-written lifecycle fixture the tests compare against | `tests/Fixtures/lifecycle.php` \| n/a \| n/a |
+| Test oracle | The independently transcribed lifecycle fixture the tests compare against | `tests/Fixtures/lifecycle.php` \| n/a \| n/a |
 | My Requests | The requester's list of their own requests | `requests.index` for requesters \| `GET /api/v1/requests` \| "My Requests" |
 | Request Queue | The agent's list of all requests with filters | `requests.index` for agents \| `GET /api/v1/requests` \| "Request Queue" |
 | Error summary | The box at the top of a page listing validation or rejection messages | `<x-error-summary>` \| `errors` \| "There Is a Problem" |

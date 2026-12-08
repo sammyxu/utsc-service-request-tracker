@@ -1,10 +1,10 @@
 # Planning Documents | Campus IT Service Request Tracker
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Requirements Review](01-requirements-review.md) | [Project Plan](02-project-plan.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Requirements Review](01-requirements-review.md) | [Project Plan](02-project-plan.md)
 
 ## In Short
 
-- This is the front door to the plans, feature specs and wireframes. Planning is complete; no application code exists yet, only the U of T design tokens and the uoft-brand skill (D-34).
+- This is the front door to the plans, feature specs and wireframes. Planning is complete, and the build is under way: M0 (the skeleton), M1 (the domain core) and M2 (sign-in and demo data) are done. M3 (the JSON API) is built, reviewed and merged, and its exit waits only on the three brief tests T-001 to T-003, which Sam writes by hand. M4 (the web UI) is built, reviewed and merged, with its exit criteria met; the hand checks of its accessibility pass (VoiceOver with Safari, WebKit, real zoom, forced colours and reduced motion) remain. M5 (hardening and docs) and the whole post-Must queue are built, reviewed and merged into `build/v1` (2026-12-08), with all six CI jobs green at the merge, after which Sam removed `docker-smoke` so CI never builds the Docker image; of M5's exit criteria, only the three brief tests and a hand run of the native quick start on a fresh clone remain.
 - On 2026-12-06 Sam confirmed all seven decisions and answered the three brief questions; on 2026-12-07 Sam supplied the brief's lifecycle table (Q-01). Sections 1, 3, 4 and 5 are still missing, so the plan proceeds on its defaults there. Nothing waits on Sam before M1; 16 smaller design points are settled during the build (Other Open Items for Sam).
 - The app implements the brief's official lifecycle table, supplied on 2026-12-07 before M1: five states, seven rules over six edges, no cancellation ([Lifecycle](03-domain-and-data-design.md#lifecycle)). The provisional lifecycle is never built.
 - The Must path is about 31 hours over M0 to M6, plus a post-Must queue of about 4.5 hours.
@@ -13,13 +13,15 @@
 
 > **Settled 2026-12-07:** Q-01 (Sam supplied the official lifecycle table) | D-05 | D-07. Nothing waits on Sam before M1.
 
+> **Settled 2026-12-08:** DP-09 | DP-19 | the page CSP without `data:` in `img-src` | pagination links from the applied filters | a generic page for every other web 5xx | T-151's `f10` group | no second skip link on the Request Queue | Go Back after a failed keep-alive | no CI job builds the Docker image (`docker-smoke` removed).
+
 ## What This Project Is
 
 The Campus IT Service Request Tracker is a small internal web application, built to a ten-feature brief from UTSC IITS, where campus users submit IT service requests and IT agents work them through to completion. It is planned as one Laravel 13 application (PHP 8.3+, SQLite) with server-rendered Blade pages and a versioned JSON API at `/api/v1`, both sharing one domain core.
 
 ## Where Things Stand
 
-Planning is complete and no application code exists yet. Claude Code drafted these documents with a multi-agent workflow on 2026-12-06; they are pending Sam's review, and the [AI Usage Log](../ai-usage-log.md) records how. The same day, Sam answered Q-12: the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill (`.claude/skills/uoft-brand/`) came over from the Call Stipends project (D-34). Sam then confirmed the seven decisions below and answered Q-01 to Q-03: sections 1, 3, 4 and 5 are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults there. On 2026-12-07, before M1, Sam supplied the brief's lifecycle table, and the documents were updated to it; M1 builds it directly. Next is [M0](07-milestones.md#m0-clarify-and-bootstrap-3-hours): bootstrap the skeleton.
+Planning is complete, and the build is under way. Claude Code drafted these documents with a multi-agent workflow on 2026-12-06; they are pending Sam's review, and the [AI Usage Log](../ai-usage-log.md) records how. The same day, Sam answered Q-12: the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill (`.claude/skills/uoft-brand/`) came over from the Call Stipends project (D-34). Sam then confirmed the seven decisions below and answered Q-01 to Q-03: sections 1, 3, 4 and 5 are missing from Sam's copy of the brief, and the brief's author cannot be contacted (Q-08), so the plan proceeds on its defaults there. On 2026-12-07, before M1, Sam supplied the brief's lifecycle table, and the documents were updated to it; M1 built it directly. [M0](07-milestones.md#m0-clarify-and-bootstrap-3-hours), [M1](07-milestones.md#m1-domain-core-6-hours) and [M2](07-milestones.md#m2-sign-in-roles-and-demo-data-25-hours) are done. [M3](07-milestones.md#m3-rest-api-6-hours), the versioned JSON API, is built and merged, with every catalogue test it lists green except the three brief tests, which Sam writes by hand. [M4](07-milestones.md#m4-web-ui-95-hours), the web UI, is built on its foundation (the stylesheets, the two layouts, the shared components, the error views and the scripts), reviewed and merged into `build/v1`, with every test it lists green and its exit criteria met; the hand checks of the manual accessibility pass remain. Sam asked for parallel work where it helps, so two M5 tasks (`SecurityHeaders` and the CORS check) and three post-Must queue items (the PHP 8.4 and 8.5 CI legs with `readme-smoke`, `GET /api/v1/meta` and `docs/api/openapi.yaml`) were built and merged beside the Must work on 2026-12-07. [M5](07-milestones.md#m5-hardening-and-docs-2-hours-then-the-post-must-queue) followed on 2026-12-08: trusted hosts and maintenance mode, the confirm dialogs (queue item 2), the Docker path (queue item 5, whose `docker-smoke` job ran once and passed before Sam removed it the same day), the coverage gate and the completed README with its screenshots, merged into `build/v1` at `b13de79`; the same day Sam settled DP-09 and DP-19 and seven smaller choices (listed above). Progress is tracked in the [Milestones](07-milestones.md) checkboxes and the [AI Usage Log](../ai-usage-log.md).
 
 ## Reading Path
 
@@ -56,7 +58,7 @@ If you read only three documents: this page, [01 Requirements Review](01-require
 | [S5 Request Queue](../wireframes/S5-request-queue.md) | The agent's list and filters |
 | [S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md) | Detail, History, agent actions |
 | [S7 Confirm Steps](../wireframes/S7-confirm-steps.md) | Final changes and Take Over |
-| [S8 Error Pages](../wireframes/S8-error-pages.md) | 403, 404, 419, 429, 500, 503, 4xx fallback |
+| [S8 Error Pages](../wireframes/S8-error-pages.md) | 403, 404, 419, 429, 500, 503, 4xx fallback, other 5xx |
 | [S9 Messages and Session Warning](../wireframes/S9-messages-and-session-warning.md) | Messages and the time-out warning |
 | [AI Usage Log](../ai-usage-log.md) | Record of AI-assisted work |
 
@@ -86,11 +88,12 @@ Sam answered all three on 2026-12-06: these parts are missing from Sam's copy of
 
 ## Other Open Items for Sam
 
-The document reviews found 17 smaller gaps and contradictions inside the design, and applying the official table added two more. None blocks M1. They are collected in one place, each with a proposed resolution and the milestone to settle it by, in [Design Points to Settle During the Build](01-requirements-review.md#design-points-to-settle-during-the-build) (DP-01 to DP-19). The official table settled DP-01 and DP-14 on 2026-12-07, and DP-17 was withdrawn with the Minimal Fallback. The ones to look at first:
+The document reviews found 17 smaller gaps and contradictions inside the design, and applying the official table added two more. None blocks M1. They are collected in one place, each with a proposed resolution and the milestone to settle it by, in [Design Points to Settle During the Build](01-requirements-review.md#design-points-to-settle-during-the-build) (DP-01 to DP-19). The official table settled DP-01 and DP-14 on 2026-12-07, and DP-17 was withdrawn with the Minimal Fallback. Since 2026-12-08 every one is settled; the last ones:
 
-- **DP-02:** trimming and line-break handling for notes.
-- **DP-04:** promoting the creation and assignment history entries from Should to Must.
-- **DP-19:** whether row 5's rule, "Requester confirms the issue is fixed", also limits an agent's Close Request (proposed: yes, the agent closes once the requester has confirmed outside the tracker; the tracker does not check it, and the closing note stays optional).
+- **DP-02 and DP-04:** M1 built both as proposed (notes trimmed, blank notes treated as missing; creation and assignment entries always written), and M3's Form Requests added the line-break normalization of notes, which M4's web Form Requests inherit. M3 also built DP-03 (`bail` on the text fields) and DP-07 (04's precedence chain) as proposed.
+- **DP-10:** settled 2026-12-07. Sign In stays on `layouts/minimal`, where M4 put it: Sam chose the layout as built over the proposed resolution.
+- **DP-09:** settled 2026-12-08. On a Closed request neither role gets an Actions section, and the status line alone carries the closing copy: an agent's says "This request is closed. No further changes can be made.", so an agent no longer reads it twice, and a requester's keeps S4's "This request is closed. If you still need help, submit a new request."
+- **DP-19:** settled 2026-12-08. Sam confirmed it as built: row 5's rule, "Requester confirms the issue is fixed", also limits an agent's Close Request (the agent closes once the requester has confirmed outside the tracker; the tracker does not check it, and the closing note stays optional).
 
 The design-token import (D-34) adds one item without an ID:
 
@@ -109,7 +112,7 @@ The design-token import (D-34) adds one item without an ID:
 | M6 Submission Readiness | 2 |
 | **Must Path** | **About 31** (27 to 37) |
 
-The **post-Must queue** (about 4.5 hours) follows M5's Must exit, in this order, and is cut from the end: CI legs on PHP 8.4 and 8.5 with `readme-smoke` | `confirm-dialog.js` | `GET /api/v1/meta` | `docs/api/openapi.yaml` | Docker with `docker-smoke`. See [07 Milestones](07-milestones.md).
+The **post-Must queue** (about 4.5 hours) follows M5's Must exit, in this order, and is cut from the end: CI legs on PHP 8.4 and 8.5 with `readme-smoke` | `confirm-dialog.js` | `GET /api/v1/meta` | `docs/api/openapi.yaml` | Docker (its `docker-smoke` job ran once, then was removed). Items 1, 3 and 4 were built on 2026-12-07, in parallel with the Must work at Sam's request for speed, and items 2 and 5 on 2026-12-08, with the rest of M5. See [07 Milestones](07-milestones.md#post-must-queue).
 
 ## How the Documents Fit Together
 

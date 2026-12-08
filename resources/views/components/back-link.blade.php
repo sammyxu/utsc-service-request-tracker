@@ -1,0 +1,2 @@
+@props(['href'])
+<a href="{{ $href }}" {{ $attributes->class('back-link') }}><x-icon.arrow-left />{{ $slot }}</a>{{-- "Back to My Requests", "Back to Request Queue" or "Back to SR-0042", above the eyebrow and H1. --}}

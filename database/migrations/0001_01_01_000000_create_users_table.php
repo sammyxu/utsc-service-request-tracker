@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Run the migrations. The skeleton's password_reset_tokens table is gone:
+     * there is no password reset (sign-in uses seeded demo accounts here and
+     * SSO in production).
      */
     public function up(): void
     {
@@ -19,14 +21,12 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // Least privilege by default; set only by the seeders, never by input (SD-11).
+            $table->string('role', 16)->default('requester')->index();
+            // Kept because the session guard reads it at sign-out under strict models;
+            // Remember Me is never offered.
             $table->rememberToken();
             $table->timestamps();
-        });
-
-        Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('email')->primary();
-            $table->string('token');
-            $table->timestamp('created_at')->nullable();
         });
 
         Schema::create('sessions', function (Blueprint $table) {
@@ -45,7 +45,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('users');
-        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
     }
 };

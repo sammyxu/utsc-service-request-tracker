@@ -1,10 +1,12 @@
 # F03 | View Requests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
 
 > **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request; Q-06)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: State filter options and detail-page dates)
+
+> **Settled 2026-12-08:** pagination links built from the applied filters, web and API
 
 ## In Short
 
@@ -79,8 +81,8 @@ F03 only reads. Roles, permissions and the lifecycle live in [03 Domain and Data
 - **One scope.** `ServiceRequest::scopeVisibleTo(User $user)` returns every request for agents and `requester_id = $user->id` for requesters (SD-08). Every list, count and filter uses it.
 - **One enforcement point.** `Route::bind('serviceRequest', ...)` resolves through `visibleTo`, and `Route::pattern('serviceRequest', '[0-9]+')` keeps ids digits only (SD-07). No controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`.
 - **Visibility before permission.** The binding runs before the policy: "If you cannot see it, you get 404. If you can see it but cannot do that, you get 403."
-- **Lists.** One query object (`ListServiceRequests` with `ServiceRequestFilters`) serves both channels, sorting by `updated_at` descending, then `id` descending; pagination links keep the filters (`->withQueryString()`).
-- **Filters.** `state` (`?state=` counts as absent) and `assigned` (`me` | `unassigned`). Unknown parameter names are ignored; non-string values such as `state[]=new` never cause a 500.
+- **Lists.** One query object (`ListServiceRequests` with `ServiceRequestFilters`) serves both channels, sorting by `updated_at` descending, then `id` descending. Pagination links, web and API, are built from the applied filters, `ServiceRequestFilters::query()`, the same source as the web's "Back to Request Queue" link, never from the query string, so a value the list ignored (an invalid or empty value, a parameter the caller's list does not read, any unknown parameter) is never carried into Next or Previous. They carry `state`, then `assigned`, then `per_page` only when the API read a valid one, then `page`; the API's links keep every applied filter and the `per_page` the call asked for (Sam, 2026-12-08; [Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
+- **Filters.** `state` and `assigned` (`me` | `unassigned`); an empty value (`?state=`, `?assigned=`) counts as absent. Unknown parameter names are ignored; non-string values such as `state[]=new` never cause a 500.
 
 | Action | Guest | Owning Requester | Another Requester | Agent |
 |---|---|---|---|---|
@@ -105,8 +107,8 @@ Single-request API responses add `description`, `category`, `category_label`, `a
 
 Full copy: [wireframes](../wireframes/README.md).
 
-- **[S2 My Requests](../wireframes/S2-my-requests.md)** (requester, `/requests`): H1 "My Requests"; "New Request" button; caption "Requests Submitted by Riley Requester"; no filter form. Summary line: "Showing 1 to 10 of 10 requests | Newest activity first". Empty state: H2 "No Requests Yet" with "When you submit a request, it will appear here so you can follow its progress."
-- **[S5 Request Queue](../wireframes/S5-request-queue.md)** (agent, `/requests`): H1 "Request Queue"; H2 "Filter Requests" with State (All States, New, In Progress, On Hold, Resolved, Closed) and Assigned To (Anyone, Me, Unassigned); "Apply Filters"; "Clear Filters" only while filtered; Assigned Agent "Avery Agent (you)", a name, or "Unassigned". Summary line: "Showing 1 to 15 of 20 requests | State: All States | Assigned To: Anyone | Newest activity first". Empty states: H2 "No Requests Yet" ("New requests from campus users will appear here.") and H2 "No Matching Requests" ("No requests match these filters." plus Clear Filters).
+- **[S2 My Requests](../wireframes/S2-my-requests.md)** (requester, `/requests`): H1 "My Requests"; "New Request" button; caption "Requests Submitted by Riley Requester"; no filter form, so the web ignores a requester's `?state` and `?assigned`. Summary line: "Showing 1 to 10 of 10 requests | Newest activity first" ("Showing 1 to 1 of 1 request" for one). Empty state: H2 "No Requests Yet" with "When you submit a request, it will appear here so you can follow its progress."
+- **[S5 Request Queue](../wireframes/S5-request-queue.md)** (agent, `/requests`): H1 "Request Queue"; H2 "Filter Requests" with State (All States, New, In Progress, On Hold, Resolved, Closed) and Assigned To (Anyone, Me, Unassigned); "Apply Filters"; "Clear Filters" only while filtered; Assigned Agent "Avery Agent (you)", a name, or "Unassigned". Summary line: "Showing 1 to 15 of 20 requests | State: All States | Assigned To: Anyone | Newest activity first". Empty states: H2 "No Requests Yet" ("New requests from campus users will appear here.") and H2 "No Matching Requests" ("No requests match these filters." plus Clear Filters). On both lists, a page number past the end shows H2 "No Requests on This Page" ("This list ends on page :last." plus "Go to Page :last", filters kept).
 - **[S4](../wireframes/S4-request-detail-requester.md) and [S6](../wireframes/S6-request-detail-agent.md) Request Detail** (`/requests/{id}`, page title "SR-0042 | Request Title"): H2 "Details" with Number, State, Priority, Category, Requester, Assigned Agent, Submitted, Last Updated, then Assigned, Resolved and Closed when set (agents also see "Requester Email"); H2 "Description"; H2 "History" ([F06](F06-history.md)); back link "Back to My Requests" or "Back to Request Queue". The status line falls back to "This request is :state." Actions belong to [F04](F04-work-a-request.md).
 - **[S8 Error Pages](../wireframes/S8-error-pages.md):** 404 "Page Not Found" with "We could not find that page. Check the address, or use the link below to continue."; 403 "You Do Not Have Access to This Page" with the reason "Only agents can assign requests."
 
@@ -157,8 +159,10 @@ The top-level `message` names every bad parameter: "1 query parameter is invalid
 ## Edge Cases
 
 - `/requests/SR-0042` and `/requests/abc` return 404; numbers are never parsed in v1. A very large id is a 404, never a 500 (T-113).
-- `?state=` counts as absent; `state[]=new`, `NEW`, `In Progress` and `done` are 400 in the API and ignored on the web.
-- A requester's `requester_id`, `assigned_agent_id` or `assigned=me` never widens the list.
+- `?state=` and `?assigned=` count as absent; `state[]=new`, `NEW`, `In Progress` and `done` are 400 in the API and ignored on the web.
+- A requester's `requester_id`, `assigned_agent_id` or `assigned=me` never widens the list. On the web, My Requests ignores a requester's `state` and `assigned` altogether (S2 has no filter form); the API lets requesters filter inside their own scope.
+- A page number past the end: the web shows "No Requests on This Page" with a link to the last page, with a 200 status and no pagination; the API returns 200 with `data: []`.
+- A value the list ignored never reaches Next or Previous: a requester's `?state` or `?assigned` on My Requests, an invalid web value such as `?state=done`, an unknown parameter such as `requester_id`, or `per_page` on the web.
 - Rows with equal `updated_at` keep a stable order through the `id` tie-break, so pages never repeat or skip a row.
 
 ## Tests

@@ -1,14 +1,16 @@
 # API Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
 
 > **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table, supplied by Sam) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1)
 
+> **Settled 2026-12-08:** pagination links built from the applied filters, web and API ([Filters, Sorting and Pagination](#filters-sorting-and-pagination))
+
 ## In Short
 
-- One versioned JSON API at `/api/v1` lists, shows, creates, assigns and changes the state of requests (R7.1 to R7.13). It shares the web UI's Form Requests, policy and actions, so every rule is enforced once (D-03).
+- One versioned JSON API at `/api/v1` lists, shows, creates, assigns and changes the state of requests (R7.1 to R7.13). It shares the web UI's validation rules and messages, policy and actions, so every rule is enforced once (D-03).
 - Clients use Sanctum bearer tokens from `POST /api/v1/tokens`: 8 hours, revocable with `DELETE /api/v1/tokens/current`. The API never reads session cookies.
 - Rule of thumb: 404 if you cannot see the request, 403 if you can see it but may not do that, 409 if its state forbids it. Invalid fields get 422; malformed JSON and bad query parameters get 400. Sam confirmed D-15 and D-16 on 2026-12-06 (Q-06); each is a one-line switch.
 - Every error uses one JSON envelope (`message`, `code`, `correlation_id`, plus `errors` or conflict extensions); a 500 is always generic.
@@ -25,7 +27,7 @@ These rules apply to every `/api/v1` endpoint (D-14).
 | Health check | `/up` is the project's own JSON route (`HealthController`, `{"status": "up"}`), because the framework page loads CDN assets that the CSP blocks. |
 | Versioning | v1 changes are additive only (clients ignore unknown fields and show `*_label` for unknown codes); a breaking change ships as `/api/v2`. |
 | Media type | JSON for every response, success or error (`application/json`), whatever the `Accept` header says. |
-| Request bodies | JSON (`Content-Type: application/json`). An empty body means `{}`. A body that looks like JSON but arrives without that header gets 400 `malformed_json` naming the header (curl's `-d` alone sends a form body). |
+| Request bodies | JSON (`Content-Type: application/json`). An empty body means `{}`, and so does an empty JSON array, `[]`: PHP's `json_encode([])` writes an empty payload that way, and Laravel's test client sends `[]` on every `getJson()`, `putJson()` or `deleteJson()` without data. Any other array is not an object and gets 400 `malformed_json`. A body that looks like JSON (starts with `{` or `[`) but arrives without that header gets 400 `malformed_json` naming the header (curl's `-d` alone sends a form body). |
 | Envelope | Success bodies are `{"data": ...}`; collections add `links` and `meta`; errors are top-level ([Error Envelope](#error-envelope)); 204 has no body. |
 | Names | Keys are snake_case. Every key is always present (null when empty), except `email` on user summaries, which appears only for agent callers. |
 | Codes and labels | States, categories and priorities travel as codes with a read-only `*_label` beside them (`"category": "account_access"`, `"category_label": "Account & Access"`). `role`, `actor_role` and `event` travel as codes only, except `role_label` on the current user (`/me` and token responses). |
@@ -33,7 +35,7 @@ These rules apply to every `/api/v1` endpoint (D-14).
 | Timestamps | UTC ISO 8601 with seconds and `Z`, for example `"2026-12-06T19:30:00Z"`. Null dates are `null`, and the keys are always present. Time rules are in [Domain and Data Design](03-domain-and-data-design.md#identifiers-and-dates). |
 | Text | Plain text, trimmed, never HTML; clients escape it; line breaks kept. |
 | Input fields | Only documented fields are read (`$request->validated()`). Undocumented and server-set fields (`state`, `requester_id`, `assigned_agent_id`, `number`, `id`, `created_at`, `agent_id`) are ignored. |
-| Methods | GET (and HEAD) read without side effects; POST creates a request, issues a token or performs a transition; PUT sets the assignee (idempotent); DELETE revokes a token. No PATCH and no request deletion. |
+| Methods | GET (and HEAD) read without side effects; POST creates a request, issues a token or performs a transition; PUT sets the assignee (idempotent); DELETE revokes a token. No PATCH and no request deletion. A plain `OPTIONS` on a known `/api/v1` URL is 405 `method_not_allowed` with `Allow`, like any other unsupported method (`RejectApiOptions`, appended to the global middleware after `HandleCors`); a CORS preflight is answered by `HandleCors` instead: 204 with no `Access-Control-Allow-Origin`, because CORS is closed (SD-19). |
 | JSON encoding | `JSON_UNESCAPED_SLASHES \| JSON_UNESCAPED_UNICODE`. |
 
 ### Codes and Labels
@@ -57,11 +59,12 @@ Every endpoint except `POST /api/v1/tokens` needs a Sanctum bearer token (RG.8).
 |---|---|
 | Mechanism | Laravel Sanctum 4.5 personal access tokens, bearer only: `Authorization: Bearer <token>`. `User` uses `HasApiTokens`. |
 | Sanctum configuration | `config/sanctum.php` sets `'guard' => []` (no session fallback on the API), `'expiration' => (int) env('SANCTUM_EXPIRATION', 480)` and `'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'srt_')`; `statefulApi()` is not called. |
+| Token format | The token's id, a `\|`, then a secret that starts with the `srt_` prefix (`5\|srt_...`), so a leaked token is easy to spot in a scan. Clients send the whole string. |
 | Abilities | `['*']`; authorization reads the user's current role on every request. |
 | Expiry | Tokens expire after 480 minutes (8 hours). No refresh tokens. |
 | Revocation | `DELETE /api/v1/tokens/current` revokes the calling token (204), after which it returns 401. |
 | Pruning | `php artisan sanctum:prune-expired --hours=24` is scheduled daily in `routes/console.php`. |
-| Storage | The plaintext token appears only in the issuance response (`Cache-Control: no-store`); Sanctum stores its SHA-256 digest (A-20). |
+| Storage | The plaintext token appears only in the issuance response (`Cache-Control: no-store, private`); Sanctum stores its SHA-256 digest (A-20). |
 
 ### Issuing a Token
 
@@ -115,7 +118,8 @@ UTORid sign-in via Shibboleth (SAML) creates the same web session. API clients w
 - **Who:** "Per the Lifecycle" means the transition rules decide who may make each change (rules in [Domain and Data Design](03-domain-and-data-design.md#transition-rules)). Any known URL can also return 405, and any body endpoint 413 ([Status-Code Policy](#status-code-policy)).
 - **Single-request responses:** create, assign and transition return the full request with `history` and fresh `actions` ([Request Representation](#request-representation)). `GET .../history` returns the entries alone, unpaginated, oldest first.
 - **Path parameter:** `{id}` is documentation notation. In `routes/api.php` and `routes/web.php` the parameter is always `{serviceRequest}` (D-11), so the global `Route::pattern('serviceRequest', '[0-9]+')` and the visibility binding `Route::bind('serviceRequest', ...)` through `visibleTo` (SD-07) cover every endpoint. No route declares `{id}`, and no controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`. The OpenAPI file names the path parameter `id`. `/api/v1/requests/abc` matches no route and returns 404 `not_found`. HEAD works on every GET.
-- **Route middleware:** `throttle:sign-in` on token issuance; `auth:sanctum` and `throttle:api` on everything else in v1. `ForceJsonResponse` and `RejectMalformedJson` are prepended to the `api` group.
+- **Route middleware:** `throttle:sign-in` on token issuance; `auth:sanctum` and `throttle:api` on everything else in v1. The three GET request routes also ask the policy through `can:` middleware (SD-09): `can:viewAny,App\Models\ServiceRequest` on the list, and `can:view,serviceRequest` on one request and on its history; the routes with a body ask it in their Form Request's `authorize()`. `ForceJsonResponse` and `RejectMalformedJson` are prepended to the `api` group; `RejectApiOptions` runs globally, after `HandleCors` (see Methods under [Conventions](#conventions)).
+- **Route names:** `api.v1.tokens.store` | `api.v1.tokens.destroy` | `api.v1.me.show` | `api.v1.meta.show` | `api.v1.requests.index` | `api.v1.requests.store` | `api.v1.requests.show` | `api.v1.requests.history.index` | `api.v1.requests.assignee.update` | `api.v1.requests.transitions.store`. The 404 renderer depends on the prefix: under `api.v1.requests.` a 404 is `request_not_found`, anywhere else `not_found` ([Security and Privacy Design](05-security-and-privacy-design.md#error-handling-and-the-correlation-id)).
 
 ### Request Bodies
 
@@ -127,10 +131,10 @@ Only these fields are read. Exact rules and messages are under [Validation Rules
 | | `description` | Required string, 10 to 5,000 characters, tab and line breaks allowed, CRLF normalized to LF |
 | | `category` | Required, a category code |
 | | `priority` | Required, a priority code (no default) |
-| `PUT /requests/{id}/assignee` | `take_over_from` | Optional integer: the id of the agent you are taking over from |
-| | `note` | Optional string, up to 2,000 characters, recorded on the `assignee_changed` entry |
+| `PUT /requests/{id}/assignee` | `take_over_from` | Optional whole number: the id of the agent you are taking over from (a JSON `true` is refused, never read as 1) |
+| | `note` | Optional string, up to 2,000 characters, CRLF normalized to LF, recorded on the `assignee_changed` entry |
 | `POST /requests/{id}/transitions` | `to_state` | Required, a state code |
-| | `note` | Optional string, up to 2,000 characters; required when the matching rule says so; `""` becomes null |
+| | `note` | Optional string, up to 2,000 characters, CRLF normalized to LF; required when the matching rule says so; `""` becomes null |
 | | `expected_state` | Optional state code: the state the client last saw (concurrency guard) |
 
 The assigned agent set by `PUT .../assignee` is always the caller: there is no way to assign another agent or to unassign in v1, and an `agent_id` field is ignored. The full list of assignment outcomes, in order, is in [Assignment Rules](03-domain-and-data-design.md#assignment-rules).
@@ -143,7 +147,7 @@ The assigned agent set by `PUT .../assignee` is always the caller: there is no w
 {"data": {"id": 3, "name": "Avery Agent", "email": "avery.agent@example.com", "role": "agent", "role_label": "Agent"}}
 ```
 
-`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only", "assigns_if_unassigned"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()`. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
+`GET /api/v1/meta` returns `{"data": {"states": [{"code", "label", "final"}], "transitions": [{"from_state", "to_state", "role", "action", "label", "note_required", "assigned_agent_only", "assigns_if_unassigned"}], "categories": [{"code", "label"}], "priorities": [{"code", "label"}], "roles": [{"code", "label"}]}}`, all built from the enums and `Lifecycle::rules()` (`MetaController` and `MetaResource`). The reply is the same for every caller. Its shape is fixed; its states and transitions follow whichever lifecycle is in force.
 
 ### Method Not Allowed (405)
 
@@ -155,8 +159,12 @@ Every 405 carries an `Allow` header. The documented cases:
 | `/api/v1/requests/{id}/transitions` | `GET` | `POST` |
 | `/api/v1/requests/{id}/assignee` | `GET`, `POST`, `DELETE` | `PUT` |
 | `/api/v1/requests/{id}/history` | `POST`, `PUT`, `PATCH`, `DELETE` | `GET, HEAD` |
+| `/api/v1/requests` | `PUT`, `PATCH`, `DELETE` | `GET, HEAD, POST` |
+| `/api/v1/tokens` | `GET`, `PUT`, `PATCH`, `DELETE` | `POST` |
+| `/api/v1/tokens/current` | `GET`, `POST`, `PUT`, `PATCH` | `DELETE` |
+| `/api/v1/me` | `POST`, `PUT`, `PATCH`, `DELETE` | `GET, HEAD` |
 
-For `PUT` and `PATCH` on `/requests/{id}`, the message adds "To change a request's state, send POST /api/v1/requests/{id}/transitions." (with the real id).
+A plain `OPTIONS` on any of these URLs also gets 405 with the same `Allow`; a CORS preflight does not (see Methods under [Conventions](#conventions)). For `PUT` and `PATCH` on `/requests/{id}`, the message adds "To change a request's state, send POST /api/v1/requests/{id}/transitions." (with the real id).
 
 ## Status-Code Policy
 
@@ -165,11 +173,11 @@ For `PUT` and `PATCH` on `/requests/{id}`, the message adds "To change a request
 | 200 | Read succeeded, or a state or assignment change succeeded (including an assignment no-op) | | GET endpoints, `PUT .../assignee`, `POST .../transitions` |
 | 201 | A resource was created | | `POST /requests` (with `Location`), `POST /tokens` |
 | 204 | Revoked; no body | | `DELETE /tokens/current` |
-| 400 | The HTTP request itself is malformed (including a JSON-looking body sent without `Content-Type: application/json`) | `malformed_json`, `invalid_query_parameter` | Any body endpoint; `GET /requests` |
+| 400 | The HTTP request itself is malformed (including a JSON-looking body sent without `Content-Type: application/json`), or, outside `local` and `testing`, its `Host` is neither `APP_URL`'s host nor a subdomain of it (SD-27) | `malformed_json`, `invalid_query_parameter`; `http_error` for an untrusted host | Any body endpoint; `GET /requests`; any URL, `/up` included, for an untrusted host |
 | 401 | Not authenticated, or wrong credentials at token issuance | `unauthenticated`, `invalid_credentials` | Every protected endpoint; `POST /tokens` |
 | 403 | The request is visible, but your role or assignment does not allow this action | `forbidden`, `not_assignee` | Create, assign, transition |
 | 404 | No such route, or no request you can see (missing and someone else's look identical) | `not_found`, `request_not_found` | Any |
-| 405 | Known URL, unsupported method (`Allow` header) | `method_not_allowed` | Any |
+| 405 | Known URL, unsupported method, a plain `OPTIONS` included (`Allow` header) | `method_not_allowed` | Any |
 | 409 | The body is valid, but the request's current state forbids it | `invalid_transition`, `stale_state`, `already_assigned`, `request_in_final_state` | Assign, transition |
 | 413 | Body larger than the server accepts | `payload_too_large` | Any body endpoint |
 | 422 | Body fields are invalid (one constant switches this to 400, D-15) | `validation_failed` | Create, assign, transition, token |
@@ -177,7 +185,7 @@ For `PUT` and `PATCH` on `/requests/{id}`, the message adds "To change a request
 | 500 | Unexpected failure; generic message with the correlation ID | `server_error` | Any |
 | 503 | Maintenance mode (`php artisan down`) | `service_unavailable` | Any |
 
-Any other `HttpException` (another 4xx) uses code `http_error` with a generic message for its status. Not used: 406, 412, 415, 428 and 419 (419 is web-only; see [S8 Error Pages](../wireframes/S8-error-pages.md)).
+Any other 4xx `HttpException` keeps its status and uses code `http_error` with "The request could not be completed (:status :reason).", where `:reason` is the status's standard name (for example "The request could not be completed (410 Gone)."). Any other 5xx keeps its status with code `server_error` and the generic 500 message, and is reported under its `correlation_id`, so the reference its message quotes matches a log line; 503 alone has its own code and is not reported ([Error Handling](05-security-and-privacy-design.md#error-handling-and-the-correlation-id)). A 403 that carries no policy message (for example `abort(403)`, or Laravel's default "This action is unauthorized.") gets "Your account does not have permission to do this." Not used: 406, 412, 415, 428 and 419 (419 is web-only; see [S8 Error Pages](../wireframes/S8-error-pages.md)).
 
 Sam confirmed two choices here on 2026-12-06 (Q-06): 422 rather than 400 for invalid fields (D-15) and 404 rather than 403 for another requester's request (D-16). Each is a one-line switch; for D-15 it is the constant `ApiErrorResponse::VALIDATION_STATUS = 422`.
 
@@ -206,7 +214,7 @@ The order holds for any lifecycle.
 2. 401
 3. 429
 4. 404 (route binding through `visibleTo`)
-5. 403 `forbidden` (policy in the Form Request's `authorize()`)
+5. 403 `forbidden` (the policy: the route's `can:` middleware on the GET request routes, the Form Request's `authorize()` elsewhere)
 6. 422 (Form Request `rules()`)
 7. Domain checks, below
 8. 2xx
@@ -216,7 +224,7 @@ The order holds for any lifecycle.
 1. 409 `stale_state` (`expected_state` differs)
 2. 409 `invalid_transition` (no rule for the pair in any role, including same state and leaving a final state)
 3. 403 `forbidden` (the pair exists, but not for the caller's role)
-4. 403 `not_assignee` (agent rule; the request is assigned to another agent, or is unassigned and the rule does not assign it to the caller; D-07)
+4. 403 `not_assignee` (agent rule; the request is assigned to another agent, or is unassigned and the rule does not assign it to the caller; D-07). A requester rule on another requester's request is 403 `forbidden` at this step, which HTTP never reaches (the binding answers 404)
 5. 422 `validation_failed` on `note` (note required)
 6. Compare-and-swap, which also sets the assigned agent when rule 1 assigns an unassigned request (0 rows: 409 `stale_state`)
 7. 200
@@ -251,7 +259,7 @@ Never in an error body: exception class names, SQL, file paths, stack traces, `d
 {"message": "The request body is not valid JSON.", "code": "malformed_json", "correlation_id": "01KC2Z8Q4N6V3J5T7W9X1Y2Z3A"}
 ```
 
-A body that parses but is not an object gets "The request body must be a JSON object." A body that starts with `{` or `[` but arrives without a JSON `Content-Type` gets "The request body looks like JSON, but the Content-Type header is not application/json. Send it with Content-Type: application/json."
+A body that parses but is not an object (a non-empty array, a string, a number, `true`, `false` or `null`) gets "The request body must be a JSON object."; an empty array, `[]`, counts as `{}` (see Request bodies under [Conventions](#conventions)). A body that starts with `{` or `[` but arrives without a JSON `Content-Type` gets "The request body looks like JSON, but the Content-Type header is not application/json. Send it with Content-Type: application/json."
 
 **400 `invalid_query_parameter`**
 
@@ -440,15 +448,17 @@ Items are abbreviated here; real items carry every field above except `history`.
 | Parameter | Values | Default | Notes |
 |---|---|---|---|
 | `state` | One state code | All states | Satisfies the brief's "filter by state"; `?state=` (empty) counts as absent |
-| `assigned` | `me` \| `unassigned` | Anyone | `me` = assigned to the caller (always empty for requesters) |
-| `page` | Integer of 1 or more | 1 | A page past the end returns 200 with `data: []` and correct `meta` |
+| `assigned` | `me` \| `unassigned` | Anyone | `me` = assigned to the caller (always empty for requesters); `?assigned=` (empty) counts as absent |
+| `page` | Integer of 1 or more | 1 | A page past the end returns 200 with `data: []` and correct `meta`. Any page from `92233720368547758` (`intdiv(PHP_INT_MAX, 100)`) up, written in digits, even one too large for a 64-bit integer, is read as page `92233720368547758`, so its offset cannot overflow: it is past the end of any list, so it gets 200, `data: []` and `meta.current_page` `92233720368547758`, never 400 and never page 1's rows |
 | `per_page` | Integer from 1 to 100 | 15 | |
+
+An empty `page` or `per_page` also counts as absent.
 
 - Requesters are scoped to `requester_id = caller` before any filter applies. Filters only narrow: `requester_id` or `assigned_agent_id` parameters are ignored, never widening.
 - Invalid values return 400 `invalid_query_parameter` listing every bad parameter; unknown parameter names are ignored.
 - A parameter whose value is not a single string (for example `state[]=new`) is invalid: the API returns 400 `invalid_query_parameter` with that parameter's message, and the web ignores it. `ServiceRequestFilters` checks `is_string()` before `tryFrom()`, so arrays never cause a 500.
 - Sort is fixed: `updated_at` descending, then `id` descending (stable pagination). A client-chosen `sort` parameter is Stretch.
-- Pagination links keep the filters (`->withQueryString()`).
+- Pagination links are built from the applied filters, `ServiceRequestFilters::query()` (which `ListServiceRequests` passes to the paginator's `appends()`), the same source as the web's "Back to Request Queue" link, never from the query string (Sam, 2026-12-08). They carry `state`, then `assigned`, then `per_page` only when the API read a valid one (the default 15 is never added), then `page`, in that order whatever order the address used. So a value the list ignored is never carried into Next or Previous, or into any other link the paginator builds, such as the web's "Go to Page :last": not a requester's `?state` or `?assigned` on the web, an empty value, an invalid web value, an unknown parameter such as `requester_id`, or `per_page` on the web. The API's links keep every applied filter and the `per_page` the call asked for, as in the [Collection Envelope](#collection-envelope) example.
 - The web Request Queue uses the same query object (`App\Queries\ListServiceRequests` with `App\Queries\ServiceRequestFilters`) but ignores invalid values instead of failing.
 
 ## Standard Headers
@@ -461,7 +471,7 @@ Items are abbreviated here; real items carry every field above except `history`.
 | `Allow` | 405 |
 | `WWW-Authenticate: Bearer` | API 401 |
 | `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` | Throttled routes; `Retry-After` on 429 |
-| `Cache-Control: no-store` | Token responses; `no-store, private` on every authenticated response |
+| `Cache-Control: no-store, private` | Token responses (`TokenController` sets `no-store`, and Symfony adds `private`) and every authenticated response (`SecurityHeaders`) |
 | Security headers | SD-15 in [Security and Privacy Design](05-security-and-privacy-design.md) |
 
 ## Documentation Deliverables
@@ -471,19 +481,21 @@ The README is the primary API document; the OpenAPI file is a Should in the [pos
 | README Subsection | Content |
 |---|---|
 | Authentication | The token flow in [Authentication](#authentication) |
-| Endpoints | The table in [Endpoints](#endpoints) without its Tier column, with a Who column using "Anyone", "Signed In", "Requester", "Agent", "Owner or Agent" and "Per the Lifecycle", and the note "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." The table sits between `<!-- api-endpoints:start -->` and `<!-- api-endpoints:end -->`; T-167 checks that it lists exactly the `api/*` routes. |
+| Endpoints | The table in [Endpoints](#endpoints) without its Tier column, with a Who column using "Anyone", "Signed In", "Requester", "Agent", "Owner or Agent" and "Per the Lifecycle", and the note "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19." The table sits between `<!-- api-endpoints:start -->` and `<!-- api-endpoints:end -->`; T-167 checks that it lists exactly the `api/*` routes, so the `GET /api/v1/meta` row joined it with the route on 2026-12-07. |
 | Codes and Labels | Category, priority and state codes beside their labels, for example `account_access` \| Account & Access; the API accepts codes only |
 | Status Codes | The [Status-Code Policy](#status-code-policy) plus the four questions above |
 | Errors | The [Error Envelope](#error-envelope) |
 | Curl Walkthrough | The [Curl Walkthrough](#curl-walkthrough) below |
 
-If it ships, the README also points to `docs/api/openapi.yaml`.
+Since 2026-12-07, when the file shipped, the README also points to `docs/api/openapi.yaml`.
 
-**`docs/api/openapi.yaml`** (Should, post-Must queue): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Lifecycle state code, from the brief's lifecycle table; `closed` is final."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`. Postman and Insomnia import it, so there is no Postman collection.
+**`docs/api/openapi.yaml`** (Should, post-Must queue; built 2026-12-07): `openapi: 3.1.0`; info title "Campus IT Service Request Tracker API", version `1.0.0`; server `http://localhost:8000/api/v1`; tags Authentication | Requests | Reference Data; bearer security scheme; Title Case `summary` values; one `Error` schema; `State` schema description "Lifecycle state code, from the brief's lifecycle table; `closed` is final."; linted with `npx @redocly/cli lint docs/api/openapi.yaml`, which passes with no errors and one expected warning, `no-server-example.com`, because the only server is localhost. Postman and Insomnia import it, so there is no Postman collection.
 
 ## Validation Rules and Messages
 
-All messages are sentence case, Canadian English, without contractions, and identical in the web UI and the API. Validation messages live in each Form Request's `messages()`; lifecycle copy lives in `Lifecycle.php` (note-required messages) and `lang/en/transitions.php`; everything else in `lang/en/*.php`. Input is trimmed (`TrimStrings`) and empty strings become null (`ConvertEmptyStringsToNull`), so whitespace-only input counts as missing. Lists inside messages use " | ". The copy below is final: implement it exactly.
+All messages are sentence case, Canadian English, without contractions, and identical in the web UI and the API. Validation messages live in each Form Request's `messages()`; the note-required messages live with their rules in `Lifecycle.php`; the domain rejections (lifecycle and assignment), the `:who` phrases and the policy denials live in `lang/en/errors.php`, and so do, under its `api` key, the error envelope's own messages (`malformed_json`, `invalid_query_parameter` and its four parameter messages, 401, 404, 405, 413, the top-level 422, 429, 500, 503 and `http_error`); the rest of the lifecycle copy lives in `lang/en/transitions.php`, and everything else in `lang/en/*.php`. Input is trimmed (`TrimStrings`) and empty strings become null (`ConvertEmptyStringsToNull`), so whitespace-only input counts as missing. Lists inside messages use " | ". The copy below is final: implement it exactly.
+
+**One source, two classes (as built in M4).** Each of the three request Form Requests below is two classes with the same name: the shared one in `App\Http\Requests`, which the API uses, and the web's in `App\Http\Requests\Web`, which extends it. The shared class is the one source of the rules, the messages, `authorize()` and the line-break handling; the web class adds only where a rejected form goes back to (`$redirectRoute` or `getRedirectUrl()` by `form_id`, [Where Messages Appear](#where-messages-appear)), so the two channels cannot drift apart. M3 and M4 were built in parallel, so the web classes first carried their own copy of the rules, without `bail` and without `numeric` on `take_over_from`; Sam decided on 2026-12-07 to bring the web rules into line with the API's from one source, and the web classes now inherit them.
 
 ### Sign In and Token Issuance
 
@@ -491,50 +503,50 @@ All messages are sentence case, Canadian English, without contractions, and iden
 
 | Field | Rules | Messages |
 |---|---|---|
-| `email` | `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
-| `password` | `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
-| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be 100 characters or fewer." |
+| `email` | `bail`, `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
+| `password` | `bail`, `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
+| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be text." \| "Device name must be 100 characters or fewer." |
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 
-`lang/en/auth.php` overrides `failed` and `throttle` with these two messages. A field sent as an array fails the `string` rule with its message, never a 500; the `sign-in` limiter key treats a non-string email as empty (SD-04).
+`lang/en/auth.php` overrides `failed` and `throttle` with these two messages; it also holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue` and `session_ended`, worded in [S9](../wireframes/S9-messages-and-session-warning.md#copy)), and, since M4, the Sign In page's own copy in its `sign_in` and `demo_accounts` groups ([S1](../wireframes/S1-sign-in.md#copy)). A field sent as an array fails the `string` rule with its message, never a 500; `bail` stops each field at its first failure, so it gets one message, not two (the reasoning of DP-03). The `sign-in` limiter key treats a non-string email as empty (SD-04).
 
 ### Submit a Request
 
-`StoreServiceRequestRequest`, web and API:
+`StoreServiceRequestRequest`, in its API and web classes:
 
 | Field | Rules (in This Order) | Messages |
 |---|---|---|
-| `title` | `required`, `string`, `min:5`, `max:120`, `not_regex:/[\x00-\x1F\x7F]/u` | "Enter a title." \| "Title must be text." \| "Title must be at least 5 characters." \| "Title must be 120 characters or fewer." \| "Remove unsupported characters from the title." |
-| `description` | `required`, `string`, `min:10`, `max:5000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF in `prepareForValidation`) | "Enter a description." \| "Description must be text." \| "Description must be at least 10 characters." \| "Description must be 5,000 characters or fewer." \| "Remove unsupported characters from the description." |
+| `title` | `bail`, `required`, `string`, `min:5`, `max:120`, `not_regex:/[\x00-\x1F\x7F]/u` | "Enter a title." \| "Title must be text." \| "Title must be at least 5 characters." \| "Title must be 120 characters or fewer." \| "Remove unsupported characters from the title." |
+| `description` | `bail`, `required`, `string`, `min:10`, `max:5000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF in `prepareForValidation`) | "Enter a description." \| "Description must be text." \| "Description must be at least 10 characters." \| "Description must be 5,000 characters or fewer." \| "Remove unsupported characters from the description." |
 | `category` | `required`, `Rule::enum(Category::class)` | "Select a category." \| "Select a valid category: hardware \| software \| account_access \| network \| other." |
 | `priority` | `required`, `Rule::enum(Priority::class)` | "Select a priority." \| "Select a valid priority: low \| medium \| high." |
 
-Lengths count characters, not bytes (`mb_strlen`). Angle brackets are accepted, stored as typed and escaped on output; nothing is stripped. `authorize()` returns `Gate::forUser($this->user())->inspect('create', ServiceRequest::class)`, an `Illuminate\Auth\Access\Response` whose denial carries "Only requesters can submit requests." Never `can()`: a bare `false` makes Laravel throw its default "This action is unauthorized." and the policy's message is lost. Every `ServiceRequestPolicy` method returns `Response::allow()` or `Response::deny()` with the copy under [Authorization, Authentication and Other Messages](#authorization-authentication-and-other-messages).
+`bail` stops the title and the description at their first failure (DP-03), so a title sent as an array, a number or a boolean gets "Title must be text." and nothing more. Lengths count characters, not bytes (`mb_strlen`). Angle brackets are accepted, stored as typed and escaped on output; nothing is stripped. `authorize()` returns `Gate::forUser($this->user())->inspect('create', ServiceRequest::class)`, an `Illuminate\Auth\Access\Response` whose denial carries "Only requesters can submit requests." Never `can()`: a bare `false` makes Laravel throw its default "This action is unauthorized." and the policy's message is lost. Every `ServiceRequestPolicy` method returns `Response::allow()` or `Response::deny()` with the copy under [Authorization, Authentication and Other Messages](#authorization-authentication-and-other-messages).
 
 ### Change State
 
-`StoreTransitionRequest`, web and API:
+`StoreTransitionRequest`, in its API and web classes:
 
 | Field | Rules | Messages |
 |---|---|---|
 | `to_state` | `required`, `Rule::enum(ServiceRequestState::class)` | "Choose the state to move this request to." \| "Choose a valid state: new \| in_progress \| on_hold \| resolved \| closed." |
-| `note` | `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+| `note` | `bail`, `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF in `prepareForValidation`, DP-02) | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 | `note` (rule requires it) | Checked in `TransitionServiceRequest` (`NoteRequiredException`, 422 on `note`) | Rule 2: "Enter a note explaining why the request is on hold." \| Rule 4: "Enter a note explaining what was done to resolve the request." \| Rule 7: "Enter a note explaining what is still not working." |
 | `expected_state` | `nullable`, `Rule::enum(ServiceRequestState::class)` | "Choose a valid expected state: new \| in_progress \| on_hold \| resolved \| closed." |
 
-`authorize()` returns `Gate::forUser($this->user())->inspect('transition', $this->route('serviceRequest'))`; its denial carries "Only agents can change the state of a request." (reachable only if the lifecycle gives requesters no rules).
+An empty `to_state` (`""`) becomes null, so it gets the required message, not the list of valid states. `authorize()` returns `Gate::forUser($this->user())->inspect('transition', $this->route('serviceRequest'))`; its denial carries "Only agents can change the state of a request." (reachable only if the lifecycle gives requesters no rules).
 
 ### Assignment
 
-`UpdateAssigneeRequest`, web and API:
+`UpdateAssigneeRequest`, in its API and web classes:
 
 | Field | Rules | Messages |
 |---|---|---|
-| `take_over_from` | `nullable`, `integer` | "Enter the ID of the agent you are taking over from." |
-| `note` | `nullable`, `string`, `max:2000`, control-character rule as above | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+| `take_over_from` | `bail`, `nullable`, `numeric`, `integer` | "Enter the ID of the agent you are taking over from." (`numeric` and `integer`) |
+| `note` | `bail`, `nullable`, `string`, `max:2000`, control-character rule as above (CRLF normalized to LF, DP-02) | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 
-`authorize()` returns `Gate::forUser($this->user())->inspect('assign', $this->route('serviceRequest'))`; its denial carries "Only agents can assign requests."
+`numeric` comes before `integer` because the `integer` rule alone accepts a JSON `true` and reads it as 1, a real user id; with `numeric` first, `true` is refused with 422. `authorize()` returns `Gate::forUser($this->user())->inspect('assign', $this->route('serviceRequest'))`; its denial carries "Only agents can assign requests."
 
 ### List Query
 
@@ -560,6 +572,7 @@ Domain exceptions raise these:
 | `invalid_transition` (409) | Current state is final | ":number is :state, a final state, so its state cannot change." |
 | `stale_state` (409) | `expected_state` differs, or the compare-and-swap matched no row | ":number changed while you were viewing it, so your change was not made. It is now :state. Check the latest details, then try again." |
 | `forbidden` (403) | The pair exists, but not for the caller's role | "Only :who can move :number to :to." `:who` comes from the rules for the pair: "the requester" for a requester rule; "the assigned agent" for an assigned-agent rule, or for rule 1 on an assigned request; "an agent" for an any-agent rule, or for rule 1 on an unassigned request; two different phrases are joined with " or ". Examples: "Only the requester can move SR-0010 to In Progress." \| "Only an agent can move SR-0020 to In Progress." |
+| `forbidden` (403) | Requester rule; the requester does not own the request (step 4 of the domain checks). Not reachable over HTTP, where the `{serviceRequest}` binding answers 404 first; only a direct call to `TransitionServiceRequest` gets it | The same "Only :who can move :number to :to.", with `:who` from every rule for the pair: "Only the requester can move SR-0010 to In Progress." (Reopen Request) \| "Only the assigned agent or the requester can move SR-0010 to Closed." |
 | `not_assignee` (403) | Agent rule; request unassigned | "Assign :number to yourself before changing its state." Not reachable with the official lifecycle: the only rule leaving New, Start Work, accepts any agent while the request is unassigned. Kept for a later lifecycle change. |
 | `not_assignee` (403) | Agent rule; another agent holds it | "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it." |
 | `validation_failed` (422) | Required note missing | The rule's message ([Change State](#change-state)) |
@@ -581,6 +594,7 @@ The `not_assignee` messages exist because only the assigned agent makes agent ch
 |---|---|
 | `forbidden` (403), agent submitting | "Only requesters can submit requests." |
 | `forbidden` (403), requester assigning | "Only agents can assign requests." |
+| `forbidden` (403), `view` denied | "Your account does not have permission to do this." (the policy's `view`; over HTTP the binding answers 404 first, so only a caller that skips the binding gets it). The same message answers any 403 that carries no policy message, such as `abort(403)` |
 | `request_not_found` (404) | "Request not found." (web: the 404 page) |
 | `not_found` (404) | "No API endpoint exists at this URL." |
 | `unauthenticated` (401) | "Your API token is missing, invalid or expired. Request a new one from POST /api/v1/tokens." (web: redirect to Sign In with "Sign in to continue.") |
@@ -592,6 +606,7 @@ The `not_assignee` messages exist because only the assigned agent makes agent ch
 | `rate_limited` (429) | "Too many sign-in attempts. Try again in :seconds seconds." (token issuance) \| "Too many requests. Try again in :seconds seconds." (both pluralized with `trans_choice`: "... 1 second.") |
 | `server_error` (500) | "Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference :reference." |
 | `service_unavailable` (503) | "The tracker is down for maintenance. Try again in a few minutes." |
+| `http_error` (any other 4xx) | "The request could not be completed (:status :reason)." (`:reason` is the status's standard name: "The request could not be completed (410 Gone).") |
 
 ### Where Messages Appear
 
@@ -600,13 +615,13 @@ Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes
 | Kind | Web | API |
 |---|---|---|
 | Form Request validation | Redirect back (from a confirm step, to that confirm page); error summary plus inline message; input kept; title prefixed "Error: " | 422 with `errors` |
-| Required note missing (`NoteRequiredException`, 422) | The detail page, with the message on the note field of the form named by `form_id` (the S6 shared note or the S4 reopen form; no confirm step requires a note) | 422 `validation_failed` on `note` |
-| Domain rejection (409, domain 403) | Redirect to the detail page; error summary under the key `change`, linked to `#request-status`; a typed note is refilled in its form, or shown as text below the status line when its form is not on the page | Status and code from the exception |
+| Required note missing (`NoteRequiredException`, 422) | The detail page, with the message on the note field of the form named by `form_id` (the S6 shared note or the S4 reopen form; no confirm step requires a note). When that form is no longer on the page, the error summary's link goes to `#request-status`, where the unsaved note shows | 422 `validation_failed` on `note` |
+| Domain rejection (409, domain 403) | Redirect to the detail page (`DomainRejectionRedirect`); error summary under the key `change`, linked to `#request-status`; a typed note is refilled in its form, or shown as text below the status line when its form is not on the page | Status and code from the exception |
 | Policy denial (403) | 403 page showing the policy's message | 403 `forbidden` |
 | Not found or invisible | 404 page | 404 `request_not_found` |
 | Unexpected | 500 page with Reference | 500 `server_error` |
 
-Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `confirm-closed` or `take-over` (S7). Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read it to choose the confirm page or the detail page; the web `DomainRuleException` renderer always redirects to the detail page.
+Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `assign-to-me` (S6, its only field, DP-08), `confirm-closed` or `take-over` (S7). Each requester change made on the detail page gets a form of its own, named by its rule's action key, with the note field `:action-note`; with the official lifecycle that is only `reopen` and `reopen-note`. A confirm step for a final state is the form `confirm-{state}` (`confirm-closed`) with the note field `:action-note` (`close-note`); Take Over's are `take-over` and `take-over-note`. `App\Support\ElementIds` is the one source of the `:action-note` scheme (`ElementIds::note()`) and of the two fixed form ids, `change` (with its note field `note`) and `assign-to-me`; `ConfirmStep` names its own form ids and takes its note and hint ids from `ElementIds`. Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. The error summary links `note` to that form's note field only while the form is on the page, and otherwise to `#request-status`, as it links `change`, `to_state`, `expected_state` and `take_over_from` (on a confirm step, `App\Support\ConfirmStep::anchors()` sends `note`, `change` and every hidden field the step posts, `form_id` included, to its note field), so a tampered post never leaves a dead link. The web `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read `form_id` through `ConfirmStep::transitionPageFor()` and `ConfirmStep::takeOverPageFor()`, the one source of the confirm steps' `form_id` scheme, to choose the confirm page or the detail page: only a confirm step's own `form_id`, posted to its own endpoint, returns to its confirm page. The web `DomainRuleException` renderer always redirects to the detail page.
 
 ## Curl Walkthrough
 
@@ -737,4 +752,4 @@ curl -s -i -X DELETE "$BASE/tokens/current" -H "Authorization: Bearer $TOKEN"
 
 Expect 204 with no body; the same token then gets 401.
 
-If the OpenAPI file ships, the README adds: "Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token."
+With the OpenAPI file, the README adds: "Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token."

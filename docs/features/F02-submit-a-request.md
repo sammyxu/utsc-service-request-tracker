@@ -8,7 +8,7 @@
 
 ## In Short
 
-- Requesters submit a title, description, category and priority on New Request (`/requests/new`) or through `POST /api/v1/requests`; both run the same Form Request, policy and action (D-03).
+- Requesters submit a title, description, category and priority on New Request (`/requests/new`) or through `POST /api/v1/requests`; both run the same validation rules and messages, policy and action (D-03), through a Form Request class for each channel.
 - The server is the only validator (D-30): errors return with a focused "There Is a Problem" summary, inline messages and the input kept; the API returns 422 `validation_failed` with the same messages (D-15).
 - Category is Hardware, Software, Account & Access, Network or Other; priority is Low, Medium or High. Titles run 5 to 120 characters and descriptions 10 to 5,000, as trimmed plain text (A-14).
 - The server sets the state, requester, assigned agent, number and timestamps, and writes a `created` history entry in the same transaction; client values for those fields are ignored.
@@ -120,12 +120,12 @@ Full copy: [S3 New Request](../wireframes/S3-new-request.md) | [Wireframes](../w
 
 ## Validation and Errors
 
-`StoreServiceRequestRequest`, shared by web and API (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request)):
+`StoreServiceRequestRequest`, the shared class the API uses and the one in `App\Http\Requests\Web` extends, with these rules and messages (home: [Submit a Request](../plans-and-milestones/04-api-design.md#submit-a-request); the web class adds only its redirect, see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)):
 
 | Field | Rules (in This Order) | Messages |
 |---|---|---|
-| `title` | `required`, `string`, `min:5`, `max:120`, `not_regex:/[\x00-\x1F\x7F]/u` | "Enter a title." \| "Title must be text." \| "Title must be at least 5 characters." \| "Title must be 120 characters or fewer." \| "Remove unsupported characters from the title." |
-| `description` | `required`, `string`, `min:10`, `max:5000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF in `prepareForValidation`) | "Enter a description." \| "Description must be text." \| "Description must be at least 10 characters." \| "Description must be 5,000 characters or fewer." \| "Remove unsupported characters from the description." |
+| `title` | `bail`, `required`, `string`, `min:5`, `max:120`, `not_regex:/[\x00-\x1F\x7F]/u` | "Enter a title." \| "Title must be text." \| "Title must be at least 5 characters." \| "Title must be 120 characters or fewer." \| "Remove unsupported characters from the title." |
+| `description` | `bail`, `required`, `string`, `min:10`, `max:5000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF in `prepareForValidation`) | "Enter a description." \| "Description must be text." \| "Description must be at least 10 characters." \| "Description must be 5,000 characters or fewer." \| "Remove unsupported characters from the description." |
 | `category` | `required`, `Rule::enum(Category::class)` | "Select a category." \| "Select a valid category: hardware \| software \| account_access \| network \| other." |
 | `priority` | `required`, `Rule::enum(Priority::class)` | "Select a priority." \| "Select a valid priority: low \| medium \| high." |
 
@@ -140,7 +140,7 @@ Web: back to New Request with the summary and inline messages, string input refi
 | A tab or line break in the title | "Remove unsupported characters from the title." | T-064 |
 | `<script>alert(1)</script>` as the title | Accepted; shown as text everywhere | T-150, probe 3 |
 | `printer`, `HARDWARE`, "Account & Access", `urgent`, `Low`; a radio edited to "Urgent" | 422 listing the codes; the same message on the web | T-056, probe 2 |
-| An array, number or boolean; `title[]=x` on the web | 422 or the summary, never 500; an array is not refilled. It fails `string`, `min:5` and `not_regex` together (no `bail`), so up to three title messages may show; T-140 requires only "Title must be text." | T-055, T-140 |
+| An array, number or boolean; `title[]=x` on the web | 422 or the summary, never 500; an array is not refilled. `bail` stops at the first failure (DP-03), so the only message is "Title must be text." (or "Description must be text.") | T-055, T-140 |
 | `state`, `requester_id` or `assigned_agent_id` sent | Ignored; 201 with the server's values | T-052, probe 13 |
 | A guest, or a session that expired while typing | Sign In with "Sign in to continue." or, after a post, "Your session ended, so your last change was not saved. Sign in, then try again."; nothing saved | T-135, probe 15 |
 | A double-click on Submit Request | `submit-once.js` (Should) blocks it; create is not idempotent (`Idempotency-Key` is Stretch); no catalogue test covers it | Manual |

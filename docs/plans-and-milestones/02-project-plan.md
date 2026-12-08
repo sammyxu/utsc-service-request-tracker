@@ -1,10 +1,12 @@
 # Project Plan
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Plans and Milestones Overview](README.md) | [Requirements Review](01-requirements-review.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Milestones](07-milestones.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Plans and Milestones Overview](README.md) | [Requirements Review](01-requirements-review.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Milestones](07-milestones.md)
 
 > **Settled 2026-12-06:** D-01 (Laravel 13 on PHP 8.3+) | D-02 (Blade, no Node build) | D-15 (422 for validation) | D-16 (404 for another requester's request) | D-24 (Demo Accounts panel) | Q-02 (section 5, AI use) | Q-03 (sections 1, 3 and 4)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table, supplied by Sam) | D-05 (the official lifecycle) | D-07 (assigned agent only, plus row 1)
+
+> **Settled 2026-12-08:** no CI job builds the Docker image (`docker-smoke` removed after one passing run; [Docker Path](#docker-path))
 
 ## In Short
 
@@ -20,10 +22,10 @@
 ### Goals
 
 - Deliver all ten features of the brief, with every rule enforced on the server and the three required tests named in the brief's words.
-- Enforce each rule once: web and API share the same Form Requests, policy and actions (D-03).
+- Enforce each rule once: web and API share the same validation rules and messages, policy and actions (D-03).
 - Let reviewers install, run and verify everything from the README with PHP and Composer alone (or Docker). `composer test` works straight after `composer install` on a bare clone, with no Node, database server or network access.
 - Meet the project constraints, not required by the brief but binding on the design (RC.1 to RC.12 in the [Requirements Review](01-requirements-review.md)), from Argon2id and AES-256-GCM to WCAG 2.1 AA and Canadian English.
-- Keep the lifecycle cheap to change: two rule files and one hand-written fixture, then the seeds, copy and docs.
+- Keep the lifecycle cheap to change: two rule files and one independently transcribed fixture, then the seeds, copy and docs.
 - Disclose AI use honestly and specifically, from a log kept from day one (D-33).
 
 ### Non-Goals
@@ -79,7 +81,7 @@ Extras that make required features easier to verify:
 - `docs/api/openapi.yaml` (OpenAPI 3.1) (F7; post-Must queue).
 - Branded error pages (403, 404, 419, 429, 500, 503, plus a 4xx fallback) with the Reference.
 - Demo Accounts panel on Sign In (local only; D-24) and the environment banner.
-- Docker path (`compose.yaml`) with `docker-smoke`, the GitHub Actions `tests` legs on 8.4 and 8.5, and `readme-smoke` (post-Must queue; `quality` and the 8.3 leg run from M0).
+- Docker path (`compose.yaml`), the GitHub Actions `tests` legs on 8.4 and 8.5, and `readme-smoke` (post-Must queue; `quality` and the 8.3 leg run from M0, the 8.4 and 8.5 legs and `readme-smoke` from 2026-12-07, and the Docker path from 2026-12-08, whose `docker-smoke` job ran once and was then removed, so CI never builds the image).
 - README Guided Tour, Brief Coverage table, Security Notes and Accessibility sections.
 - README-consistency test for the lifecycle table (T-166); the demo-accounts and endpoint-table checks (T-165, T-167) are Must.
 - [`docs/ai-usage-log.md`](../ai-usage-log.md).
@@ -97,7 +99,7 @@ Only after everything in scope is done, in this order:
 3. Client-chosen sort (`sort` parameter and sortable columns).
 4. Category, priority and multi-state filters.
 5. MySQL 8.4 and PostgreSQL 17 CI jobs, with their history triggers.
-6. (Moved: the Docker smoke job now ships with the Docker path in the post-Must queue.)
+6. (Moved: the Docker smoke job shipped with the Docker path in the post-Must queue on 2026-12-08, ran once and passed, and was removed the same day at Sam's decision, so CI never builds the image.)
 7. Opt-in browser and axe suite (`pestphp/pest-plugin-browser`), then mutation testing (`pest --mutate`).
 8. `php artisan lifecycle:table` printing the README table and Mermaid diagram from `Lifecycle::rules()`.
 9. Three short ADRs in `docs/adr/` (server-rendered UI, lifecycle as data, compare-and-swap).
@@ -121,10 +123,10 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 |---|---|---|---|
 | D-01 | Framework and Language: Laravel 13 on PHP 8.3+ | `laravel/framework` ^13.45 on PHP ^8.3; platform pinned to `8.3.0` | Confirmed by Sam (2026-12-06) |
 | D-02 | Front End: Server-Rendered Blade, Hand-Written CSS, No Node Build | Blade with Post/Redirect/Get; no Vite, Tailwind, Alpine, Livewire, Filament or Inertia | Confirmed by Sam (2026-12-06) |
-| D-03 | One Domain Core Shared by Web and API | Shared Form Requests, policy, list query and actions; the UI never calls the API | Decided |
+| D-03 | One Domain Core Shared by Web and API | Shared Form Request rules and messages, policy, list query and actions; the UI never calls the API. As built, each Form Request is the shared class, which the API uses, and a web class in `App\Http\Requests\Web` that extends it and adds only the redirect ([Validation Rules and Messages](04-api-design.md#validation-rules-and-messages)); `App\Support\AvailableActions` is the one source of the actions a viewer may take, for the web pages and the API's `actions` member alike, and `App\Support\ConfirmStep` the one source of a confirm step (its copy, form, fields, ids and routes) for its page, its dialog, its trigger and the web Form Requests' redirects | Decided |
 | D-04 | Database: SQLite by Default, Portable Schema | WAL, `busy_timeout` 5000, foreign keys on; in-memory for tests; no raw SQL except the history triggers | Decided |
-| D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed by hand: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
-| D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the hand-transcribed `tests/Fixtures/lifecycle.php` | Decided |
+| D-05 | Official Lifecycle: Five States, Six Edges, Seven Rules | The brief's table, transcribed independently: assigned-agent rules on every agent edge, Start Work also assigning an unassigned request (row 1), and requester Confirm Resolution and Reopen Request on their own resolved requests; `closed` is the only final state; no cancellation | Confirmed by Sam (2026-12-07, when Sam supplied the table; the provisional lifecycle Sam confirmed on 2026-12-06 is never built) |
+| D-06 | Lifecycle as Typed Code with an Independent Test Fixture | Only `ServiceRequestState` and `Lifecycle` name state pairs; tests compare against the independently transcribed `tests/Fixtures/lifecycle.php` | Decided |
 | D-07 | Only the Assigned Agent Makes Agent Changes, and Start Work Assigns an Unassigned Request | Other agents get 403 `not_assignee` and must Take Over first; Start Work on an unassigned New request assigns it to the agent who starts it (the brief's row 1); Assign to Me stays for assigning without starting | Confirmed by Sam (2026-12-06; row 1 confirmed 2026-12-07) |
 | D-08 | Assignment Is a Field: Assign to Me and Explicit Take Over | `assigned_agent_id`; both through `PUT .../assignee`; Take Over has a confirm step; no unassign in v1 | Decided |
 | D-09 | Append-Only History Written in the Same Transaction | `created`, `assignee_changed`, `state_changed`; model guard, no routes, SQLite triggers | Decided |
@@ -145,7 +147,7 @@ Below a 10-hour time box the plan drops further scope but keeps the official lif
 | D-24 | Demo Accounts Panel on Sign In (Local Only) | Posts to `POST /sign-in`; needs `demo.show_accounts` and the `local` environment | Confirmed by Sam (2026-12-06) |
 | D-25 | Testing: Pest 4, In-Memory SQLite, Brief Tests in the Brief's Words | `tests/Feature/Brief/BriefMinimumTest.php`; groups `brief` and `f1` to `f10` | Decided |
 | D-26 | Quality Gates: Larastan Level 8, Pint, 85% Coverage | No baseline; coverage on `app/`, enforced from M5 | Decided |
-| D-27 | Documentation: README First, OpenAPI 3.1 File, No Postman Collection | `docs/api/openapi.yaml` waits in the post-Must queue | Decided |
+| D-27 | Documentation: README First, OpenAPI 3.1 File, No Postman Collection | `docs/api/openapi.yaml`, a post-Must queue item, built 2026-12-07 | Decided |
 | D-28 | Delivery: Composer Scripts, Docker Alternative, GitHub Actions | See [Developer Experience](#developer-experience) | Decided |
 | D-29 | Lists: One Role-Scoped Page, 15 per Page, Newest Activity First | `GET /requests` is My Requests or Request Queue; the API returns 400 for invalid filters | Decided |
 | D-30 | Server-Side Validation UX with an Error Summary | `novalidate` forms; server messages only; error summary focused on load | Decided |
@@ -173,7 +175,7 @@ Sam confirmed all seven on 2026-12-06, choosing the recommended option each time
 ### Consequential Trade-Offs
 
 - **D-03:** every rule is enforced once and channel parity is structural (R7.10); a UI consuming the API would add the SPA cookie dance, `innerHTML` risk and more code.
-- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed by hand from the brief's verbatim table in the [Requirements Review](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03's rule table or the code, so a misreading of the brief in 03 fails as well. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for seven rules) were rejected.
+- **D-06:** Larastan catches typos in typed references, and a wrong rule cannot pass its own test because the fixture is transcribed independently from the brief's verbatim table in the [Requirements Review](01-requirements-review.md#lifecycle-table-supplied-2026-12-07), never from 03's rule table or the code, so a misreading of the brief in 03 fails as well. Database tables, an untyped `config/lifecycle.php` and symfony/workflow or spatie/laravel-model-states (a dependency for seven rules) were rejected.
 - **D-08 and D-10:** a field keeps assigning separate from moving, and Take Over prevents deadlock when the assigned agent is away. Compare-and-swap is portable, whereas `lockForUpdate()` is a no-op on SQLite.
 - **D-09:** the query builder bypasses model guards, so SQLite triggers back them up; hash-chained or WORM history was judged disproportionate.
 - **D-21:** changing the hash driver after users exist breaks sign-in under `HASH_VERIFY`, so the literal `'argon2id'` lands before the first seed.
@@ -229,7 +231,7 @@ Versions were resolved on Packagist and in a scratch install on 2026-12-06. Cons
 flowchart TB
     Browser["Browser: Blade pages, session cookie, CSRF token"] --> Web["Web controllers"]
     Client["API client: curl or Postman, bearer token"] --> Api["API v1 controllers"]
-    Web --> Shared["Form Requests and ServiceRequestPolicy (shared)"]
+    Web --> Shared["Form Requests (one set of rules and messages) and ServiceRequestPolicy (shared)"]
     Api --> Shared
     Shared --> Actions["Actions: SubmitServiceRequest, AssignServiceRequest, TransitionServiceRequest"]
     Actions --> Lifecycle["Lifecycle and ServiceRequestState: the rules as data"]
@@ -275,36 +277,62 @@ Middleware order: `AssignCorrelationId`, `SecurityHeaders`, the `web` or `api` g
 ```text
 utsc-service-request-tracker/
 ├── .claude/           skills/uoft-brand: SKILL.md and reference/ (brand rules) | scripts/contrast.php (contrast checker)
-├── .github/           dependabot.yml | guards/{weak-crypto, tls-off}.txt | workflows/ci.yml
+├── .github/           dependabot.yml (Composer, GitHub Actions and Docker) | guards/{weak-crypto, tls-off}.txt | workflows/ci.yml
 ├── app/
 │   ├── Actions/       SubmitServiceRequest (creates the request in the initial state plus the `created` entry)
 │   │                  | AssignServiceRequest (Assign to Me and Take Over; compare-and-swap; `assignee_changed` entry)
 │   │                  | TransitionServiceRequest (the only writer of `state`; compare-and-swap; `state_changed` entry, after an `assignee_changed` entry when Start Work assigns)
-│   ├── Enums/         Category | ErrorCode | HistoryEvent | Priority | Role | ServiceRequestState (the five states)
+│   ├── Database/      SQLiteConnection (takes the write lock when a transaction begins on PHP 8.3, as IMMEDIATE does on 8.4+)
+│   ├── Enums/         AssignedFilter (the list's Assigned To filter) | Category | ErrorCode | HistoryEvent | Priority | Role
+│   │                  | ServiceRequestState (the five states)
 │   ├── Exceptions/    DomainRuleException (abstract) and seven subclasses, one per broken rule (403, 409 or 422)
+│   │                  | MalformedJsonException, InvalidQueryParameterException (400) | InvalidCredentialsException (401)
 │   ├── Http/          Controllers: HealthController | Auth/{Session, KeepAlive} | Web/{ServiceRequest, Assignee, Transition}
+│   │                  | Web/Fallback (any other web URL: the 404 page, or the router's 405) | Web/Concerns/ResolvesSignedInUser
 │   │                  | Api/V1/{Token, Me, Meta, ServiceRequest, History, Assignee, Transition}
 │   │                  Middleware: AssignCorrelationId | SecurityHeaders | ForceJsonResponse | RejectMalformedJson
-│   │                  Requests | Resources | Responses/ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
+│   │                  | RejectApiOptions (a plain OPTIONS on an API URL is the JSON 405)
+│   │                  Requests: StoreServiceRequestRequest | StoreTransitionRequest | UpdateAssigneeRequest (the API's)
+│   │                  | Web/ the same three for the web (each extends the shared one and adds only its redirect)
+│   │                  | Auth/SignInRequest | Api/IssueTokenRequest | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
+│   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token | Meta
+│   │                  Responses: ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)
+│   │                  | DomainRejectionRedirect (a web domain rejection back to the detail page) | ServerErrorPage (the web 500)
 │   ├── Lifecycle/     Lifecycle (the official rule table and queries) | TransitionRule (rule value object; permits())
 │   ├── Models/        User | ServiceRequest (number accessor, visibleTo scope) | HistoryEntry (append-only guard)
 │   ├── Policies/      ServiceRequestPolicy (viewAny | view | create | assign | transition)
-│   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding)
-│   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters
-│   ├── Support/       DisplayTime (Toronto display format without ICU) | LimiterKey (HMAC-SHA-256 limiter keys)
+│   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding,
+│   │                  view composers for the layouts' viewer and environment banner)
+│   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters (query(): the list
+│   │                  as read, the one source of the pagination links and the web's back link)
+│   │                  | ListHistoryEntries (a request's History with the people it names loaded)
+│   ├── Support/       AvailableActions (what a viewer may do now, from Lifecycle::availableTo() and the policy; web and API)
+│   │                  | ConfirmStep (one confirm step's copy, form, fields, ids and routes, for its S7 page, its dialog,
+│   │                  its trigger and the web Form Requests' redirects)
+│   │                  | CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
+│   │                  | ElementIds (the one source of the hint, error, radio and note id schemes and of the detail page's
+│   │                  two fixed form ids, change and assign-to-me) | EnumCodes (an enum's codes, listed for messages)
+│   │                  | ErrorStatus (an error page's status code, and which statuses are server failures: any 5xx but 503)
+│   │                  | LimiterKey (HMAC-SHA-256 limiter keys)
 │   └── View/          Components/Time.php (<x-time :at="$date" />)
-├── bootstrap/app.php  routing, middleware, exceptions (envelope, generic 500, correlation header)
+├── bootstrap/app.php  routing (the health path written once, $healthCheck = '/up'), middleware (trusted hosts, maintenance
+│                      mode with the health path exempt), exceptions (log events, reporting of server failures, web
+│                      renderers, envelope, generic 500, correlation header)
 ├── config/            app | auth | hashing (published) | sanctum | cors (published) | session | database | demo (new)
 ├── database/          factories | migrations: users (edited), cache, jobs, personal_access_tokens, service_requests,
 │                      history_entries, history triggers | seeders: DatabaseSeeder, DemoSeeder
-├── docker/            entrypoint.sh
+├── docker/            entrypoint.sh (the container's start: the .env and key on the app-data volume, migrate, seed, serve)
 ├── docs/              ai-usage-log.md | api/openapi.yaml | features | mockups | plans-and-milestones | wireframes
-├── lang/en/           actions | app | auth | errors | history | requests | transitions
-├── public/            css/{tokens, base, layout, components}.css | js/{session-timeout, confirm-dialog, submit-once}.js
-├── resources/views/   layouts | auth | service-requests | components | errors
+├── lang/en/           actions | app | auth | errors (domain rejections, :who phrases, policy denials, and the API envelope's copy under `api`)
+│                      | history | requests | transitions
+├── public/            css/{tokens, base, layout, components}.css
+│                      | js/{session-timeout, confirm-dialog, submit-once, focus-on-load, table-scroll}.js
+├── resources/views/   layouts | auth | service-requests (index, create, show, and confirm: the one S7 view) | errors
+│                      | components (confirm-step, confirm-trigger and confirm-dialog among them)
 ├── routes/            web | auth | api | console
-├── tests/             Pest.php | TestCase.php | Fixtures/lifecycle.php (TEST ORACLE) | Support | Arch | Unit | Feature
-└── (root)             .env.example | AGENTS.md, CLAUDE.md | compose.yaml, Dockerfile | composer.json, composer.lock
+├── tests/             Pest.php | TestCase.php | Fixtures/lifecycle.php (TEST ORACLE) | Arch | Unit | Feature
+│                      | Support (shared helpers, among them DetailPage, RequestGuards, IgnorePatterns and DockerIgnore)
+└── (root)             .dockerignore, .env.example | AGENTS.md, CLAUDE.md | compose.yaml, Dockerfile | composer.json, composer.lock
                        | phpstan.neon, phpunit.xml, pint.json | README.md
 ```
 
@@ -314,7 +342,7 @@ The test layout is in [Test Strategy](06-test-strategy.md); views and components
 
 | Rule (Feature) | Defined Once In | Enforced At | Drives |
 |---|---|---|---|
-| Fields (F2) | `StoreServiceRequestRequest` | Form Request, web and API | Error summary, field errors, API `errors` |
+| Fields (F2) | `StoreServiceRequestRequest` (the rules and messages in [04](04-api-design.md#submit-a-request)) | The shared Form Request, and the `Web\` class that extends it | Error summary, field errors, API `errors` |
 | Own vs all (F3) | `ServiceRequest::scopeVisibleTo()` | Route binding and `ListServiceRequests` | 404 for invisible requests; scoped lists |
 | Filter by state (F3) | `ServiceRequestFilters` | List query | Filter options from `ServiceRequestState::cases()` |
 | Who may act at all (F1) | `ServiceRequestPolicy` | Form Request `authorize()`, `can:` middleware | 403 pages and `forbidden` |
@@ -380,11 +408,12 @@ final class TransitionServiceRequest
 
 ### Docker Path
 
-For reviewers without PHP 8.3. It is not a production image, and as post-Must queue item 5 it is the first thing cut.
+For reviewers without PHP 8.3. It is not a production image. As post-Must queue item 5 it was the first thing the cut line would drop; it shipped on 2026-12-08. Its `docker-smoke` job ran once, on 2026-12-08 at `b13de79` (run 48036380290), and passed: it built the image and checked `/up`, Sign In, uid 10001, the 127.0.0.1 binding, `expose_php` and `zend.exception_ignore_args`. Sam then removed the job the same day ("no need to build Docker image"), so CI never builds an image. The Docker files are now checked only statically, by T-177's `.dockerignore` check and the `quality` job's TLS-off guard over the `Dockerfile` and `compose.yaml`; a reviewer who changes them runs `docker compose up --build` by hand.
 
-- `Dockerfile` from `php:8.3-cli-bookworm` with `composer:2`, running as uid 10001; `.dockerignore` keeps `.env`, `vendor` and the SQLite files out of the image.
-- `docker/entrypoint.sh` keeps the `.env` (and so the key) on the `app-data` volume, migrates, seeds once and serves; `compose.yaml` publishes `"127.0.0.1:8000:8000"` only.
-- Reviewer commands: `docker compose up --build`, then open `http://localhost:8000` | `docker compose run --rm app php artisan test` | reset with `docker compose down -v`, then `docker compose up`.
+- `Dockerfile` from `php:8.3-cli-bookworm` with `composer:2`, both base images pinned by digest on their own `FROM` lines (Dependabot moves the digests and keeps PHP on 8.3 and Composer on 2). It starts from PHP's `php.ini-production` and adds `expose_php = Off` and `zend.exception_ignore_args = On` ([Configuration Changes](05-security-and-privacy-design.md#configuration-changes-from-laravel-defaults)). The app runs as the user `app`, uid 10001 from one `ARG APP_UID`; the code belongs to root and is read-only to it, and it writes only to `storage`, `bootstrap/cache`, the test tools' `.temp` folders in `vendor` and `DATA_DIR` (`ENV DATA_DIR=/data`, where `compose.yaml` mounts the `app-data` volume).
+- `.dockerignore` carries every `.gitignore` pattern in Docker's syntax between its gitignore markers, so `.gitignore` stays the one source of what is left out (T-177 rebuilds the block and fails when the two differ), plus `.git`, SQLite files anywhere and scratch folders: no `.env` file, database, `vendor`, log or cache reaches the image, and everything a clone holds, tests included, does.
+- `docker/entrypoint.sh` keeps the `.env` (and so the key) on the `app-data` volume, beside the SQLite database; on the first start it makes the `.env` from `.env.example` and generates the key without printing it. On every start it migrates and seeds (DemoSeeder writes nothing once its data is in place, so a database rebuilt without `--seed` gets its data back), then serves. `compose.yaml` publishes `"127.0.0.1:8000:8000"` only and adds `init: true` (so Ctrl+C and `docker compose down` reach `php artisan serve`, which as process 1 would ignore them), `cap_drop: [ALL]` and `no-new-privileges:true`; it has no `environment` section, because a container variable would beat the ones `phpunit.xml` sets for the tests.
+- Reviewer commands: `docker compose up --build`, then open `http://localhost:8000` | `docker compose run --rm app php artisan test` | reset with `docker compose down -v`, then `docker compose up` (a new key too), or `docker compose exec app php artisan migrate:fresh --seed` while it runs (the key kept).
 
 ### Continuous Integration
 
@@ -393,11 +422,11 @@ For reviewers without PHP 8.3. It is not a production image, and as post-Must qu
 | Job | PHP | Does |
 |---|---|---|
 | `quality` | 8.3 | Composer validate and audit, Pint, Larastan, guard greps, a tracked-`.env` check, gitleaks over the full history |
-| `tests` | 8.3 from M0; 8.4 and 8.5 in the post-Must queue | The suite with no `.env`; the 85% coverage minimum on 8.3 from M5 |
-| `readme-smoke` | 8.3 (post-Must queue) | `composer setup`, then API and Sign In checks with the README's own demo credentials |
-| `docker-smoke` | n/a (ships with the Docker path) | Builds, waits for `/up`, loads Sign In, runs the tests in the container |
+| `tests` | 8.3 from M0; 8.4 and 8.5 from 2026-12-07 (post-Must queue) | The suite with no `.env`; on 8.3, `composer test:coverage`, so the 85% coverage minimum (from M5) is written once, in `composer.json`; random order on 8.4 and 8.5 |
+| `readme-smoke` | 8.3, from 2026-12-07 (post-Must queue) | `composer setup`, then API and Sign In checks with the README's own demo credentials |
+A fourth job, `docker-smoke`, ran once, on 2026-12-08 at `b13de79` (run 48036380290), and passed: it built the image and checked `/up`, Sign In, uid 10001, the 127.0.0.1 binding, `expose_php` and `zend.exception_ignore_args`, signed in through Sign In and ran the suite in the container. Sam removed it the same day, so CI never builds an image ([Docker Path](#docker-path)).
 
-Required checks: `quality` and the 8.3 `tests` leg from M0, the others once they exist. Dependabot runs weekly.
+Intended required checks: `quality` and the 8.3 `tests` leg from M0; `tests (8.4)`, `tests (8.5)` and `readme-smoke`, which run from 2026-12-07. None is enforced yet, because `main` has no branch protection; until Sam adds it, they are kept by convention ([Gates](06-test-strategy.md#gates)). Dependabot runs weekly.
 
 ## Risks and Mitigations
 
@@ -405,13 +434,13 @@ Likelihood and impact are planning estimates, before mitigation.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| The lifecycle is transcribed wrongly from the brief's table | Low | High | The table is quoted verbatim in 01; the fixture is transcribed by hand, apart from the rule files (D-06); T-013 compares the rules with the fixture and T-166 the README table |
+| The lifecycle is transcribed wrongly from the brief's table | Low | High | The table is quoted verbatim in 01; the fixture is transcribed independently (an isolated agent, then Sam's line-by-line review), apart from the rule files (D-06); T-013 compares the rules with the fixture and T-166 the README table |
 | The lifecycle changes after M1 (a clarified brief or a reviewer's request) | Low | Medium | Changing the Lifecycle (03): two rule files and the fixture, then seeds, copy and docs; no controller, policy, route, view logic or migration changes |
 | The build takes longer than the time available (GAP-3, Q-03; Sam has about 30 hours or more) | Medium | High | Must first in every milestone; the post-Must queue cut from the end; the cut line at hour 20 |
 | Reviewers expect AI disclosure that section 5 would have specified (GAP-2, Q-02; section 5 cannot be obtained) | Medium | Medium | Full disclosure: log and trailers from M0 (D-33); fixture and brief tests hand-written; the README AI Usage section says section 5 was not in the copy received |
 | Scope creep | High | Medium | The scope rule of thumb; the Out list in the README; Stretch only after everything in scope |
 | Laravel 13 behaviour changes in a minor release | Low | Medium | Verified on 13.45.0; `^13.45` floor and committed lockfile; Dependabot updates pass CI; T-033, T-133, T-173 and T-179 pin the behaviour relied on |
-| Reviewers lack PHP 8.3 with Argon2 support | Medium | High | Docker path; README prerequisites; `composer setup` fails fast without Argon2id. Docker is cut first, so M5 proves the native quick start on a fresh clone |
+| Reviewers lack PHP 8.3 with Argon2 support | Medium | High | Docker path (shipped 2026-12-08; its image built and passed `docker-smoke` once, and CI no longer builds it, so a change to the Docker files is checked by hand); README prerequisites; `composer setup` fails fast without Argon2id. Docker was the first thing the cut line would drop, so M5 also proves the native quick start on a fresh clone |
 | Reviewers expect 400 or 403 where the build uses 422 or 404 (Q-06; Sam confirmed 422 and 404) | Low | Low | The README Status Codes explain each choice; both are one-line switches |
 | The stack is not accepted (Q-07) | Low | High | Sam confirmed the stack on 2026-12-06 (D-01, D-02); fallback Vite + Tailwind 4 with Node |
 | The demo password appears in the Sign In page HTML (Q-10) | Low | Low | Fictional accounts; two guards (D-24), which Sam accepted on 2026-12-06 |
@@ -425,7 +454,7 @@ Per-heading content, the Brief Coverage skeleton and the Guided Tour are in [F10
 1. **Campus IT Service Request Tracker** (H1): summary and CI badge
 2. **Contents**
 3. **Quick Start (Native PHP)**
-4. **Quick Start (Docker)**, if the Docker path ships
+4. **Quick Start (Docker)**, written with the Docker path (shipped 2026-12-08)
 5. **Demo Accounts**
 6. **Brief Coverage**
 7. **Guided Tour**
@@ -444,7 +473,7 @@ The demo accounts, lifecycle and endpoint tables sit between HTML comment marker
 
 **Draft Architecture Overview Paragraph:**
 
-> The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same Form Requests for validation, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
+> The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same validation rules and messages, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
 
 ## AI Usage Approach
 
@@ -452,11 +481,11 @@ The aim is an honest, specific README AI Usage section that is quick to write. S
 
 1. **Log from day one** in [`docs/ai-usage-log.md`](../ai-usage-log.md): one row per significant AI-assisted step (Date | Tool and Model | Task | AI Output Used For | Decision | How Verified | Commit). Decision is Accepted, Changed or Rejected; How Verified names the evidence, such as a test ID or a Packagist lookup.
 2. **Commit trailers:** AI-assisted commits end with a `Co-Authored-By:` trailer naming the assistant; fully hand-written commits carry none.
-3. **By hand:** `tests/Fixtures/lifecycle.php`, the three brief tests, `app/Lifecycle/Lifecycle.php`, the actions, the policy and the sign-in and token controllers, marked "Hand-written" or "Reviewed line by line" in the log.
+3. **By hand or reviewed line by line:** the three brief tests, written by hand by Sam; `tests/Fixtures/lifecycle.php`, drafted by an isolated agent and reviewed line by line by Sam (Sam's choice on 2026-12-07); and `app/Lifecycle/Lifecycle.php`, the actions, the policy and the sign-in and token controllers. Each is marked "Hand-written" or "Reviewed line by line" in the log.
 4. **Checks:** the suite and CI gates, Larastan level 8, the Guided Tour and probe list, a Packagist check of every AI-suggested package, and no generated code merged unread.
 5. **Data shared:** no secrets, real credentials or real personal data; the only credential AI tools see is the published demo password, and the `.env` file is never shared.
 6. **README structure** (H3 headings): Tools Used | What AI Helped With | What I Wrote or Reviewed by Hand | How I Checked AI Output | Data Shared with AI Tools. A one-sentence introduction says the copy of the brief received did not include section 5; there is no placeholder.
-7. **Without section 5:** the plan keeps its own safeguards: the hand-written parts in item 3, full disclosure, and no code that Sam could not explain line by line to reviewers.
+7. **Without section 5:** the plan keeps its own safeguards: the parts in item 3, full disclosure, and no code that Sam could not explain line by line to reviewers.
 8. **Assistant guidance:** `AGENTS.md` (with `CLAUDE.md` pointing to it) records the conventions AI tools must follow and sends styling work to the uoft-brand skill (`.claude/skills/uoft-brand/`, ported from the Call Stipends project with its contrast checker); AI Usage discloses both.
 
 ## Future Improvements
@@ -474,9 +503,9 @@ The seed list for What I Would Improve with More Time, in priority order; the RE
 9. **Triage edits to category and priority,** recorded in History as `field_changed` entries.
 10. **Reports:** volume, time to resolve, reopen rate.
 11. **API maturity:** RFC 9457 problem details, `Idempotency-Key`, `ETag` with `If-Match` (crypto choices as in [Stretch](#stretch) item 11), OpenAPI contract tests.
-12. **Accessibility:** stacked cards on phones and automated axe checks in CI.
+12. **Accessibility:** stacked cards on phones, a second skip link past the Request Queue filters (Sam, 2026-12-08: not now) and automated axe checks in CI.
 13. **Data protection:** an information risk assessment (uoft.me/Information-Risk-Assessment), a retention schedule, deactivating rather than deleting users, tamper-evident history (entries signed with Ed25519).
 14. **Production hardening:** managed PostgreSQL with least-privilege grants and history triggers, HTTPS with HSTS, a `__Host-` session cookie, PHP 8.4 or later, central logging with alerts, CSP reporting.
-15. **Wider CI:** MySQL and PostgreSQL jobs, a Docker job, browser and mutation testing, an SBOM.
+15. **Wider CI:** MySQL and PostgreSQL jobs, browser and mutation testing, an SBOM.
 16. **A French interface.**
 17. **U of T or UTSC logos and a self-hosted Trade Gothic Next,** once IITS approves logo use and a font licence allows self-hosting: the interface already uses the U of T colours (D-34), and the CSP allows fonts only from the app itself.

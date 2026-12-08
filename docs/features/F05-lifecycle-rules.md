@@ -11,7 +11,7 @@
 - The server enforces the lifecycle for web and API alike: an allowed (from, to, role) rule succeeds with exactly one `state_changed` entry (after an `assignee_changed` entry when Start Work assigns an unassigned request); anything else is rejected and nothing is written.
 - The lifecycle is the brief's table, which Sam supplied on 2026-12-07 (D-05): five states, six allowed pairs, seven rules, homed in [03 Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md).
 - Rejections are specific (409 `invalid_transition` or `stale_state`, 403 `forbidden` or `not_assignee`, 422 for a missing required note) and name the request and its current state.
-- Rules are defined once (`ServiceRequestState` plus `Lifecycle`) and checked against a hand-written test fixture.
+- Rules are defined once (`ServiceRequestState` plus `Lifecycle`) and checked against an independently transcribed test fixture.
 - Two of the brief's three mandatory tests live here: T-001 (a valid transition succeeds) and T-002 (an invalid transition is rejected).
 
 ## The Brief Says
@@ -43,7 +43,7 @@ Types: E explicit | I implicit | Constraint (a project constraint, not required 
 |---|---|---|---|
 | R5.1 | "Enforce the allowed state transitions in the table below on the server" | E | Every allowed (from, to, role) rule succeeds through the UI and the API for a permitted actor: 200, state saved, one `state_changed` entry (plus an `assignee_changed` entry first when Start Work assigns an unassigned request, R4.9). |
 | R5.2 | "Any other transition must be rejected" | E | Every pair not in the table (same state, skipping ahead, unlisted backward moves, anything out of a final state) is rejected through the UI and the API; state unchanged; no history entry. |
-| R5.3 | "with a clear error" | E | Rejections name the request and its current state; for a pair that is not allowed from a non-final state, the message also names the requested state and the allowed next states (exact copy in [Validation and Errors](#validation-and-errors)). API 409 `invalid_transition` bodies always carry `current_state`, `requested_state` and `allowed_next_states`; the UI shows the message in the error summary on the detail page. |
+| R5.3 | "with a clear error" | E | Rejections name the request and its current state; for a pair of two different states that is not allowed from a non-final state, the message also names the requested state and the allowed next states. A same-state pair gets ":number is already :state." (Closed to Closed included) and any other change out of Closed gets the final-state message; neither lists the allowed next states (exact copy in [Validation and Errors](#validation-and-errors)). API 409 `invalid_transition` bodies always carry `current_state`, `requested_state` and `allowed_next_states`; the UI shows the message in the error summary on the detail page. |
 | R5.4 | (unknown states) | I | A `to_state` that is not a state code ("banana", "In Progress") returns 422 `validation_failed` listing the valid codes. |
 | R5.5 | (single source) | I | Rules are defined once (`ServiceRequestState` plus `Lifecycle`); buttons, API `actions`, filter options and enforcement derive from them; no controller or view keeps a copy. |
 | R5.6 | (out-of-date requests) | I | A change based on a stale state (`expected_state` mismatch or a lost compare-and-swap) returns 409 `stale_state`; no double change; no duplicate history. |
@@ -82,11 +82,11 @@ Only `app/Enums/ServiceRequestState.php` and `app/Lifecycle/Lifecycle.php` name 
 
 ### The Independent Fixture (D-06)
 
-`tests/Fixtures/lifecycle.php` is transcribed by hand, never generated from application code, so a wrong rule cannot pass its own test. Its `allowed` rows are `[from, to, actor, note_required]` with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` (rule 1) or `any_agent` (unused by the official table). Shape, transcription rules and datasets: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#test-oracle).
+`tests/Fixtures/lifecycle.php` is transcribed independently from the brief's table (drafted by an isolated agent and reviewed line by line by Sam), never generated from application code, so a wrong rule cannot pass its own test. Its `allowed` rows are `[from, to, actor, note_required]` with actor `requester`, `assigned_agent`, `assigned_agent_or_any_if_unassigned` (rule 1) or `any_agent` (unused by the official table). Shape, transcription rules and datasets: [06 Test Strategy](../plans-and-milestones/06-test-strategy.md#test-oracle).
 
 ### Changing the Lifecycle
 
-The official table was applied before M1 (2026-12-07). If the lifecycle ever changes, follow [Changing the Lifecycle](../plans-and-milestones/03-domain-and-data-design.md#changing-the-lifecycle): transcribe the change into the fixture by hand, run `composer test -- --group=f5`, edit `ServiceRequestState` and `Lifecycle`, then the seeds, copy, README and docs; no controller, policy, route, view logic or migration changes (about two hours).
+The official table was applied before M1 (2026-12-07). If the lifecycle ever changes, follow [Changing the Lifecycle](../plans-and-milestones/03-domain-and-data-design.md#changing-the-lifecycle): transcribe the change into the fixture independently (by hand, or by an isolated agent, then reviewed line by line by Sam), run `composer test -- --group=f5`, edit `ServiceRequestState` and `Lifecycle`, then the seeds, copy, README and docs; no controller, policy, route, view logic or migration changes (about two hours).
 
 ## Screens and Copy
 
@@ -107,7 +107,7 @@ The official table was applied before M1 (2026-12-07). If the lifecycle ever cha
 
 Home: [04 API Design](../plans-and-milestones/04-api-design.md).
 
-`to_state` (`required`, `Rule::enum(ServiceRequestState::class)`): "Choose the state to move this request to." when missing, otherwise "Choose a valid state: new | in_progress | on_hold | resolved | closed." `expected_state` (`nullable`, same enum): "Choose a valid expected state: new | in_progress | on_hold | resolved | closed." Note length and characters: [F06 History](F06-history.md#validation-and-errors).
+`to_state` (`required`, `Rule::enum(ServiceRequestState::class)`): "Choose the state to move this request to." when missing or empty (`""` becomes null), otherwise "Choose a valid state: new | in_progress | on_hold | resolved | closed." `expected_state` (`nullable`, same enum): "Choose a valid expected state: new | in_progress | on_hold | resolved | closed." Note length and characters: [F06 History](F06-history.md#validation-and-errors).
 
 | Rules | Where the Note Is Typed | Required-Note Error (422 on `note`) |
 |---|---|---|
@@ -157,7 +157,7 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 - `skipping a step`: a New request assigned to Avery, `{"to_state": "resolved", "note": "Done."}` → 409 `invalid_transition`, "SR-000N cannot move from New to Resolved. Allowed next states: In Progress.", `allowed_next_states` `["in_progress"]`.
 - Both: state, assigned agent, `updated_at` and history count unchanged after `travel(5)->minutes()`; no `exception`, `file`, `line` or `trace` keys; `correlation_id` equals `X-Correlation-ID`.
 
-**Web twins** (WEB; Must, M4): T-004 `a valid transition succeeds in the web UI` shows "SR-000N is now resolved. The requester can confirm the fix or reopen it.", the Resolved badge and the note in History; T-005 `an invalid transition is rejected in the web UI` forges `closed` on a New request assigned to Avery and shows the 409 message in the error summary, writing nothing.
+**Web twins** (WEB; Must, M4): T-004 `a valid transition succeeds in the web UI` shows "SR-000N is now resolved. The requester can confirm the fix or reopen it.", the Resolved badge and the note in History; T-005 `an invalid transition is rejected in the web UI` forges `closed` on a New request assigned to Avery and, after the redirect to the detail page, shows the `invalid_transition` message in the error summary, writing nothing. The twins carry `brief` and their feature groups (T-004 `f4`, `f5`, `f6`; T-005 `f5`), not `f9`.
 
 ### Other Tests
 
@@ -176,7 +176,7 @@ Both are in `tests/Feature/Brief/BriefMinimumTest.php` (groups `brief`, `f9` and
 
 ## Definition of Done
 
-- [ ] Fixture transcribed by hand with its source in the header; T-010 and T-013 red before the rule files turn them green; T-016, T-017, T-033, T-036 and T-173 green (M1).
+- [ ] Fixture transcribed independently with its source in the header; T-010 and T-013 red before the rule files turn them green; T-016, T-017, T-033, T-036 and T-173 green (M1).
 - [ ] T-001, T-002, T-020, T-021, T-023, T-025, T-028 and T-195 green; rejections write nothing (M3).
 - [ ] T-004, T-005 and T-144 green; rejections reach the error summary with typed notes kept (M4).
 - [ ] Messages match [Validation and Errors](#validation-and-errors) word for word; error bodies carry no debug keys.

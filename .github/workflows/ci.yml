@@ -33,7 +33,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
-          extensions: ctype, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, tokenizer, xml, xmlwriter
+          extensions: &php-extensions ctype, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, tokenizer, xml, xmlwriter
           coverage: none
           tools: composer:v2
 
@@ -92,7 +92,7 @@ jobs:
           guard "Inline event handler attribute in a view" -rnP -e '<[^>]*\son[a-z]+\s*=' -- resources/views
           guard "Inline style attribute in a view" -rnP -e '<[^>]*\sstyle\s*=' -- resources/views
           guard "Weak cryptography (patterns in .github/guards/weak-crypto.txt)" -rniE -f .github/guards/weak-crypto.txt -- app bootstrap config database routes
-          guard "TLS verification turned off (patterns in .github/guards/tls-off.txt)" -rniE -f .github/guards/tls-off.txt -- app bootstrap config database routes docker .github/workflows composer.json
+          guard "TLS verification turned off (patterns in .github/guards/tls-off.txt)" -rniE -f .github/guards/tls-off.txt -- app bootstrap config database routes docker Dockerfile compose.yaml .github/workflows composer.json
           guard "A committed ->only() call: CI runs Pest with --ci, which ignores it" -rnE -e '->only\(' -- tests
 
           status=0
@@ -125,8 +125,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PHP 8.4 and 8.5 legs join with the post-Must queue.
-        php: ['8.3']
+        # 8.3 measures coverage; 8.4 and 8.5 run the suite in random order.
+        php: ['8.3', '8.4', '8.5']
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,8 +137,8 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          extensions: ctype, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, tokenizer, xml, xmlwriter
-          coverage: pcov
+          extensions: *php-extensions
+          coverage: ${{ matrix.php == '8.3' && 'pcov' || 'none' }}
           tools: composer:v2
 
       # No .env and no key:generate, exactly as on a fresh clone (R9.5). Keep the
@@ -147,16 +147,170 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      # Pest runs directly, not through php artisan test: artisan does not know
-      # --ci, stops reading its own options there and silently drops --coverage
-      # and --min. Until M5 this step reports coverage; M5 appends --min=85.
-      - name: Run the test suite with coverage
-        run: vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml
+      # The coverage minimum is written once, as the --min of composer.json's
+      # test:coverage script, so CI and `composer test:coverage` cannot disagree.
+      # Composer appends these arguments after the script's own --coverage and
+      # --min, so php artisan test reads both before it reaches --ci, which it
+      # does not know: it stops reading its own options there and passes the rest
+      # on to Pest. A --coverage or --min written after --ci would be dropped
+      # without a word. PCOV measures the coverage; the script's XDEBUG_MODE does
+      # nothing here.
+      - name: Run the test suite with the coverage minimum (composer test:coverage)
+        if: matrix.php == '8.3'
+        run: composer test:coverage -- --ci --parallel --log-junit=junit.xml
+
+      # Random order finds tests that depend on one another. Pest prints the
+      # "Random Order Seed"; add --random-order-seed=<seed> to replay a failure.
+      - name: Run the test suite in random order
+        if: matrix.php != '8.3'
+        run: vendor/bin/pest --ci --parallel --order-by=random
 
       - name: Upload the JUnit report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.php == '8.3' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-php-${{ matrix.php }}
           path: junit.xml
           if-no-files-found: ignore
+
+  # The README's native Quick Start on a fresh runner, then the checks a reviewer
+  # makes by hand, with the README's own demo credentials.
+  readme-smoke:
+    name: readme-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SMOKE_HOST: 127.0.0.1
+      SMOKE_PORT: '8000'
+      SMOKE_UP_SECONDS: '30'
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: *php-extensions
+          coverage: none
+          tools: composer:v2
+
+      # As the Quick Start says: installs, creates .env from .env.example,
+      # generates a key, then builds and seeds database/database.sqlite.
+      - name: Run composer setup
+        run: composer setup
+
+      # A second fresh build on the same file database proves that seeding repeats.
+      - name: Rebuild and seed the database again
+        run: php artisan migrate:fresh --seed
+
+      # The server keeps running for the steps below; the runner stops it when the
+      # job ends.
+      - name: Start the app in the background
+        run: |
+          nohup php artisan serve --host="$SMOKE_HOST" --port="$SMOKE_PORT" --no-reload > "$RUNNER_TEMP/serve.log" 2>&1 &
+
+      - name: Wait for /up
+        run: |
+          for attempt in $(seq 1 "$SMOKE_UP_SECONDS"); do
+            if curl -fs --max-time 5 -o /dev/null "http://$SMOKE_HOST:$SMOKE_PORT/up"; then
+              echo "The app answered /up after $attempt attempt(s)."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::The app did not answer /up after $SMOKE_UP_SECONDS attempts, a second apart"
+          exit 1
+
+      # The first Requester row between the demo-accounts markers, found by column
+      # name, so the workflow never repeats the README's credentials.
+      - name: Read the first demo requester from the README
+        run: |
+          row=$(awk -F'|' '
+            function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+            /<!-- demo-accounts:start -->/ { inside = 1; next }
+            /<!-- demo-accounts:end -->/ { exit }
+            !inside || substr($0, 1, 1) != "|" { next }
+            !header { for (i = 2; i < NF; i++) column[trim($i)] = i; header = 1; next }
+            trim($column["Role"]) == "Requester" { print trim($column["Name"]) "\t" trim($column["Email"]) "\t" trim($column["Password"]); exit }
+          ' README.md)
+          IFS=$'\t' read -r name email password <<< "$row"
+          if [ -z "$name" ] || [ -z "$email" ] || [ -z "$password" ]; then
+            echo "::error::README.md has no Requester row with a name, an email and a password between the demo-accounts markers"
+            exit 1
+          fi
+          {
+            echo "SMOKE_NAME=$name"
+            echo "SMOKE_EMAIL=$email"
+            echo "SMOKE_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+          echo "First demo requester: $name ($email)"
+
+      - name: Get an API token and list the requester's requests
+        run: |
+          api="http://$SMOKE_HOST:$SMOKE_PORT/api/v1"
+          body=$(php -r 'echo json_encode(["email" => getenv("SMOKE_EMAIL"), "password" => getenv("SMOKE_PASSWORD"), "device_name" => "readme-smoke"], JSON_THROW_ON_ERROR);')
+
+          status=$(curl -sS -o "$RUNNER_TEMP/token.json" -w '%{http_code}' -X POST "$api/tokens" \
+            -H 'Accept: application/json' -H 'Content-Type: application/json' --data-binary "$body")
+          if [ "$status" != 201 ]; then
+            echo "::error::POST /api/v1/tokens answered $status, not 201"
+            cat "$RUNNER_TEMP/token.json"
+            echo
+            exit 1
+          fi
+          token=$(php -r 'echo json_decode(stream_get_contents(STDIN), true)["data"]["token"] ?? "";' < "$RUNNER_TEMP/token.json")
+          rm "$RUNNER_TEMP/token.json"
+          if [ -z "$token" ]; then
+            echo "::error::POST /api/v1/tokens answered 201 with no data.token"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+
+          status=$(curl -sS -o "$RUNNER_TEMP/requests.json" -w '%{http_code}' "$api/requests" \
+            -H 'Accept: application/json' -H "Authorization: Bearer $token")
+          if [ "$status" != 200 ]; then
+            echo "::error::GET /api/v1/requests answered $status, not 200"
+            cat "$RUNNER_TEMP/requests.json"
+            echo
+            exit 1
+          fi
+          # shellcheck disable=SC2016 # The single quotes hold PHP code, not shell.
+          count=$(php -r '$data = json_decode(stream_get_contents(STDIN), true)["data"] ?? null; echo is_array($data) && array_is_list($data) ? count($data) : 0;' < "$RUNNER_TEMP/requests.json")
+          if [ "$count" -lt 1 ]; then
+            echo "::error::GET /api/v1/requests answered 200 with an empty or missing data list"
+            exit 1
+          fi
+          echo "GET /api/v1/requests listed $count requests for $SMOKE_EMAIL."
+
+      # Checks the GET response and the HEAD response (curl -I) for the header.
+      - name: Check Sign In and the absent X-Powered-By header
+        run: |
+          url="http://$SMOKE_HOST:$SMOKE_PORT/sign-in"
+          status=$(curl -sS -o /dev/null -D "$RUNNER_TEMP/sign-in-get.headers" -w '%{http_code}' "$url")
+          if [ "$status" != 200 ]; then
+            echo "::error::GET /sign-in answered $status, not 200"
+            exit 1
+          fi
+          curl -fsSI "$url" > "$RUNNER_TEMP/sign-in-head.headers"
+
+          # grep exits 1 for no match; a match (0) or an error (2) fails the step.
+          grep_status=0
+          grep -i '^x-powered-by:' "$RUNNER_TEMP/sign-in-get.headers" "$RUNNER_TEMP/sign-in-head.headers" || grep_status=$?
+          if [ "$grep_status" -ne 1 ]; then
+            echo "::error::/sign-in sends an X-Powered-By header, or its headers could not be read"
+            exit 1
+          fi
+          echo "GET /sign-in answered 200, and neither GET nor HEAD sent X-Powered-By."
+
+      - name: Show the server and Laravel logs
+        if: failure()
+        run: |
+          echo "::group::php artisan serve"
+          cat "$RUNNER_TEMP/serve.log" || true
+          echo "::endgroup::"
+          echo "::group::storage/logs"
+          tail -n 200 storage/logs/*.log || true
+          echo "::endgroup::"

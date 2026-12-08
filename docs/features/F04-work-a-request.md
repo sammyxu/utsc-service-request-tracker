@@ -1,6 +1,6 @@
 # F04 | Work a Request
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M1, M3, M4 | **Requirements:** R4.1 to R4.9
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M1, M3, M4 | **Requirements:** R4.1 to R4.9
 
 > **Settled 2026-12-06:** D-15 and D-16 (422 for invalid fields; 404 for another requester's request; Q-06)
 
@@ -63,7 +63,7 @@ Types: E explicit | I implicit | A assumption (documented in the README).
 - **R4.4:** **Given** SR-0015 is In Progress and assigned to Alex Agent, **when** Avery opens it, **then** there are no state buttons, only the notice and Take Over. **When** Avery confirms Take Over ("Yes, Take Over"), **then** the page shows "SR-0015 is now assigned to you instead of Alex Agent." and History adds "Took over the request from Alex Agent." Without `take_over_from`, the API returns 409 `already_assigned`.
 - **R4.5:** **Given** SR-0020 is assigned to Avery, **when** Avery chooses Start Work, then Resolve Request without a note, **then** the second change is refused with "Enter a note explaining what was done to resolve the request." and nothing is written. With a note, the page shows "SR-0020 is now resolved. The requester can confirm the fix or reopen it."
 - **R4.7:** **When** Avery sends `POST .../transitions` with `to_state` `resolved` for SR-0015, **then** the response is 403 `not_assignee` "Only the assigned agent can change the state of SR-0015. It is assigned to Alex Agent. Take it over if you need to work on it." For SR-0017, New and assigned to Avery, Alex Agent's Start Work gets 403 `not_assignee` "Only the assigned agent can change the state of SR-0017. It is assigned to Avery Agent. Take it over if you need to work on it."
-- **R4.8:** **Given** SR-0004 is Closed, **when** an agent opens it, **then** there are no buttons, only the notice "No further changes can be made.", and `PUT .../assignee` returns 409 `request_in_final_state` "SR-0004 is Closed, a final state, so its assignment cannot change."
+- **R4.8:** **Given** SR-0004 is Closed, **when** an agent opens it, **then** there is no Actions section and the status line alone says "This request is closed. No further changes can be made." (DP-09, settled 2026-12-08), and `PUT .../assignee` returns 409 `request_in_final_state` "SR-0004 is Closed, a final state, so its assignment cannot change."
 
 ## Rules and Behaviour
 
@@ -94,10 +94,10 @@ Every rule 1 case (unassigned, already yours, someone else's, two agents at once
 Full copy: [S6](../wireframes/S6-request-detail-agent.md), [S7](../wireframes/S7-confirm-steps.md) and [S9](../wireframes/S9-messages-and-session-warning.md).
 
 - **[S6 Request Detail, Agent View](../wireframes/S6-request-detail-agent.md)**, actions by situation:
-  - Unassigned (always New): the shared form with the Note field and Start Work (primary, hint "Starting work assigns this request to you."), then, below a divider, Assign to Me (secondary, hint "Assigns this request to you without starting work."), a `PUT` form to `requests.assignee.update` that posts nothing else.
+  - Unassigned (always New): the shared form with the Note field and Start Work (primary, hint "Starting work assigns this request to you."), then, below a divider, Assign to Me (secondary, hint "Assigns this request to you without starting work."), a `PUT` form to `requests.assignee.update` that posts only `form_id` `assign-to-me` (DP-08).
   - Assigned to me: one form (`form_id` `change`, hidden `expected_state`) with the Note field and a button per non-final change, such as `<button name="to_state" value="resolved">Resolve Request</button>`; the primary is Start Work, Resolve Request or Resume Work. In Resolved there is no shared form: Close Request (secondary) opens a confirm step, and agents have no Reopen Request.
   - Note hint: "The requester can see this note. Required for: Put on Hold | Resolve Request. Up to 2,000 characters." The list is computed and omitted when empty.
-  - Another agent's request: "Only the assigned agent can change the state of this request." and Take Over (primary). Closed: "No further changes can be made."
+  - Another agent's request: "Only the assigned agent can change the state of this request." and Take Over (primary). Closed: no Actions section; the status line says "This request is closed. No further changes can be made."
 - **[S7](../wireframes/S7-confirm-steps.md) Take Over step:** heading "Take Over This Request?"; body ":number is assigned to :agent. Taking over assigns it to you and is recorded in the history."; field "Note (Optional)"; "Yes, Take Over", then "Go Back". It posts hidden `take_over_from` and `form_id` `take-over` to `requests.assignee.update`. The agent's Close step: [F05](F05-lifecycle-rules.md#screens-and-copy).
 - **Messages ([S9](../wireframes/S9-messages-and-session-warning.md)):** ":number is now assigned to you." | ":number is now assigned to you instead of :agent." | ":number is now assigned to you and in progress." | ":number moved from :from to :to." | ":number is now on hold." | ":number is now resolved. The requester can confirm the fix or reopen it." | ":number has been reopened and is back in progress." | ":number is now closed."
 
@@ -111,7 +111,7 @@ Contract: [04 API Design](../plans-and-milestones/04-api-design.md#endpoints) an
 | POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 |
 
 - **Bodies:** `PUT .../assignee` takes an optional `take_over_from` (the id of the agent you are taking over from) and `note` (up to 2,000 characters); `agent_id` is ignored. Transitions take `to_state`, `note` and `expected_state` ([F05](F05-lifecycle-rules.md#api)).
-- **Responses:** 200 with the updated request, its `history` and the caller's `actions` (`assign_to_me`, `take_over`, `transitions`). Errors use the [envelope](../plans-and-milestones/04-api-design.md#error-envelope), with `assigned_agent` (no `email`) on `already_assigned`.
+- **Responses:** 200 with the updated request, its `history` and the caller's `actions` (`assign_to_me`, `take_over`, `transitions`). Errors use the [envelope](../plans-and-milestones/04-api-design.md#error-envelope), with `assigned_agent` (no `email`) on `already_assigned` and `not_assignee` (DP-06).
 
 ## Data
 
@@ -122,12 +122,12 @@ Writes go only through `AssignServiceRequest` and `TransitionServiceRequest` ([0
 
 ## Validation and Errors
 
-Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` serves web and API; its `authorize()` denial carries "Only agents can assign requests."
+Home: [04 Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages); transition fields and required notes: [F05](F05-lifecycle-rules.md#validation-and-errors). `UpdateAssigneeRequest` is the shared class the API uses, and the one in `App\Http\Requests\Web` extends it, inheriting its rules, messages and `authorize()` and adding only its redirect (see [Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)); its `authorize()` denial carries "Only agents can assign requests."
 
 | Field | Rules | Messages |
 |---|---|---|
-| `take_over_from` | `nullable`, `integer` | "Enter the ID of the agent you are taking over from." |
-| `note` | `nullable`, `string`, `max:2000`, control-character rule | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+| `take_over_from` | `bail`, `nullable`, `numeric`, `integer` (a JSON `true` is refused, never read as 1) | "Enter the ID of the agent you are taking over from." (`numeric` and `integer`) |
+| `note` | `bail`, `nullable`, `string`, `max:2000`, control-character rule (CRLF normalized to LF) | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 
 | Code (Status) | Situation | Message |
 |---|---|---|
@@ -167,7 +167,7 @@ Run `composer test -- --group=f4`; catalogue: [06](../plans-and-milestones/06-te
 | T-144 | WEB | M4 | exactly the allowed actions per state and viewer |
 | T-146 | WEB | M4 | Assign to Me through the form |
 
-**Should:** T-014 (U, `availableTo()`) | T-041 (API, no-op) | T-043 (API, `agent_id` ignored) | T-046 (API, `already_assigned`) | T-145 (WEB, other agent and final views) | T-155 (WEB, confirm steps) | T-158 (WEB, Take Over) | T-199 (WEB, Start Work through the form). **Could:** T-193 (BR, Stretch). **Related:** T-033 (INT, Must, assignment race) | T-047 (API, Must, 401).
+**Should:** T-014 (U, `availableTo()`) | T-041 (API, no-op) | T-043 (API, `agent_id` ignored) | T-046 (API, `already_assigned`) | T-145 (WEB, other agent and final views) | T-155 (WEB, confirm steps, as pages and as dialogs) | T-158 (WEB, Take Over) | T-199 (WEB, Start Work through the form). **Could:** T-193 (BR, Stretch). **Related:** T-033 (INT, Must, assignment race) | T-047 (API, Must, 401).
 
 ## Open Questions and Assumptions
 

@@ -1,6 +1,6 @@
 # F01 | Sign-In and Roles
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
 
 > **Settled 2026-12-06:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | Q-03 (hosting or stack in the missing brief sections)
 
@@ -123,7 +123,7 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 | POST | `/api/v1/tokens` | Exchange email and password for a token | Anyone | 201 | 400 `malformed_json`, 401 `invalid_credentials`, 422 `validation_failed` | Must |
 | DELETE | `/api/v1/tokens/current` | Revoke the token used on this call | Signed In | 204 | 401 | Must |
 
-- The 201 `data` holds `token`, `token_type` (`Bearer`), `expires_at` and `user` (with `role` and `role_label`). Tokens carry the `srt_` prefix, are stored as SHA-256 digests (A-20), expire after 480 minutes and have no refresh.
+- The 201 `data` holds `token`, `token_type` (`Bearer`), `expires_at` and `user` (with `role` and `role_label`). A token is its id, a `|`, then a secret that starts with the `srt_` prefix (`5|srt_...`); tokens are stored as SHA-256 digests (A-20), expire after 480 minutes and have no refresh.
 - Bearer only (`'guard' => []`, no `statefulApi()`). Without a valid token, protected endpoints return 401 `unauthenticated` with `WWW-Authenticate: Bearer`. `POST /tokens` checks in order: 400 → 429 → 422 → 401 `invalid_credentials` → 201. Contract: [API Design](../plans-and-milestones/04-api-design.md) | [F07 REST API](F07-rest-api.md).
 
 ## Data
@@ -136,13 +136,13 @@ No Remember Me, Forgot Password or CAPTCHA; field attributes are in S1.
 
 | Field | Rules | Messages |
 |---|---|---|
-| `email` | `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
-| `password` | `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
-| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be 100 characters or fewer." |
+| `email` | `bail`, `required`, `string`, `email`, `max:254` (lowercased before use) | "Enter your email address." \| "Enter an email address in the correct format, like name@example.com." (`string` and `email`) \| "Email address must be 254 characters or fewer." |
+| `password` | `bail`, `required`, `string`, `max:1024` (never trimmed, never logged) | "Enter your password." (`required` and `string`) \| "Password must be 1,024 characters or fewer." |
+| `device_name` (token only) | `nullable`, `string`, `max:100` | "Device name must be text." \| "Device name must be 100 characters or fewer." |
 | Credentials rejected | `Auth::attempt` or `validate` fails | "Your email address or password is incorrect." (web: on `email`; API: 401 `invalid_credentials`) |
 | Throttled | `sign-in` limiter | "Too many sign-in attempts. Try again in :seconds seconds." (pluralized with `trans_choice`: "Try again in 1 second."; web: on `email`; API: 429 `rate_limited`) |
 
-`lang/en/auth.php` overrides `failed` and `throttle`. Seeder refusal: `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`.
+`lang/en/auth.php` overrides `failed` and `throttle`, and holds the three information messages Sign In shows after a redirect (`signed_out`, `sign_in_to_continue`, `session_ended`). Seeder refusal: `RuntimeException('DemoSeeder creates accounts with published passwords and runs only in the local or testing environment.')`.
 
 ## Edge Cases
 
@@ -176,7 +176,7 @@ Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-mile
 | T-134 | WEB | Sign Out (POST only) ends the session; session id regenerated at sign-in; session config | Should |
 | T-135 | WEB | Guests redirected to Sign In with "Sign in to continue." | Must |
 | T-141 | WEB | No agent controls for requesters; Take Over confirm page is a 403 for them | Must |
-| T-151 | WEB | Page shell, including the header's name and role | Should |
+| T-151 | WEB | Page shell, including the header's name, role, navigation and Sign Out (groups `f1`, `f3` and `f10`, since F03 is RC.11's home and F10 RG.10's) | Should |
 | T-154 | INT | `PreventRequestForgery` is in the `web` group | Should |
 | T-157 | WEB | Panel only locally with the flag on; buttons post to `/sign-in` | Should |
 | T-160 | CLI | Four accounts seeded with the right roles | Must |
@@ -184,8 +184,9 @@ Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-mile
 | T-165 | DOC | Each README demo account signs in with its role | Must |
 | T-170, T-171 | INT | Hash driver `argon2id`; cipher AES-256-GCM | Must |
 | T-173, T-174 | STATIC | Route audit; weak-crypto scan | Should |
+| T-197 | API | Owner acts only on Resolved: no transitions offered and 403 `forbidden` on the lifecycle's pairs in New, In Progress and On Hold; Confirm Resolution and Reopen Request succeed in Resolved | Should |
 
-RG.5 and RG.6 are proven by T-136, T-139, T-142 and T-146, owned by F02 to F04.
+RG.5 and RG.6 are proven by T-136, T-139, T-142, T-146 and T-199, owned by F02 to F04.
 
 ## Open Questions and Assumptions
 

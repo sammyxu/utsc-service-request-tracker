@@ -120,7 +120,12 @@ return [
     |
     */
 
-    'lottery' => [2, 100],
+    // Off: a request never deletes sessions. Laravel's database handler saves a
+    // session by updating the row it read, so a cleanup in the same request that
+    // removes an expired row would lose that request's flashed message and return
+    // URL (found by M6 probe 15). routes/console.php runs session:garbage-collect
+    // hourly instead.
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------

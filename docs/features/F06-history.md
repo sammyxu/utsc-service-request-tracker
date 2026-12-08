@@ -137,7 +137,7 @@ Home: [Change State](../plans-and-milestones/04-api-design.md#change-state) and 
 
 | Field | Rules | Messages |
 |---|---|---|
-| `note` (`StoreTransitionRequest`, `UpdateAssigneeRequest`) | `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
+| `note` (`StoreTransitionRequest`, `UpdateAssigneeRequest`) | `bail`, `nullable`, `string`, `max:2000`, `not_regex:/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u` (CRLF normalized to LF first) | "Note must be text." \| "Note must be 2,000 characters or fewer." \| "Remove unsupported characters from the note." |
 
 Input is trimmed and empty strings become null; tabs and line breaks pass the character rule. Failures are 422 `validation_failed` (D-15), top-level message "1 field is invalid: :list." or ":count fields are invalid: :list."; on the web, the form named by `form_id` shows it ([Where Messages Appear](../plans-and-milestones/04-api-design.md#where-messages-appear)). Required-note messages: [F05 Validation and Errors](F05-lifecycle-rules.md#validation-and-errors).
 
@@ -183,9 +183,9 @@ The other brief tests check that History stays unchanged: T-002 after each rejec
 - **Q-03** (answered 2026-12-06): Sam has about 30 hours or more, so `/history` stays; only under a 10-hour time box would it be dropped and T-003 skip its `/history` call ([Under 10 Hours](../plans-and-milestones/02-project-plan.md#under-10-hours)).
 - **Q-06** (answered 2026-12-06): 422 for invalid notes (D-15) and 404 for another requester's history (D-16), each a one-line switch.
 - **Assumptions:** A-05, A-09, A-10, A-23 and A-24; related: A-13, A-14 and A-16. Wording: [01 Requirements Review](../plans-and-milestones/01-requirements-review.md#interpretations-and-assumptions).
+- **Line breaks in notes** (DP-02, built in M3): the Form Requests of both channels normalize CRLF to LF in notes before validation, as in descriptions, so a web note counts each line break once against `max:2000` and is stored as an API note is.
+- **T-105 and `POST`** (DP-16, covered in M3): T-105 lists `PUT`, `PATCH` and `DELETE`; `POST` on `/history`, also a documented 405, is covered by T-112's 405 dataset instead. Sam may still name it in T-105's row.
 - **Not yet settled (no ID), for Sam:**
-  - **Line breaks in notes:** only the description normalizes CRLF to LF; browsers submit textarea line breaks as CRLF, so a web note counts each one twice against `max:2000` and differs from an API note.
-  - **T-105** lists `PUT`, `PATCH` and `DELETE`; `POST` on `/history` is also a documented 405, with no test.
   - **Tiering:** R6.7 is an assumption and the scope lists creation and assignment history among the Should extras, yet T-100, T-040 and T-042 are Must, and the T-036 invariants assume the `created` entry always exists.
   - **Wording:** R6.3 says notes are stored and shown "as typed", while the field rules and T-001 trim them. This spec follows the trimming.
 

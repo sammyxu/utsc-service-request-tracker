@@ -1,6 +1,6 @@
 # F10 | README
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 to M6 | **Requirements:** R10.1 to R10.11, RG.1, RG.10, RG.11, RC.12
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M0 to M6 | **Requirements:** R10.1 to R10.11, RG.1, RG.10, RG.11, RC.12
 
 > **Settled 2026-12-06:** D-01 (stack) | D-02 (no Node build) | D-15 and D-16 (status codes) | Q-02 (section 5, AI Usage) | Q-03 (time box)
 
@@ -43,7 +43,7 @@ Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Requ
 
 | ID | Source (Verbatim) | Type | Acceptance Criterion | Verified By |
 |---|---|---|---|---|
-| R10.1 | "How to install and run it" | E | Prerequisites with versions; a quick start of at most three commands; the URL; the reset command. (Docker alternative: S, in the post-Must queue.) | `readme-smoke`; fresh-clone quick start by hand (M5) |
+| R10.1 | "How to install and run it" | E | Prerequisites with versions; a quick start of at most three commands; the URL; the reset command. (Docker alternative: S, from the post-Must queue, shipped 2026-12-08.) | `readme-smoke`; fresh-clone quick start by hand (M5) |
 | R10.2 | "demo accounts" | E | The Demo Accounts table matches the seeder exactly. | T-165 (M2) |
 | R10.3 | "a short architecture overview" | E | One screen: stack, layer diagram, where the rules live, data model pointer, key decisions (draft below). | README review (M5) |
 | R10.4 | "assumptions you made" | E | A numbered list of the 25 active assumptions (A-02 to A-26, in order; A-01 was withdrawn on 2026-12-07), each with a one-line reason; the README does not print the A- IDs. | README review (M5) |
@@ -57,7 +57,7 @@ Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Requ
 | RG.1 | "a small web application" | E | A fresh clone set up per the README serves Sign In at `http://localhost:8000`; after sign-in the role's home page loads. | `readme-smoke`; fresh-clone quick start by hand (M5) |
 | RG.10 | "the Campus IT Service Request Tracker" | I | The exact product name appears in every page title, the page header and the README title. | T-151 (M4) |
 | RG.11 | "simple" and "small" | I | Features 1 to 10 are complete before any Stretch item; the README lists extras and omissions. | README scope review (M6) |
-| RC.12 | "Canadian English" | Constraint | All copy follows the project's writing conventions (Canadian English, Title Case labels, sentence-case messages, " \| " separators). | T-011; copy review (M6) |
+| RC.12 | "Canadian English" | Constraint | All copy follows the project's writing conventions (Canadian English, Title Case labels, sentence-case messages, " \| " separators). | T-011, T-016; copy review (M6) |
 
 **R10.5:** **Given** section 5 has been pasted and the AI usage log kept since M0, **when** Sam writes AI Usage at M5, **then** it covers tools, uses, verification, hand-written parts and data shared, says how each section 5 requirement is met, and holds no placeholder.
 
@@ -70,17 +70,17 @@ The Lifecycle section (heading 11) and the Guided Tour depend on the lifecycle; 
 1. **Campus IT Service Request Tracker** (H1): one-paragraph summary; CI badge. No lifecycle callout: the app implements the brief's table.
 2. **Contents**
 3. **Quick Start (Native PHP):** prerequisites: PHP 8.3 or later with Argon2 support (libargon2 or the sodium extension; `php -r "echo defined('PASSWORD_ARGON2ID') ? 'ok' : 'missing';"` prints ok, otherwise use the Docker quick start) and the `pdo_sqlite`, `mbstring`, `openssl`, `dom`, `xml`, `xmlwriter`, `ctype`, `fileinfo` and `tokenizer` extensions (Ubuntu: `sudo apt install php8.3-cli php8.3-sqlite3 php8.3-mbstring php8.3-xml unzip`); Composer 2; after cloning, `composer check-platform-reqs --lock` lists anything missing. Then `git clone ...`, `composer setup`, `composer dev`; open `http://localhost:8000`; reset with `composer demo:reset`. Notes: "`composer setup` is a full reset: it rebuilds the database and generates a new key." and "Start the app with `composer dev` (it runs `php artisan serve`). Laravel 13's `php artisan dev` needs Node and is not used here."
-4. **Quick Start (Docker)** (if the Docker path ships): `docker compose up --build`, then open `http://localhost:8000` (the log prints 0.0.0.0, which some browsers will not open); "The container is published on 127.0.0.1 only, so other computers on your network cannot reach the demo."; tests with `docker compose run --rm app php artisan test`; reset with `docker compose down -v`, then `docker compose up`.
+4. **Quick Start (Docker)** (the Docker path shipped on 2026-12-08): `docker compose up --build`, then open `http://localhost:8000` (the log prints 0.0.0.0, which some browsers will not open); "The container is published on 127.0.0.1 only, so other computers on your network cannot reach the demo."; the first start generates the key, builds the database and seeds it, and every later start migrates and seeds again without changing existing data; tests with `docker compose run --rm app php artisan test`; reset with `docker compose down -v`, then `docker compose up` (a new key), or, while it runs, `docker compose exec app php artisan migrate:fresh --seed`, which keeps the key (the command the Guided Tour's opening line gives).
 5. **Demo Accounts:** the table from the seed data in [Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md) and its notice.
 6. **Brief Coverage:** feature, where to see it, key tests ([skeleton below](#brief-coverage-table-skeleton)).
 7. **Guided Tour** ([below](#guided-tour-fixed-seed-numbers)).
-8. **Running the Tests:** `composer test` ("Works straight after `composer install`; no `.env` file is needed."); `composer test -- --group=brief` (names the three required tests); `composer test:coverage` ("Needs PCOV or Xdebug; the script sets `XDEBUG_MODE=coverage`."); `composer ci`; "PHP 8.3+ with `pdo_sqlite`. No database server, Node or network access is needed for the test suite."; what is verified beyond behaviour (README tables, Argon2id, AES-256-GCM, no weak crypto, no `eval` or unescaped output).
+8. **Running the Tests:** `composer test` ("Works straight after `composer install`; no `.env` file is needed."); `composer test -- --group=brief` (names the three required tests); `composer test:coverage` ("Needs PCOV or Xdebug; the script sets `XDEBUG_MODE=coverage`."; the minimum is named by its one source, the script's `--min` in `composer.json`, which CI runs too); `composer ci`; "PHP 8.3+ with `pdo_sqlite`. No database server, Node or network access is needed for the test suite."; what is verified beyond behaviour (README tables, Argon2id, AES-256-GCM, no weak crypto, no `eval` or unescaped output).
 9. **API Reference:** Authentication | Endpoints (no Tier column; "URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19.") | Codes and Labels | Status Codes (with "Why 404 and Not 403 for Another Requester's Request?", "Why 409 for a Disallowed Transition?", "Why 422 for Validation, and When Is It 400?" and "Why POST to /transitions and PUT for the Assignee?") | Errors | Curl Walkthrough ([API Design](../plans-and-milestones/04-api-design.md)); pointer to `docs/api/openapi.yaml` if it ships.
 10. **Architecture Overview:** the paragraph [below](#architecture-overview-draft), the layer diagram ([Project Plan](../plans-and-milestones/02-project-plan.md)), Where to Look First, Key Decisions.
 11. **Lifecycle:** state table, rule table (the brief's table as implemented, between its markers, in the phrases set below the headings), Mermaid diagram, "Changing the Lifecycle" ([Changing the Lifecycle](../plans-and-milestones/03-domain-and-data-design.md#changing-the-lifecycle)).
 12. **Data Model:** the Mermaid ERD ([Domain and Data Design](../plans-and-milestones/03-domain-and-data-design.md)).
 13. **Security Notes:** Argon2id, AES-256-GCM, CSRF, escaping, CSP, parameterized queries, throttling (rate-limiter keys are HMAC-SHA-256 digests), generic errors with a reference, no committed secrets (gitleaks in CI), demo seeder guard, SHA-256 token digests (A-20), the framework's own SHA-1 use (SD-29), production SSO path ([Security and Privacy Design](../plans-and-milestones/05-security-and-privacy-design.md)).
-14. **Accessibility:** WCAG 2.1 AA target (AODA requires 2.0 AA); what was tested (keyboard, VoiceOver, zoom, axe, and the colour pairings in `public/css/tokens.css` with `contrast.php`); the session time-out warning; known gap: "Without JavaScript, the 60-minute session still ends without a warning."
+14. **Accessibility:** WCAG 2.1 AA target (AODA requires 2.0 AA); what was tested (keyboard, axe, the Nu HTML Checker, narrow viewports in place of zoom, forced-colours emulation, the confirm dialogs, and the colour pairings in `public/css/tokens.css` with `contrast.php`) and what is still to be checked by hand (VoiceOver with Safari, a WebKit run, real 200% and 400% zoom, real forced colours and reduced motion); the session time-out warning; known gap: "Without JavaScript, the 60-minute session still ends without a warning."
 15. **Assumptions:** the 25 active assumptions (A-02 to A-26), numbered 1 to 25, each with its reason.
 16. **AI Usage** (exact title; [see below](#ai-usage-and-improvements)).
 17. **What I Would Improve with More Time** ([seed list](../plans-and-milestones/02-project-plan.md)).
@@ -168,16 +168,16 @@ T-165, T-166 and T-167 fail when a marked table drifts from the seeder, the fixt
 
 - The brief's lifecycle table arrived before M1 (2026-12-07): the Lifecycle section shows it as implemented, with no callout and no A-01.
 - A lifecycle change after M1: follow Changing the Lifecycle, then update the Lifecycle section, the assumptions, the tour and the walkthrough.
-- Queue cut: the cut line drops Docker first, then OpenAPI (see [Milestones](../plans-and-milestones/07-milestones.md)); without them, drop heading 4 and the OpenAPI pointer and check the quick start by hand.
+- Queue cut: the cut line would have dropped Docker first, then OpenAPI (see [Milestones](../plans-and-milestones/07-milestones.md)); both shipped (OpenAPI on 2026-12-07, Docker on 2026-12-08), so heading 4, the OpenAPI pointer and each Docker parenthetical (the Guided Tour's opening line, the Curl Walkthrough's introduction and the Demo Accounts notice, DP-15) stay.
 - Windows checkouts: `ReadmeTable` normalizes `\r\n`.
 
 ## Tests
 
-T-165 (Must, M2), T-166 (Should, M1) and T-167 (Must, M3) check the marked tables; T-151 checks the title pattern (RG.10) and T-011 the Title Case labels (RC.12); `readme-smoke` (post-Must queue) runs the quick start with credentials read from the Demo Accounts table. The prose items (RG.1, R10.1, R10.3 to R10.6) have no Must test and are checked manually or by `readme-smoke` ([Test Strategy](../plans-and-milestones/06-test-strategy.md)).
+T-165 (Must, M2), T-166 (Should, M1) and T-167 (Must, M3) check the marked tables; T-151 checks the title pattern (RG.10), and so carries `f10` beside `f1` and `f3`, and T-011 the Title Case labels (RC.12); `readme-smoke` (post-Must queue) runs the quick start with credentials read from the Demo Accounts table. The prose items (RG.1, R10.1, R10.3 to R10.6) have no Must test and are checked manually or by `readme-smoke` ([Test Strategy](../plans-and-milestones/06-test-strategy.md)).
 
 ## Open Questions and Assumptions
 
-- **Q-01 (answered 2026-12-07: Sam supplied the table):** the Lifecycle, Guided Tour, Curl Walkthrough, A-07 to A-13 and A-24 to A-26 follow the official lifecycle; A-01 is withdrawn. **Q-02 (section 5 cannot be obtained):** AI Usage follows the default. **Q-03 (defaults confirmed, about 30 hours or more):** Docker, OpenAPI and `readme-smoke` ship if the post-Must queue reaches them.
+- **Q-01 (answered 2026-12-07: Sam supplied the table):** the Lifecycle, Guided Tour, Curl Walkthrough, A-07 to A-13 and A-24 to A-26 follow the official lifecycle; A-01 is withdrawn. **Q-02 (section 5 cannot be obtained):** AI Usage follows the default. **Q-03 (defaults confirmed, about 30 hours or more):** OpenAPI and `readme-smoke` shipped on 2026-12-07, and the Docker path on 2026-12-08; its `docker-smoke` job ran once and passed, and Sam removed it the same day, so CI never builds the image and a change to the Docker files, or to heading 4, is checked by hand with `docker compose up --build`.
 - **Q-06 (answered 2026-12-06: 422 and 404):** the Status Codes section. **Q-08 (answered: no contact):** no "I asked IITS" line. **Q-09 (default; private repository confirmed):** screenshots, curated `docs/`, no licence file.
 - **A-17, A-22:** see What It Means.
 

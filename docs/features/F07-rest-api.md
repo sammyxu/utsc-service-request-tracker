@@ -1,6 +1,6 @@
 # F07 | REST API
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
 
 > **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-03 (time box and cut line)
 
@@ -11,7 +11,7 @@
 - A versioned JSON API under `/api/v1` lets a client get a token, list, view and create requests, assign one to themselves, change its state, read its history and revoke the token. Every response is JSON.
 - Authentication is Sanctum bearer tokens only (8-hour expiry, `srt_` prefix, revocable); a browser session never authenticates the API.
 - 404 if you cannot see the request, 403 if you may not do that, 409 if its state forbids it; 422 for invalid fields, 400 for malformed input. One error envelope; a 500 is always generic.
-- API and web share the same Form Requests, policy and actions (R7.10). The README API Reference is the Must documentation; `/meta` and the OpenAPI file wait in the post-Must queue.
+- API and web share the same validation rules and messages, policy and actions (R7.10); the web Form Requests extend the API's and add only their redirects, and `App\Support\AvailableActions` gives both channels their `actions` ([Validation Rules and Messages](../plans-and-milestones/04-api-design.md#validation-rules-and-messages)). The README API Reference is the Must documentation; `/meta` and the OpenAPI file, both post-Must queue items, were built on 2026-12-07.
 - The full contract lives in [API Design](../plans-and-milestones/04-api-design.md).
 
 ## The Brief Says
@@ -52,7 +52,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 | R7.7 | "status codes (for example 200, 201, 400, 401, 403, 404)" | E | Each of the six example codes appears in at least one documented, tested case; 204, 405, 409, 413, 422, 429, 500 and 503 are documented where used. | T-030, T-062, T-073, T-088, T-112, T-114 |
 | R7.8 | "Document the endpoints in your README (or include an OpenAPI file or Postman collection)" | E | README API Reference (authentication, endpoint table with who and codes, codes and labels, status-code table, curl walkthrough). `docs/api/openapi.yaml` (OpenAPI 3.1) is S, in the post-Must queue. | T-167 |
 | R7.9 | "assign ... to themselves" (feature 4) | I | `PUT /api/v1/requests/{id}/assignee` assigns the caller: 200 (also when already theirs, with no change); 401; 403 for requesters; 404; 409 `already_assigned` or `request_in_final_state`. | T-040 |
-| R7.10 | (parity) | I | API authorization and rules equal the UI's, because both call the same Form Requests, policy and actions. | T-173 |
+| R7.10 | (parity) | I | API authorization and rules equal the UI's, because both call the same policy and actions, through Form Requests with the same rules and messages (the web classes extend the shared ones and add only their redirects; see 04). | T-173 |
 | R7.11 | (error format) | I | All API errors share one JSON envelope (`message`, `code`, `correlation_id`; `errors` for validation; extensions for conflicts); 500 responses are generic. | T-062, T-114, T-115, T-117, T-122 |
 | R7.12 | (tokens) | I | `POST /api/v1/tokens` issues an 8-hour token (201); `DELETE /api/v1/tokens/current` revokes it (204); both documented. | T-070, T-075, T-078 |
 | R7.13 | (convenience) | S | `GET /api/v1/me` returns the current user and role; `GET /api/v1/meta` returns states, lifecycle rules, categories, priorities and roles. | T-076, T-079 |
@@ -65,7 +65,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. Criteria a
 
 ## Rules and Behaviour
 
-- **Tokens (D-14):** `Authorization: Bearer <token>` only (Sanctum `guard` `[]`, no `statefulApi()`). Issuance uses `Auth::guard('web')->validate()` (timeboxed) and returns the plaintext once (`Cache-Control: no-store`); tokens expire after 480 minutes, with no refresh tokens and a daily `sanctum:prune-expired --hours=24`. Authorization reads the current role on every call.
+- **Tokens (D-14):** `Authorization: Bearer <token>` only (Sanctum `guard` `[]`, no `statefulApi()`). Issuance uses `Auth::guard('web')->validate()` (timeboxed) and returns the plaintext once (`Cache-Control: no-store, private`); tokens expire after 480 minutes, with no refresh tokens and a daily `sanctum:prune-expired --hours=24`. Authorization reads the current role on every call.
 - **Throttling:** `sign-in` on token issuance (5 per minute per email and IP, 20 per minute per IP); `api` elsewhere (60 per minute per user); keys are HMAC-SHA-256 digests (A-20).
 - **Visibility before permission (D-16):** the route binding resolves `{serviceRequest}` through `visibleTo`, so an invisible request is 404 on every endpoint; 403 is for visible requests the role or assignment does not allow.
 - **First failure wins:** 400 `malformed_json` → 401 → 429 → 404 → 403 → 422 → domain checks (lifecycle before role) → 2xx.
@@ -85,9 +85,9 @@ The API has no screens. Its reader-facing surface is the README API Reference: A
 
 The base path is `/api/v1`, and every response is JSON. The ten endpoints group as tokens (issue and revoke) | requests (list, view, create) | history | assignee | transitions | me and meta; tokens last 8 hours and travel as bearer tokens. The endpoint table, with methods, who may call, success codes and error codes, is in [API Design](../plans-and-milestones/04-api-design.md#endpoints), which is the home.
 
-Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
+Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods, a plain `OPTIONS` included, get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`; outside `local` and `testing`, a call naming any host other than `APP_URL`'s (or a subdomain of it) is a 400 `http_error`, `/up` included (SD-27, T-178). Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
-**OpenAPI file (post-Must queue):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`; the cut line drops it after Docker, before `/meta`.
+**OpenAPI file (post-Must queue; built 2026-12-07):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`, which passes with one expected warning, `no-server-example.com` ([Documentation Deliverables](../plans-and-milestones/04-api-design.md#documentation-deliverables)).
 
 ## Data
 
@@ -110,6 +110,7 @@ Body field rules and 422 messages belong to [F02](F02-submit-a-request.md), [F04
 | 429 `rate_limited` | "Too many requests. Try again in :seconds seconds." (token issuance: "Too many sign-in attempts. Try again in :seconds seconds.") |
 | 500 `server_error` | "Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference :reference." |
 | 503 `service_unavailable` | "The tracker is down for maintenance. Try again in a few minutes." |
+| Other 4xx `http_error` | "The request could not be completed (:status :reason)." |
 
 The `state` parameter's message lists the five state codes (D-05): "Choose a valid state: new | in_progress | on_hold | resolved | closed."
 
@@ -119,13 +120,18 @@ The `state` parameter's message lists the five state codes (D-05): "Choose a val
 |---|---|---|
 | No token and `Accept: */*` | JSON 401, never a redirect | T-110 |
 | JSON body without `Content-Type: application/json` (curl `-d` alone) | 400 `malformed_json` naming the header | T-062 |
-| `/api/v1/requests/abc`, or an out-of-range id | 404, never 500 | T-112, T-113 |
+| An empty body, or an empty JSON array `[]`, sent as JSON | Read as `{}`, so validation answers (422 for a create with no fields), never 400 | T-062 |
+| `/api/v1/requests/abc`, or an out-of-range id | 404, never 500: `not_found` for `abc` (no route matches), `request_not_found` for digits that name no request | T-112, T-113 |
+| A plain `OPTIONS` on a known URL | 405 `method_not_allowed` with `Allow`; a CORS preflight gets 204 with no `Access-Control-Allow-Origin` | T-112 |
 | Another requester's request, on any endpoint | 404 as for a missing id; nothing changes | T-003, T-024 |
 | `?state=done` or `?state[]=new` | 400 `invalid_query_parameter`, never 500 | T-088 |
 | Server-set fields, or scope-widening parameters | Ignored | T-052, T-089 |
 | `PUT` or `PATCH` on a request | 405, `Allow: GET, HEAD`, transitions hint | T-112 |
 | A session cookie, or a revoked, expired or garbage token | 401 | T-074, T-123 |
 | Sixth token request in a minute | 429 with `Retry-After` | T-072 |
+| A body larger than PHP's `post_max_size` | 413 `payload_too_large` before the body is read; nothing written | T-114 |
+| `php artisan down` | 503 `service_unavailable` on every call (no `Retry-After` without `--retry`); `/up` keeps answering | T-114 |
+| A `Host` other than `APP_URL`'s host or a subdomain, outside `local` and `testing` | 400 `http_error`, `/up` included; the host appears nowhere in the answer | T-178 |
 
 ## Tests
 
@@ -155,7 +161,7 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md). The brief's 
 | T-111 | API | The same client gets a JSON 422, not a redirect | Must | M3 |
 | T-112 | API | Unknown route → 404 `not_found`; wrong method → 405 with `Allow` | Must | M3 |
 | T-113 | API | Non-numeric and out-of-range ids → 404, never 500 | Should | M3 |
-| T-114 | API | One envelope for 400, 401, 403, 404, 405, 409, 422 and 429 | Must | M3 |
+| T-114 | API | One envelope for 400, 401, 403, 404, 405, 409, 413, 422, 429, 503 and any other 4xx (`http_error`); the 413 writes nothing, and the 503 (`php artisan down`) leaves `/up` answering | Must | M3 |
 | T-115 | API | `X-Correlation-ID` on every response, repeated in errors | Must | M3 |
 | T-116 | API | Inbound correlation headers are replaced | Should | M3 |
 | T-117 | API | Generic 500 with `APP_DEBUG=true`; the log has the ID, no body, password, token, email or note | Must | M3 |
@@ -192,4 +198,4 @@ Sam settled these questions on 2026-12-06, and Q-01 and Q-05 again on 2026-12-07
 - [ ] The README API Reference is complete, and its endpoint table passes T-167.
 - [ ] `composer ci` is green; M3 closes with `feat: add versioned JSON API`.
 - [ ] The Curl Walkthrough runs as written on fresh seeds (M6).
-- [ ] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint.
+- [x] If reached: `/meta` passes T-079, and the OpenAPI file passes the Redocly lint. **Done 2026-12-07:** T-079 is green, and the lint passes with one expected warning, `no-server-example.com`.

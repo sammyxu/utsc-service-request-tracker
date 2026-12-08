@@ -1,0 +1,1878 @@
+openapi: 3.1.0
+
+info:
+  title: Campus IT Service Request Tracker API
+  version: 1.0.0
+  summary: List, view, submit, assign and change the state of campus IT service requests.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    The versioned JSON API of the Campus IT Service Request Tracker. It uses the same validation, policy and
+    actions as the web pages, so a rule that holds in the browser holds here too. The README's API Reference is
+    the primary guide; this file describes the same contract for tools such as Postman and Insomnia.
+
+    Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's
+    Bearer Token.
+
+    ## Conventions
+
+    - **JSON only:** every response is `application/json`, success or error, whatever the `Accept` header says;
+      a 204 has no body. The one exception is the empty answer to a CORS preflight (see Methods), which comes
+      before the API runs and is not part of this contract.
+    - **Request bodies** are JSON objects sent with `Content-Type: application/json`. An empty body, or an empty
+      JSON array `[]`, counts as `{}`. Only the documented fields are read, so server-owned fields such as
+      `state`, `requester_id`, `assigned_agent_id`, `number`, `id`, `created_at` or `agent_id` are ignored.
+    - **Envelope:** success bodies are `{"data": ...}`, and the list adds `links` and `meta`. Every key is always
+      present, with `null` when empty, except `email` on people, which only agent callers see.
+    - **Codes and labels:** states, categories and priorities travel as codes with a read-only `*_label` beside
+      them; `role`, `actor_role`, `event` and `action` travel as codes only, except `role_label` on the current
+      user. The API accepts codes only: a label such as "Account & Access" in a body is refused with 422.
+      `GET /meta` lists every code with its label.
+    - **Timestamps** are UTC ISO 8601 with seconds and `Z`, for example `2026-12-06T19:30:00Z`.
+    - **Identifiers:** URLs use the numeric `id`, not the `number`: SR-0019 is `/requests/19`.
+    - **Text** is plain text, never HTML, with line breaks kept: escape it when you display it.
+    - **Methods:** HEAD works on every GET. Any of these URLs answers an unsupported method, a plain OPTIONS
+      included, with 405 `method_not_allowed`, an `Allow` header and `allowed_methods`; a PUT or PATCH on a
+      request adds "To change a request's state, send POST /api/v1/requests/{id}/transitions." (with the real
+      id) to the message. A CORS preflight (an OPTIONS with `Access-Control-Request-Method`) gets an empty 204
+      with no `Access-Control-Allow-Origin`, because CORS is closed. An unknown URL, such as `/requests/abc`,
+      gets 404 `not_found`. A body larger than the server accepts gets 413 `payload_too_large`.
+    - **Versioning:** changes within v1 are additive only, so clients ignore unknown fields and show the
+      `*_label` for an unknown code. A breaking change would ship as `/api/v2`.
+
+    ## Status Codes
+
+    If you cannot see it, you get 404. If you can see it but cannot do that, you get 403. If what you sent is
+    fine but the request's state forbids it, you get 409. Invalid body fields get 422; malformed JSON and invalid
+    query parameters get 400. Another requester's request gets the same 404 as an id that does not exist.
+
+    When several things are wrong, the first failure wins: 400 for the body, 401, 429, 404, 403, 422, then the
+    endpoint's own checks (described on each operation), then success. Any other 4xx uses the code `http_error`
+    with a generic message, and an unexpected failure is always the generic 500 `server_error`.
+
+    ## Headers
+
+    - `X-Correlation-ID` is on every response, errors included, and error bodies repeat it as `correlation_id`
+      (the web pages show it as "Reference"). A value sent by the client is ignored.
+    - `Cache-Control: no-store, private` is on token responses and every authenticated response.
+    - `X-RateLimit-Limit` and `X-RateLimit-Remaining` are on throttled responses, and `Retry-After` on a 429.
+    - Every response also carries the security headers of SD-15 in 05 Security and Privacy Design.
+
+    ## Throttling
+
+    `POST /tokens` allows 5 attempts a minute for one email address from one IP address, and 20 a minute from
+    one IP address. Every other endpoint allows 60 calls a minute per user.
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: The local server (composer dev)
+
+tags:
+  - name: Authentication
+    description: Issue and revoke bearer tokens, and read the signed-in user.
+  - name: Requests
+    description: List, submit, view, assign and change the state of requests, and read their history.
+  - name: Reference Data
+    description: The states, lifecycle rules, categories, priorities and roles, with their labels.
+
+security:
+  - bearerAuth: []
+
+paths:
+  /tokens:
+    post:
+      tags: [Authentication]
+      operationId: issueToken
+      summary: Issue a Token
+      description: |
+        Exchanges an email address and password for a Sanctum bearer token that lasts 8 hours (480 minutes).
+        There are no refresh tokens. The plaintext token appears only in this response; the server keeps its
+        SHA-256 digest. An unknown email address and a wrong password get the identical 401.
+
+        Checks, first failure wins: 400 `malformed_json` | 429 `rate_limited` | 422 `validation_failed` |
+        401 `invalid_credentials` | 201.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+            example:
+              email: avery.agent@example.com
+              password: demo-password
+              device_name: my-laptop
+      responses:
+        '201':
+          description: The token was issued.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Token'
+              example:
+                data:
+                  token: 5|srt_EXAMPLEONLYnotarealtoken
+                  token_type: Bearer
+                  expires_at: '2026-12-06T23:04:05Z'
+                  user:
+                    id: 3
+                    name: Avery Agent
+                    email: avery.agent@example.com
+                    role: agent
+                    role_label: Agent
+        '400':
+          $ref: '#/components/responses/MalformedJson'
+        '401':
+          description: The email address or password is incorrect (`invalid_credentials`).
+          headers:
+            WWW-Authenticate:
+              $ref: '#/components/headers/WwwAuthenticate'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: invalid_credentials
+              example:
+                message: Your email address or password is incorrect.
+                code: invalid_credentials
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: One or more fields are invalid (`validation_failed`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [errors]
+                    properties:
+                      code:
+                        const: validation_failed
+              example:
+                message: '2 fields are invalid: email | password.'
+                code: validation_failed
+                errors:
+                  email: [Enter an email address in the correct format, like name@example.com.]
+                  password: [Enter your password.]
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '429':
+          description: Too many sign-in attempts (`rate_limited`).
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [retry_after]
+                    properties:
+                      code:
+                        const: rate_limited
+              example:
+                message: Too many sign-in attempts. Try again in 42 seconds.
+                code: rate_limited
+                retry_after: 42
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tokens/current:
+    delete:
+      tags: [Authentication]
+      operationId: revokeCurrentToken
+      summary: Revoke the Current Token
+      description: Revokes the token that makes this call. The same token then gets 401.
+      responses:
+        '204':
+          description: The token was revoked. There is no body.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentUser
+      summary: Get the Current User
+      description: The user the token belongs to, with their role. It is the same user object as the token response.
+      responses:
+        '200':
+          description: The signed-in user.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CurrentUser'
+              example:
+                data:
+                  id: 3
+                  name: Avery Agent
+                  email: avery.agent@example.com
+                  role: agent
+                  role_label: Agent
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /meta:
+    get:
+      tags: [Reference Data]
+      operationId: getReferenceData
+      summary: Get Reference Data
+      description: |
+        The states, the lifecycle's transition rules, and the category, priority and role codes, each with its
+        label. Everything comes from the application's lifecycle and enums, so the states and transitions follow
+        whichever lifecycle is in force; the shape is fixed. The reply is the same for every caller.
+
+        Each transition is one rule: a `role` may move a request from `from_state` to `to_state`.
+        `assigned_agent_only` means an agent rule is for the request's assigned agent only (requester rules are
+        always for the owning requester); `assigns_if_unassigned` means any agent may also use the rule while the
+        request is unassigned, and becomes its assigned agent. `actions.transitions` on a request lists the rules
+        the caller could use on it now.
+      responses:
+        '200':
+          description: The reference data.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReferenceData'
+              example:
+                data:
+                  states:
+                    - {code: new, label: New, final: false}
+                    - {code: in_progress, label: In Progress, final: false}
+                    - {code: on_hold, label: On Hold, final: false}
+                    - {code: resolved, label: Resolved, final: false}
+                    - {code: closed, label: Closed, final: true}
+                  transitions:
+                    - {from_state: new, to_state: in_progress, role: agent, action: start, label: Start Work, note_required: false, assigned_agent_only: true, assigns_if_unassigned: true}
+                    - {from_state: in_progress, to_state: on_hold, role: agent, action: hold, label: Put on Hold, note_required: true, assigned_agent_only: true, assigns_if_unassigned: false}
+                    - {from_state: on_hold, to_state: in_progress, role: agent, action: resume, label: Resume Work, note_required: false, assigned_agent_only: true, assigns_if_unassigned: false}
+                    - {from_state: in_progress, to_state: resolved, role: agent, action: resolve, label: Resolve Request, note_required: true, assigned_agent_only: true, assigns_if_unassigned: false}
+                    - {from_state: resolved, to_state: closed, role: agent, action: close, label: Close Request, note_required: false, assigned_agent_only: true, assigns_if_unassigned: false}
+                    - {from_state: resolved, to_state: closed, role: requester, action: close, label: Confirm Resolution, note_required: false, assigned_agent_only: true, assigns_if_unassigned: false}
+                    - {from_state: resolved, to_state: in_progress, role: requester, action: reopen, label: Reopen Request, note_required: true, assigned_agent_only: true, assigns_if_unassigned: false}
+                  categories:
+                    - {code: hardware, label: Hardware}
+                    - {code: software, label: Software}
+                    - {code: account_access, label: Account & Access}
+                    - {code: network, label: Network}
+                    - {code: other, label: Other}
+                  priorities:
+                    - {code: low, label: Low}
+                    - {code: medium, label: Medium}
+                    - {code: high, label: High}
+                  roles:
+                    - {code: requester, label: Requester}
+                    - {code: agent, label: Agent}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /requests:
+    get:
+      tags: [Requests]
+      operationId: listRequests
+      summary: List Requests
+      description: |
+        The requests the caller can see, one page at a time: a requester sees only their own requests, and an
+        agent sees all of them. Filters only narrow that list, so parameters such as `requester_id` or
+        `assigned_agent_id` are ignored, as is any other unknown parameter. The order is fixed: most recent
+        activity (`updated_at`) first, then the highest `id`. The `links` keep the applied filters and a valid
+        `per_page`, in that order before `page`, never a parameter the list ignored, and a page past the end is a
+        200 with `data: []`. Items carry every request field except `history`.
+
+        An invalid value, or a value sent as a list such as `state[]=new`, gets 400 `invalid_query_parameter`
+        naming every invalid parameter. An empty value, such as `?state=`, counts as absent.
+      parameters:
+        - name: state
+          in: query
+          description: Only requests in this state.
+          schema:
+            $ref: '#/components/schemas/State'
+        - name: assigned
+          in: query
+          description: '`me`: assigned to the caller (always empty for requesters); `unassigned`: no assigned agent.'
+          schema:
+            $ref: '#/components/schemas/AssignedFilter'
+        - name: page
+          in: query
+          description: The page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          description: Requests per page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 15
+      responses:
+        '200':
+          description: One page of requests.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestPage'
+              example:
+                data:
+                  - id: 20
+                    number: SR-0020
+                    title: My laptop will not connect to the Wi-Fi
+                    description: Since this morning my laptop says it cannot connect to the campus Wi-Fi. My phone connects fine from the same spot.
+                    category: network
+                    category_label: Network
+                    priority: high
+                    priority_label: High
+                    state: new
+                    state_label: New
+                    requester: {id: 1, name: Riley Requester, role: requester, email: riley.requester@example.com}
+                    assigned_agent: null
+                    created_at: '2026-12-07T14:38:00Z'
+                    updated_at: '2026-12-07T14:38:00Z'
+                    assigned_at: null
+                    resolved_at: null
+                    closed_at: null
+                    actions:
+                      assign_to_me: true
+                      take_over: false
+                      transitions:
+                        - {to_state: in_progress, to_state_label: In Progress, action: start, label: Start Work, note_required: false}
+                    links:
+                      self: http://localhost:8000/api/v1/requests/20
+                      history: http://localhost:8000/api/v1/requests/20/history
+                  - id: 19
+                    number: SR-0019
+                    title: I need access to a shared drive
+                    description: I need access to the shared drive my team uses for project files.
+                    category: account_access
+                    category_label: Account & Access
+                    priority: medium
+                    priority_label: Medium
+                    state: new
+                    state_label: New
+                    requester: {id: 2, name: Robin Requester, role: requester, email: robin.requester@example.com}
+                    assigned_agent: null
+                    created_at: '2026-12-07T11:38:00Z'
+                    updated_at: '2026-12-07T11:38:00Z'
+                    assigned_at: null
+                    resolved_at: null
+                    closed_at: null
+                    actions:
+                      assign_to_me: true
+                      take_over: false
+                      transitions:
+                        - {to_state: in_progress, to_state_label: In Progress, action: start, label: Start Work, note_required: false}
+                    links:
+                      self: http://localhost:8000/api/v1/requests/19
+                      history: http://localhost:8000/api/v1/requests/19/history
+                links:
+                  first: http://localhost:8000/api/v1/requests?state=new&per_page=2&page=1
+                  last: http://localhost:8000/api/v1/requests?state=new&per_page=2&page=2
+                  prev: null
+                  next: http://localhost:8000/api/v1/requests?state=new&per_page=2&page=2
+                meta:
+                  current_page: 1
+                  per_page: 2
+                  from: 1
+                  to: 2
+                  total: 4
+                  last_page: 2
+                  filters: {state: new, assigned: null}
+        '400':
+          description: One or more query parameters are invalid (`invalid_query_parameter`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [errors]
+                    properties:
+                      code:
+                        const: invalid_query_parameter
+              examples:
+                oneParameter:
+                  summary: An Invalid State
+                  value:
+                    message: '1 query parameter is invalid: state.'
+                    code: invalid_query_parameter
+                    errors:
+                      state: ['Choose a valid state: new | in_progress | on_hold | resolved | closed.']
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                twoParameters:
+                  summary: Two Invalid Parameters
+                  value:
+                    message: '2 query parameters are invalid: assigned | per_page.'
+                    code: invalid_query_parameter
+                    errors:
+                      assigned: ['Choose a valid assignment filter: me | unassigned.']
+                      per_page: [Per page must be a whole number from 1 to 100.]
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      tags: [Requests]
+      operationId: submitRequest
+      summary: Submit a Request
+      description: |
+        Requesters only. The new request is New and unassigned, with one `created` history entry; the requester is
+        the caller. Text is trimmed, and lengths count characters, not bytes. Angle brackets are kept as typed.
+
+        Checks, first failure wins: 400 `malformed_json` | 401 | 429 | 403 `forbidden` | 422 `validation_failed` |
+        201.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewServiceRequest'
+            example:
+              title: Request a docking station for my laptop
+              description: I need a docking station so I can use two monitors at my desk.
+              category: hardware
+              priority: low
+      responses:
+        '201':
+          description: The request was submitted. `Location` is its URL.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestDocument'
+              example:
+                data:
+                  id: 21
+                  number: SR-0021
+                  title: Request a docking station for my laptop
+                  description: I need a docking station so I can use two monitors at my desk.
+                  category: hardware
+                  category_label: Hardware
+                  priority: low
+                  priority_label: Low
+                  state: new
+                  state_label: New
+                  requester: {id: 2, name: Robin Requester, role: requester}
+                  assigned_agent: null
+                  created_at: '2026-12-07T16:36:27Z'
+                  updated_at: '2026-12-07T16:36:27Z'
+                  assigned_at: null
+                  resolved_at: null
+                  closed_at: null
+                  actions: {assign_to_me: false, take_over: false, transitions: []}
+                  links:
+                    self: http://localhost:8000/api/v1/requests/21
+                    history: http://localhost:8000/api/v1/requests/21/history
+                  history:
+                    - {id: 75, event: created, actor: {id: 2, name: Robin Requester, role: requester}, actor_role: requester, from_state: null, from_state_label: null, to_state: new, to_state_label: New, from_agent: null, to_agent: null, note: null, created_at: '2026-12-07T16:36:27Z'}
+        '400':
+          $ref: '#/components/responses/MalformedJson'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The caller is not a requester (`forbidden`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: forbidden
+              example:
+                message: Only requesters can submit requests.
+                code: forbidden
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: One or more fields are invalid (`validation_failed`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [errors]
+                    properties:
+                      code:
+                        const: validation_failed
+              example:
+                message: '2 fields are invalid: title | category.'
+                code: validation_failed
+                errors:
+                  title: [Enter a title.]
+                  category: ['Select a valid category: hardware | software | account_access | network | other.']
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      tags: [Requests]
+      operationId: getRequest
+      summary: View a Request
+      description: |
+        One request with its whole `history`, oldest first, and the caller's `actions`. Its owner and every agent
+        can see it; anyone else gets the same 404 as an id that does not exist. To change its state, send
+        `POST /requests/{id}/transitions`: a PUT or PATCH here is a 405.
+      responses:
+        '200':
+          description: The request.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestDocument'
+              examples:
+                serviceRequest12:
+                  $ref: '#/components/examples/ServiceRequest12'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/RequestNotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /requests/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      tags: [Requests]
+      operationId: listRequestHistory
+      summary: List a Request's History
+      description: |
+        The request's history entries alone, oldest first (by `created_at`, then `id`) and unpaginated: the same
+        list a single-request response embeds. History is append-only, so this path has no write methods.
+      responses:
+        '200':
+          description: The history entries.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HistoryEntry'
+              example:
+                data:
+                  - {id: 51, event: created, actor: {id: 2, name: Robin Requester, role: requester}, actor_role: requester, from_state: null, from_state_label: null, to_state: new, to_state_label: New, from_agent: null, to_agent: null, note: null, created_at: '2026-11-28T14:10:00Z'}
+                  - {id: 52, event: assignee_changed, actor: {id: 4, name: Alex Agent, role: agent}, actor_role: agent, from_state: null, from_state_label: null, to_state: null, to_state_label: null, from_agent: null, to_agent: {id: 4, name: Alex Agent, role: agent}, note: null, created_at: '2026-11-28T14:30:00Z'}
+                  - {id: 53, event: state_changed, actor: {id: 4, name: Alex Agent, role: agent}, actor_role: agent, from_state: new, from_state_label: New, to_state: in_progress, to_state_label: In Progress, from_agent: null, to_agent: null, note: null, created_at: '2026-11-28T14:40:00Z'}
+                  - {id: 54, event: assignee_changed, actor: {id: 3, name: Avery Agent, role: agent}, actor_role: agent, from_state: null, from_state_label: null, to_state: null, to_state_label: null, from_agent: {id: 4, name: Alex Agent, role: agent}, to_agent: {id: 3, name: Avery Agent, role: agent}, note: Taking over while Alex is away this week., created_at: '2026-12-04T13:30:00Z'}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/RequestNotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /requests/{id}/assignee:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    put:
+      tags: [Requests]
+      operationId: updateAssignee
+      summary: Assign to Me or Take Over
+      description: |
+        Agents only. Makes the caller the request's assigned agent; the state never changes. There is no way to
+        assign another agent or to unassign, and an `agent_id` field is ignored. Without `take_over_from` it is
+        Assign to Me, for an unassigned request; with `take_over_from` set to the current holder's id it is Take
+        Over, with an optional `note`. Doing it twice has the same effect as doing it once: if the caller already
+        holds the request, the reply is a 200 with no change.
+
+        Checks, first failure wins: 400 `malformed_json` | 401 | 429 | 404 `request_not_found` | 403 `forbidden`
+        | 422 `validation_failed` | 409 `request_in_final_state` | 200 with no change (already the caller's) |
+        409 `already_assigned` or 200.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssigneeChange'
+            examples:
+              assignToMe:
+                summary: Assign to Me
+                value: {}
+              takeOver:
+                summary: Take Over
+                value:
+                  take_over_from: 4
+                  note: Taking over while Alex is away this week.
+      responses:
+        '200':
+          description: The caller is now the assigned agent (or already was). The body is the updated request.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestDocument'
+              examples:
+                serviceRequest12:
+                  $ref: '#/components/examples/ServiceRequest12'
+        '400':
+          $ref: '#/components/responses/MalformedJson'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The caller is not an agent (`forbidden`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: forbidden
+              example:
+                message: Only agents can assign requests.
+                code: forbidden
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '404':
+          $ref: '#/components/responses/RequestNotFound'
+        '409':
+          description: |
+            The request's current assignment or state forbids the change: `request_in_final_state` when it is
+            Closed; `already_assigned` when another agent holds it and no `take_over_from` was sent, or
+            `take_over_from` no longer names the holder.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        enum: [already_assigned, request_in_final_state]
+              examples:
+                alreadyAssigned:
+                  summary: Already Assigned
+                  value:
+                    message: SR-0015 is already assigned to Alex Agent. Take it over if you need to work on it.
+                    code: already_assigned
+                    assigned_agent: {id: 4, name: Alex Agent, role: agent}
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                staleTakeOver:
+                  summary: Taken Over by Someone Else First
+                  value:
+                    message: SR-0015 is now assigned to Avery Agent, so it was not taken over. Check the latest details, then try again.
+                    code: already_assigned
+                    assigned_agent: {id: 3, name: Avery Agent, role: agent}
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                finalState:
+                  summary: Request in Final State
+                  value:
+                    message: SR-0004 is Closed, a final state, so its assignment cannot change.
+                    code: request_in_final_state
+                    current_state: closed
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: A field is invalid (`validation_failed`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [errors]
+                    properties:
+                      code:
+                        const: validation_failed
+              example:
+                message: '1 field is invalid: take_over_from.'
+                code: validation_failed
+                errors:
+                  take_over_from: [Enter the ID of the agent you are taking over from.]
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /requests/{id}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [Requests]
+      operationId: transitionRequest
+      summary: Change a Request's State
+      description: |
+        Moves the request to `to_state`, if the lifecycle has a rule for that change that the caller may use, and
+        records it in History. `GET /meta` lists the rules, and each request's `actions.transitions` lists the ones
+        the caller could use on it now. Only the assigned agent makes an agent's change; Start Work on an
+        unassigned request also makes the caller its assigned agent, recording an `assignee_changed` entry before
+        the `state_changed` one. Send `expected_state`, the state you last saw, to have a change refused if the
+        request has moved on since.
+
+        Checks, first failure wins: 400 `malformed_json` | 401 | 429 | 404 `request_not_found` | 403 `forbidden`
+        | 422 `validation_failed` (fields) | 409 `stale_state` (`expected_state` differs) | 409
+        `invalid_transition` (no rule for the change in any role, including the same state and leaving a final
+        state) | 403 `forbidden` (the rule is for another role) | 403 `not_assignee` (another agent holds the
+        request) | 422 `validation_failed` (a required note is missing) | 409 `stale_state` (the request changed
+        while the change was being made) | 200.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequest'
+            examples:
+              startWork:
+                summary: Start Work
+                value:
+                  to_state: in_progress
+              putOnHold:
+                summary: Put on Hold
+                value:
+                  to_state: on_hold
+                  note: Waiting for a replacement part.
+                  expected_state: in_progress
+      responses:
+        '200':
+          description: The state changed. The body is the updated request with its fresh `actions` and `history`.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestDocument'
+              examples:
+                startWork:
+                  summary: Start Work on SR-0019, New and Unassigned
+                  description: |
+                    `{"to_state": "in_progress"}` as Avery Agent, on fresh seeds. Starting work on an unassigned
+                    request also assigns it, so `history` gains `assignee_changed`, then `state_changed`, with the
+                    same `created_at`.
+                  value:
+                    data:
+                      id: 19
+                      number: SR-0019
+                      title: I need access to a shared drive
+                      description: I need access to the shared drive my team uses for project files.
+                      category: account_access
+                      category_label: Account & Access
+                      priority: medium
+                      priority_label: Medium
+                      state: in_progress
+                      state_label: In Progress
+                      requester: {id: 2, name: Robin Requester, role: requester, email: robin.requester@example.com}
+                      assigned_agent: {id: 3, name: Avery Agent, role: agent, email: avery.agent@example.com}
+                      created_at: '2026-12-07T11:35:55Z'
+                      updated_at: '2026-12-07T16:36:27Z'
+                      assigned_at: '2026-12-07T16:36:27Z'
+                      resolved_at: null
+                      closed_at: null
+                      actions:
+                        assign_to_me: false
+                        take_over: false
+                        transitions:
+                          - {to_state: on_hold, to_state_label: On Hold, action: hold, label: Put on Hold, note_required: true}
+                          - {to_state: resolved, to_state_label: Resolved, action: resolve, label: Resolve Request, note_required: true}
+                      links:
+                        self: http://localhost:8000/api/v1/requests/19
+                        history: http://localhost:8000/api/v1/requests/19/history
+                      history:
+                        - {id: 73, event: created, actor: {id: 2, name: Robin Requester, role: requester}, actor_role: requester, from_state: null, from_state_label: null, to_state: new, to_state_label: New, from_agent: null, to_agent: null, note: null, created_at: '2026-12-07T11:35:55Z'}
+                        - {id: 75, event: assignee_changed, actor: {id: 3, name: Avery Agent, role: agent}, actor_role: agent, from_state: null, from_state_label: null, to_state: null, to_state_label: null, from_agent: null, to_agent: {id: 3, name: Avery Agent, role: agent}, note: null, created_at: '2026-12-07T16:36:27Z'}
+                        - {id: 76, event: state_changed, actor: {id: 3, name: Avery Agent, role: agent}, actor_role: agent, from_state: new, from_state_label: New, to_state: in_progress, to_state_label: In Progress, from_agent: null, to_agent: null, note: null, created_at: '2026-12-07T16:36:27Z'}
+        '400':
+          $ref: '#/components/responses/MalformedJson'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: |
+            The request is visible, but the caller may not make this change: `forbidden` when the rule is for
+            another role; `not_assignee` when another agent holds the request (take it over first).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        enum: [forbidden, not_assignee]
+              examples:
+                forbidden:
+                  summary: A Rule for Another Role
+                  value:
+                    message: Only the requester can move SR-0010 to In Progress.
+                    code: forbidden
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                notAssignee:
+                  summary: Another Agent Holds It
+                  value:
+                    message: Only the assigned agent can change the state of SR-0015. It is assigned to Alex Agent. Take it over if you need to work on it.
+                    code: not_assignee
+                    assigned_agent: {id: 4, name: Alex Agent, role: agent}
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '404':
+          $ref: '#/components/responses/RequestNotFound'
+        '409':
+          description: |
+            The body is valid, but the request's current state forbids the change: `invalid_transition` when the
+            lifecycle has no rule for it (with the allowed next states); `stale_state` when the request is no
+            longer in `expected_state`, or changed while the change was being made.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        enum: [invalid_transition, stale_state]
+              examples:
+                invalidTransition:
+                  summary: No Rule for the Change
+                  value:
+                    message: 'SR-0017 cannot move from New to Closed. Allowed next states: In Progress.'
+                    code: invalid_transition
+                    current_state: new
+                    requested_state: closed
+                    allowed_next_states: [in_progress]
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                sameState:
+                  summary: Already in That State
+                  value:
+                    message: SR-0019 is already In Progress.
+                    code: invalid_transition
+                    current_state: in_progress
+                    requested_state: in_progress
+                    allowed_next_states: [on_hold, resolved]
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                finalState:
+                  summary: Leaving a Final State
+                  value:
+                    message: SR-0004 is Closed, a final state, so its state cannot change.
+                    code: invalid_transition
+                    current_state: closed
+                    requested_state: in_progress
+                    allowed_next_states: []
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                staleState:
+                  summary: Changed While You Were Viewing It
+                  value:
+                    message: SR-0012 changed while you were viewing it, so your change was not made. It is now On Hold. Check the latest details, then try again.
+                    code: stale_state
+                    expected_state: in_progress
+                    current_state: on_hold
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: A field is invalid, or the rule requires a note and none was sent (`validation_failed`).
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - required: [errors]
+                    properties:
+                      code:
+                        const: validation_failed
+              examples:
+                invalidField:
+                  summary: An Invalid State Code
+                  value:
+                    message: '1 field is invalid: to_state.'
+                    code: validation_failed
+                    errors:
+                      to_state: ['Choose a valid state: new | in_progress | on_hold | resolved | closed.']
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+                noteRequired:
+                  summary: A Required Note Is Missing
+                  value:
+                    message: '1 field is invalid: note.'
+                    code: validation_failed
+                    errors:
+                      note: [Enter a note explaining why the request is on hold.]
+                    correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        A Sanctum personal access token from `POST /tokens`, sent as `Authorization: Bearer <token>`. It looks like
+        `5|srt_...`, lasts 8 hours and is revoked with `DELETE /tokens/current`. The API never reads the web
+        session's cookie. A missing, invalid, revoked or expired token gets 401 `unauthenticated`.
+
+  parameters:
+    RequestId:
+      name: id
+      in: path
+      required: true
+      description: |
+        The request's numeric id, not its number: SR-0019 is 19. A request you cannot see gets the same 404
+        `request_not_found` as an id that does not exist; a value that is not digits matches no route (404
+        `not_found`).
+      schema:
+        type: integer
+        minimum: 1
+      example: 12
+
+  headers:
+    CorrelationId:
+      description: A new ULID for every response, the same one the error body's `correlation_id` and the server's logs carry.
+      schema:
+        type: string
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+      example: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    CacheControl:
+      description: Token and authenticated responses are never stored.
+      schema:
+        type: string
+      example: no-store, private
+    Location:
+      description: The absolute URL of the new request.
+      schema:
+        type: string
+        format: uri
+      example: http://localhost:8000/api/v1/requests/21
+    RateLimitLimit:
+      description: The calls allowed per minute on this route.
+      schema:
+        type: integer
+      example: 60
+    RateLimitRemaining:
+      description: The calls left in the current minute.
+      schema:
+        type: integer
+      example: 59
+    RetryAfter:
+      description: The seconds to wait before trying again.
+      schema:
+        type: integer
+      example: 42
+    WwwAuthenticate:
+      description: The authentication scheme the API expects.
+      schema:
+        type: string
+        const: Bearer
+
+  responses:
+    MalformedJson:
+      description: |
+        The body is not usable JSON (`malformed_json`): it does not parse, it is not a JSON object, or it looks
+        like JSON but was sent without `Content-Type: application/json` (as curl's `-d` alone sends it).
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: malformed_json
+          examples:
+            notJson:
+              summary: Not Valid JSON
+              value:
+                message: The request body is not valid JSON.
+                code: malformed_json
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+            notAnObject:
+              summary: Not a JSON Object
+              value:
+                message: The request body must be a JSON object.
+                code: malformed_json
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+            noContentType:
+              summary: JSON Without a JSON Content-Type
+              value:
+                message: 'The request body looks like JSON, but the Content-Type header is not application/json. Send it with Content-Type: application/json.'
+                code: malformed_json
+                correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    Unauthenticated:
+      description: The token is missing, invalid, revoked or expired (`unauthenticated`).
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/WwwAuthenticate'
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: unauthenticated
+          example:
+            message: Your API token is missing, invalid or expired. Request a new one from POST /api/v1/tokens.
+            code: unauthenticated
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    RequestNotFound:
+      description: |
+        No request you can see has this id (`request_not_found`). A missing id and another requester's request
+        get identical bodies, apart from `correlation_id`.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: request_not_found
+          example:
+            message: Request not found.
+            code: request_not_found
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    PayloadTooLarge:
+      description: The body is larger than the server accepts (`payload_too_large`).
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: payload_too_large
+          example:
+            message: The request body is too large.
+            code: payload_too_large
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    RateLimited:
+      description: Too many calls in a minute (`rate_limited`). Wait for `Retry-After` seconds.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+        X-RateLimit-Limit:
+          $ref: '#/components/headers/RateLimitLimit'
+        X-RateLimit-Remaining:
+          $ref: '#/components/headers/RateLimitRemaining'
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - required: [retry_after]
+                properties:
+                  code:
+                    const: rate_limited
+          example:
+            message: Too many requests. Try again in 42 seconds.
+            code: rate_limited
+            retry_after: 42
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    ServerError:
+      description: |
+        Something unexpected failed (`server_error`). The message is always generic, whatever the server's debug
+        setting, and quotes the correlation ID; the details go only to the server's logs.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: server_error
+          example:
+            message: Something went wrong on our side. Try again in a few minutes. If it keeps happening, contact IT support and quote reference 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A.
+            code: server_error
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+    ServiceUnavailable:
+      description: The tracker is down for maintenance (`service_unavailable`).
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: service_unavailable
+          example:
+            message: The tracker is down for maintenance. Try again in a few minutes.
+            code: service_unavailable
+            correlation_id: 01KC2Z8Q4N6V3J5T7W9X1Y2Z3A
+
+  examples:
+    ServiceRequest12:
+      summary: SR-0012 as Avery Agent, After Avery Took It Over
+      description: |
+        `GET /requests/12` as Avery Agent, its assigned agent since Avery took it over from Alex Agent; the Take
+        Over's own `PUT /requests/12/assignee` returned the same body. Timestamps depend on the seeding date; this
+        example assumes seeding on 2026-12-07.
+      value:
+        data:
+          id: 12
+          number: SR-0012
+          title: VPN disconnects every few minutes
+          description: The VPN disconnects every few minutes when I work from home.
+          category: network
+          category_label: Network
+          priority: high
+          priority_label: High
+          state: in_progress
+          state_label: In Progress
+          requester: {id: 2, name: Robin Requester, role: requester, email: robin.requester@example.com}
+          assigned_agent: {id: 3, name: Avery Agent, role: agent, email: avery.agent@example.com}
+          created_at: '2026-11-28T14:10:00Z'
+          updated_at: '2026-12-04T13:30:00Z'
+          assigned_at: '2026-12-04T13:30:00Z'
+          resolved_at: null
+          closed_at: null
+          actions:
+            assign_to_me: false
+            take_over: false
+            transitions:
+              - {to_state: on_hold, to_state_label: On Hold, action: hold, label: Put on Hold, note_required: true}
+              - {to_state: resolved, to_state_label: Resolved, action: resolve, label: Resolve Request, note_required: true}
+          links:
+            self: http://localhost:8000/api/v1/requests/12
+            history: http://localhost:8000/api/v1/requests/12/history
+          history:
+            - {id: 51, event: created, actor: {id: 2, name: Robin Requester, role: requester}, actor_role: requester, from_state: null, from_state_label: null, to_state: new, to_state_label: New, from_agent: null, to_agent: null, note: null, created_at: '2026-11-28T14:10:00Z'}
+            - {id: 52, event: assignee_changed, actor: {id: 4, name: Alex Agent, role: agent}, actor_role: agent, from_state: null, from_state_label: null, to_state: null, to_state_label: null, from_agent: null, to_agent: {id: 4, name: Alex Agent, role: agent}, note: null, created_at: '2026-11-28T14:30:00Z'}
+            - {id: 53, event: state_changed, actor: {id: 4, name: Alex Agent, role: agent}, actor_role: agent, from_state: new, from_state_label: New, to_state: in_progress, to_state_label: In Progress, from_agent: null, to_agent: null, note: null, created_at: '2026-11-28T14:40:00Z'}
+            - {id: 54, event: assignee_changed, actor: {id: 3, name: Avery Agent, role: agent}, actor_role: agent, from_state: null, from_state_label: null, to_state: null, to_state_label: null, from_agent: {id: 4, name: Alex Agent, role: agent}, to_agent: {id: 3, name: Avery Agent, role: agent}, note: Taking over while Alex is away this week., created_at: '2026-12-04T13:30:00Z'}
+
+  schemas:
+    State:
+      type: string
+      enum: [new, in_progress, on_hold, resolved, closed]
+      description: Lifecycle state code, from the brief's lifecycle table; `closed` is final.
+    Category:
+      type: string
+      enum: [hardware, software, account_access, network, other]
+      description: 'Category code. Labels: Hardware | Software | Account & Access | Network | Other.'
+    Priority:
+      type: string
+      enum: [low, medium, high]
+      description: 'Priority code. Labels: Low | Medium | High.'
+    Role:
+      type: string
+      enum: [requester, agent]
+      description: 'Role code. Labels: Requester | Agent.'
+    HistoryEvent:
+      type: string
+      enum: [created, assignee_changed, state_changed]
+      description: What a history entry records. A code only, with no label.
+    TransitionAction:
+      type: string
+      enum: [start, hold, resume, resolve, close, reopen]
+      description: A rule's action key. A code only; the button label travels as `label`.
+    AssignedFilter:
+      type: string
+      enum: [me, unassigned]
+      description: The assignment filter of the request list.
+    Timestamp:
+      type: string
+      format: date-time
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$'
+      description: UTC ISO 8601 with seconds and `Z`.
+      examples: ['2026-12-06T19:30:00Z']
+
+    Person:
+      type: object
+      description: A person on a history entry or in an error, never with an email address.
+      required: [id, name, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    UserSummary:
+      type: object
+      description: |
+        A person on a request: the requester or the assigned agent. `email` is present only when the caller is an
+        agent; requesters never see it.
+      required: [id, name, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        email:
+          type: string
+          format: email
+    CurrentUser:
+      type: object
+      description: The signed-in user, as `GET /me` and the token response show it.
+      required: [id, name, email, role, role_label]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/Role'
+        role_label:
+          type: string
+
+    TokenRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: The account's email address; trimmed and lowercased before use.
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+          description: The account's password; never trimmed and never logged.
+        device_name:
+          type: [string, 'null']
+          maxLength: 100
+          default: api-client
+          description: A name for the token, such as the device it is for.
+    Token:
+      type: object
+      required: [token, token_type, expires_at, user]
+      properties:
+        token:
+          type: string
+          description: The bearer token, shown only in this response. It is its id, a `|`, then a secret that starts with `srt_`.
+        token_type:
+          type: string
+          const: Bearer
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+
+    NewServiceRequest:
+      type: object
+      required: [title, description, category, priority]
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+          description: Plain text, 5 to 120 characters after trimming, with no control characters or line breaks.
+        description:
+          type: string
+          minLength: 10
+          maxLength: 5000
+          description: Plain text, 10 to 5,000 characters; tabs and line breaks are allowed, and CRLF becomes LF.
+        category:
+          $ref: '#/components/schemas/Category'
+        priority:
+          $ref: '#/components/schemas/Priority'
+    AssigneeChange:
+      type: object
+      properties:
+        take_over_from:
+          type: [integer, 'null']
+          description: Take Over only, the id of the agent who holds the request now. Leave it out for Assign to Me.
+        note:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional, recorded on the `assignee_changed` entry; no control characters other than tab and line breaks.
+    TransitionRequest:
+      type: object
+      required: [to_state]
+      properties:
+        to_state:
+          $ref: '#/components/schemas/State'
+        note:
+          type: [string, 'null']
+          maxLength: 2000
+          description: |
+            Optional, up to 2,000 characters, and required when the rule says so (`note_required`); no control
+            characters other than tab and line breaks. An empty or blank note counts as none.
+        expected_state:
+          description: The state you last saw. If the request is no longer in it, the change is refused with 409 `stale_state`.
+          oneOf:
+            - $ref: '#/components/schemas/State'
+            - type: 'null'
+
+    AvailableTransition:
+      type: object
+      description: A rule the caller could use on this request now.
+      required: [to_state, to_state_label, action, label, note_required]
+      properties:
+        to_state:
+          $ref: '#/components/schemas/State'
+        to_state_label:
+          type: string
+        action:
+          $ref: '#/components/schemas/TransitionAction'
+        label:
+          type: string
+          description: The Title Case button label, for example "Put on Hold".
+        note_required:
+          type: boolean
+    Actions:
+      type: object
+      description: |
+        A hint for clients, computed for the caller; the server checks every call again. `assign_to_me`: the caller
+        is an agent and the request is unassigned and not final. `take_over`: the caller is an agent, another agent
+        holds the request and it is not final.
+      required: [assign_to_me, take_over, transitions]
+      properties:
+        assign_to_me:
+          type: boolean
+        take_over:
+          type: boolean
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableTransition'
+    ServiceRequest:
+      type: object
+      description: A request, as list items show it (every field except `history`).
+      required:
+        - id
+        - number
+        - title
+        - description
+        - category
+        - category_label
+        - priority
+        - priority_label
+        - state
+        - state_label
+        - requester
+        - assigned_agent
+        - created_at
+        - updated_at
+        - assigned_at
+        - resolved_at
+        - closed_at
+        - actions
+        - links
+      properties:
+        id:
+          type: integer
+          description: The id used in URLs.
+        number:
+          type: string
+          pattern: '^SR-\d{4,}$'
+          description: The display number, for example SR-0012; not used in URLs.
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        category_label:
+          type: string
+        priority:
+          $ref: '#/components/schemas/Priority'
+        priority_label:
+          type: string
+        state:
+          $ref: '#/components/schemas/State'
+        state_label:
+          type: string
+        requester:
+          $ref: '#/components/schemas/UserSummary'
+        assigned_agent:
+          description: The assigned agent, or null when the request is unassigned.
+          oneOf:
+            - $ref: '#/components/schemas/UserSummary'
+            - type: 'null'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+        assigned_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        resolved_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        closed_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        actions:
+          $ref: '#/components/schemas/Actions'
+        links:
+          type: object
+          required: [self, history]
+          properties:
+            self:
+              type: string
+              format: uri
+            history:
+              type: string
+              format: uri
+    ServiceRequestDocument:
+      type: object
+      description: One request with its whole history, as view, submit, assign and transition return it.
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/ServiceRequest'
+            - type: object
+              required: [history]
+              properties:
+                history:
+                  type: array
+                  description: Every entry, oldest first.
+                  items:
+                    $ref: '#/components/schemas/HistoryEntry'
+    ServiceRequestPage:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceRequest'
+        links:
+          type: object
+          required: [first, last, prev, next]
+          properties:
+            first:
+              type: string
+              format: uri
+            last:
+              type: string
+              format: uri
+            prev:
+              type: [string, 'null']
+              format: uri
+            next:
+              type: [string, 'null']
+              format: uri
+        meta:
+          type: object
+          required: [current_page, per_page, from, to, total, last_page, filters]
+          properties:
+            current_page:
+              type: integer
+            per_page:
+              type: integer
+            from:
+              type: [integer, 'null']
+              description: The position of the first item on this page, or null on an empty page.
+            to:
+              type: [integer, 'null']
+              description: The position of the last item on this page, or null on an empty page.
+            total:
+              type: integer
+            last_page:
+              type: integer
+            filters:
+              type: object
+              description: The filters that were applied.
+              required: [state, assigned]
+              properties:
+                state:
+                  oneOf:
+                    - $ref: '#/components/schemas/State'
+                    - type: 'null'
+                assigned:
+                  oneOf:
+                    - $ref: '#/components/schemas/AssignedFilter'
+                    - type: 'null'
+    HistoryEntry:
+      type: object
+      description: |
+        One append-only entry. `created` records the submission (`to_state` new), `assignee_changed` an assignment
+        (`from_agent` and `to_agent`), and `state_changed` a state change (`from_state` and `to_state`). `actor_role`
+        is the actor's role when the entry was written. People here never carry an email address.
+      required:
+        - id
+        - event
+        - actor
+        - actor_role
+        - from_state
+        - from_state_label
+        - to_state
+        - to_state_label
+        - from_agent
+        - to_agent
+        - note
+        - created_at
+      properties:
+        id:
+          type: integer
+        event:
+          $ref: '#/components/schemas/HistoryEvent'
+        actor:
+          $ref: '#/components/schemas/Person'
+        actor_role:
+          $ref: '#/components/schemas/Role'
+        from_state:
+          oneOf:
+            - $ref: '#/components/schemas/State'
+            - type: 'null'
+        from_state_label:
+          type: [string, 'null']
+        to_state:
+          oneOf:
+            - $ref: '#/components/schemas/State'
+            - type: 'null'
+        to_state_label:
+          type: [string, 'null']
+        from_agent:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        to_agent:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        note:
+          type: [string, 'null']
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+
+    ReferenceData:
+      type: object
+      description: The reference data of `GET /meta`.
+      required: [states, transitions, categories, priorities, roles]
+      properties:
+        states:
+          type: array
+          description: Every state, in lifecycle order.
+          items:
+            type: object
+            required: [code, label, final]
+            properties:
+              code:
+                $ref: '#/components/schemas/State'
+              label:
+                type: string
+              final:
+                type: boolean
+                description: True when no rule leaves the state.
+        transitions:
+          type: array
+          description: Every rule of the lifecycle.
+          items:
+            type: object
+            required: [from_state, to_state, role, action, label, note_required, assigned_agent_only, assigns_if_unassigned]
+            properties:
+              from_state:
+                $ref: '#/components/schemas/State'
+              to_state:
+                $ref: '#/components/schemas/State'
+              role:
+                $ref: '#/components/schemas/Role'
+              action:
+                $ref: '#/components/schemas/TransitionAction'
+              label:
+                type: string
+              note_required:
+                type: boolean
+              assigned_agent_only:
+                type: boolean
+                description: For an agent rule, only the request's assigned agent may use it.
+              assigns_if_unassigned:
+                type: boolean
+                description: Any agent may also use the rule while the request is unassigned, and becomes its assigned agent.
+        categories:
+          type: array
+          items:
+            type: object
+            required: [code, label]
+            properties:
+              code:
+                $ref: '#/components/schemas/Category'
+              label:
+                type: string
+        priorities:
+          type: array
+          items:
+            type: object
+            required: [code, label]
+            properties:
+              code:
+                $ref: '#/components/schemas/Priority'
+              label:
+                type: string
+        roles:
+          type: array
+          items:
+            type: object
+            required: [code, label]
+            properties:
+              code:
+                $ref: '#/components/schemas/Role'
+              label:
+                type: string
+
+    Error:
+      type: object
+      description: |
+        The one error envelope. Switch on `code`, not on `message`. An error body never carries exception names,
+        SQL, file paths, stack traces or anything from a request you cannot see.
+      required: [message, code, correlation_id]
+      properties:
+        message:
+          type: string
+          description: A user-safe, sentence-case explanation that names the request number and states where relevant; lists are joined with " | ".
+        code:
+          type: string
+          description: A stable snake_case code.
+          enum:
+            - malformed_json
+            - invalid_query_parameter
+            - unauthenticated
+            - invalid_credentials
+            - forbidden
+            - not_assignee
+            - not_found
+            - request_not_found
+            - method_not_allowed
+            - invalid_transition
+            - stale_state
+            - already_assigned
+            - request_in_final_state
+            - payload_too_large
+            - validation_failed
+            - rate_limited
+            - server_error
+            - service_unavailable
+            - http_error
+        errors:
+          type: object
+          description: 422 and 400 `invalid_query_parameter` only. Each invalid field or parameter, with its messages.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        current_state:
+          $ref: '#/components/schemas/State'
+        requested_state:
+          $ref: '#/components/schemas/State'
+        allowed_next_states:
+          type: array
+          items:
+            $ref: '#/components/schemas/State'
+        expected_state:
+          $ref: '#/components/schemas/State'
+        assigned_agent:
+          description: The agent who holds the request (`not_assignee`, `already_assigned`), never with an email address.
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        allowed_methods:
+          type: array
+          description: 405 only. The methods the URL takes, as in the `Allow` header.
+          items:
+            type: string
+        retry_after:
+          type: integer
+          minimum: 0
+          description: 429 only. The seconds to wait, as in the `Retry-After` header.
+        correlation_id:
+          type: string
+          pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+          description: The same ULID as the `X-Correlation-ID` header.

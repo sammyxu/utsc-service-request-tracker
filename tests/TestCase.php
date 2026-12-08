@@ -8,6 +8,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -72,5 +73,20 @@ abstract class TestCase extends BaseTestCase
 
         // The app makes no outbound HTTP calls; any that slip in fail the test.
         Http::preventStrayRequests();
+    }
+
+    protected function tearDown(): void
+    {
+        // Outside local and testing, the trustHosts() middleware (SD-27) puts its
+        // host list into a static of Symfony's Request, which the framework's
+        // clean-up between tests leaves set: a test that switches to production
+        // or staging and sends a request (as T-151, T-157, T-178 and T-179 do)
+        // would pass that list to every later test, and any other host would then
+        // get a 400. Clearing it as each test ends, failed or not, means no test
+        // starts with a list another one set, the tests on Pest's own test case
+        // included. This is the one place it is cleared.
+        Request::setTrustedHosts([]);
+
+        parent::tearDown();
     }
 }
