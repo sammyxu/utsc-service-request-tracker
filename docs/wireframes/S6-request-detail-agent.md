@@ -155,7 +155,7 @@ Status lines, agent column:
 
 - Accessible names start with the visible text, with context as trailing hidden text, for example "Assign to Me (SR-0020)".
 - The note hint says the requester can see the note; on an unassigned request the divider keeps the Start Work form apart from the Assign to Me form.
-- Field ids stay unique: `note` here, confirm-step fields their own.
+- Field ids stay unique: `note` here, confirm-step fields their own. The form ids `change` and `assign-to-me`, the field id `note` and the hint ids (`start-hint`, `assign-to-me-hint`) come from `App\Support\ElementIds` ([Accessibility Requirements](README.md#accessibility-requirements), Forms).
 
 ## Requirements and Tests
 

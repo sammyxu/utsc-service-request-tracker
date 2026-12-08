@@ -57,7 +57,7 @@ Types: E explicit | I implicit | S suggested | Constraint (binding, but Not Requ
 | RG.1 | "a small web application" | E | A fresh clone set up per the README serves Sign In at `http://localhost:8000`; after sign-in the role's home page loads. | `readme-smoke`; fresh-clone quick start by hand (M5) |
 | RG.10 | "the Campus IT Service Request Tracker" | I | The exact product name appears in every page title, the page header and the README title. | T-151 (M4) |
 | RG.11 | "simple" and "small" | I | Features 1 to 10 are complete before any Stretch item; the README lists extras and omissions. | README scope review (M6) |
-| RC.12 | "Canadian English" | Constraint | All copy follows the project's writing conventions (Canadian English, Title Case labels, sentence-case messages, " \| " separators). | T-011; copy review (M6) |
+| RC.12 | "Canadian English" | Constraint | All copy follows the project's writing conventions (Canadian English, Title Case labels, sentence-case messages, " \| " separators). | T-011, T-016; copy review (M6) |
 
 **R10.5:** **Given** section 5 has been pasted and the AI usage log kept since M0, **when** Sam writes AI Usage at M5, **then** it covers tools, uses, verification, hand-written parts and data shared, says how each section 5 requirement is met, and holds no placeholder.
 

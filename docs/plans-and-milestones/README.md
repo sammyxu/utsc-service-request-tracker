@@ -92,7 +92,7 @@ The document reviews found 17 smaller gaps and contradictions inside the design,
 
 - **DP-02 and DP-04:** M1 built both as proposed (notes trimmed, blank notes treated as missing; creation and assignment entries always written), and M3's Form Requests added the line-break normalization of notes, which M4's web Form Requests inherit. M3 also built DP-03 (`bail` on the text fields) and DP-07 (04's precedence chain) as proposed.
 - **DP-10:** settled 2026-12-07. Sign In stays on `layouts/minimal`, where M4 put it: Sam chose the layout as built over the proposed resolution.
-- **DP-09:** settled 2026-12-08. On a Closed request neither role gets an Actions section; the status line alone says "No further changes can be made.", so an agent no longer reads it twice.
+- **DP-09:** settled 2026-12-08. On a Closed request neither role gets an Actions section, and the status line alone carries the closing copy: an agent's says "This request is closed. No further changes can be made.", so an agent no longer reads it twice, and a requester's keeps S4's "This request is closed. If you still need help, submit a new request."
 - **DP-19:** settled 2026-12-08. Sam confirmed it as built: row 5's rule, "Requester confirms the issue is fixed", also limits an agent's Close Request (the agent closes once the requester has confirmed outside the tracker; the tracker does not check it, and the closing note stays optional).
 
 The design-token import (D-34) adds one item without an ID:

@@ -303,17 +303,21 @@ utsc-service-request-tracker/
 │   ├── Policies/      ServiceRequestPolicy (viewAny | view | create | assign | transition)
 │   ├── Providers/     AppServiceProvider (strict models, CarbonImmutable, destructive-command guard, rate limiters, route binding,
 │   │                  view composers for the layouts' viewer and environment banner)
-│   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters
+│   ├── Queries/       ListServiceRequests (scoped, filtered, sorted, paginated) | ServiceRequestFilters (query(): the list
+│   │                  as read, the one source of the pagination links and the web's back link)
 │   │                  | ListHistoryEntries (a request's History with the people it names loaded)
 │   ├── Support/       AvailableActions (what a viewer may do now, from Lifecycle::availableTo() and the policy; web and API)
 │   │                  | ConfirmStep (one confirm step's copy, form, fields, ids and routes, for its S7 page, its dialog,
 │   │                  its trigger and the web Form Requests' redirects)
 │   │                  | CorrelationId (the ULID in Context, X-Correlation-ID) | DisplayTime (Toronto display format without ICU)
-│   │                  | EnumCodes (an enum's codes, listed for messages) | LimiterKey (HMAC-SHA-256 limiter keys)
+│   │                  | ElementIds (the one source of the hint, error, radio and note id schemes and of the detail page's
+│   │                  two fixed form ids, change and assign-to-me) | EnumCodes (an enum's codes, listed for messages)
+│   │                  | ErrorStatus (an error page's status code, and which statuses are server failures: any 5xx but 503)
+│   │                  | LimiterKey (HMAC-SHA-256 limiter keys)
 │   └── View/          Components/Time.php (<x-time :at="$date" />)
 ├── bootstrap/app.php  routing (the health path written once, $healthCheck = '/up'), middleware (trusted hosts, maintenance
-│                      mode with the health path exempt), exceptions (log events, web renderers, envelope, generic 500,
-│                      correlation header)
+│                      mode with the health path exempt), exceptions (log events, reporting of server failures, web
+│                      renderers, envelope, generic 500, correlation header)
 ├── config/            app | auth | hashing (published) | sanctum | cors (published) | session | database | demo (new)
 ├── database/          factories | migrations: users (edited), cache, jobs, personal_access_tokens, service_requests,
 │                      history_entries, history triggers | seeders: DatabaseSeeder, DemoSeeder
@@ -499,7 +503,7 @@ The seed list for What I Would Improve with More Time, in priority order; the RE
 9. **Triage edits to category and priority,** recorded in History as `field_changed` entries.
 10. **Reports:** volume, time to resolve, reopen rate.
 11. **API maturity:** RFC 9457 problem details, `Idempotency-Key`, `ETag` with `If-Match` (crypto choices as in [Stretch](#stretch) item 11), OpenAPI contract tests.
-12. **Accessibility:** stacked cards on phones and automated axe checks in CI.
+12. **Accessibility:** stacked cards on phones, a second skip link past the Request Queue filters (Sam, 2026-12-08: not now) and automated axe checks in CI.
 13. **Data protection:** an information risk assessment (uoft.me/Information-Risk-Assessment), a retention schedule, deactivating rather than deleting users, tamper-evident history (entries signed with Ed25519).
 14. **Production hardening:** managed PostgreSQL with least-privilege grants and history triggers, HTTPS with HSTS, a `__Host-` session cookie, PHP 8.4 or later, central logging with alerts, CSP reporting.
 15. **Wider CI:** MySQL and PostgreSQL jobs, browser and mutation testing, an SBOM.

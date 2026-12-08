@@ -359,8 +359,9 @@ paths:
         The requests the caller can see, one page at a time: a requester sees only their own requests, and an
         agent sees all of them. Filters only narrow that list, so parameters such as `requester_id` or
         `assigned_agent_id` are ignored, as is any other unknown parameter. The order is fixed: most recent
-        activity (`updated_at`) first, then the highest `id`. The `links` keep the filters, and a page past the end
-        is a 200 with `data: []`. Items carry every request field except `history`.
+        activity (`updated_at`) first, then the highest `id`. The `links` keep the applied filters and a valid
+        `per_page`, in that order before `page`, never a parameter the list ignored, and a page past the end is a
+        200 with `data: []`. Items carry every request field except `history`.
 
         An invalid value, or a value sent as a list such as `state[]=new`, gets 400 `invalid_query_parameter`
         naming every invalid parameter. An empty value, such as `?state=`, counts as absent.
