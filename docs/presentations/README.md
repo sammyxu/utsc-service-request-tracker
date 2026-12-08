@@ -36,3 +36,15 @@ Each slide's address ends in its id (for example `#explorer`), so a link opens t
 ### Re-Running the Capture
 
 The capture seeds a scratch database, serves the app with inline settings (no `.env`), takes the screenshots with Playwright and Chrome, records the API calls with curl and measures the figures. It is a developer tool that runs outside the repository and is not part of the app, which needs no Node.
+
+## Tracker Showcase in PowerPoint
+
+[`tracker-showcase.pptx`](tracker-showcase.pptx) is the same tour as 26 slides for PowerPoint or Keynote, in seven sections (Introduction | The Lifecycle | The Workflow | The API | Safety Nets | Evidence | Close), with the same speaker notes. Where the HTML deck is interactive, it shows the result instead:
+
+- **Lifecycle Explorer:** a map of the seven rules, and a table of the buttons each viewer sees in each state.
+- **Storyboard:** six slides of two steps each.
+- **API Explorer:** a table of the ten recorded calls, and one call in full.
+- **The Race:** before and after the PHP 8.3 write-lock fix, side by side.
+- **Quality:** the figures and a native PowerPoint chart of the tests at each milestone, whose data can be edited in PowerPoint.
+
+It is generated, not drawn by hand: a script loads the HTML deck in Chrome and reads its copy, its rendered tables, the explorer's buttons for every state and viewer, the storyboard captions and the speaker notes, and builds the slides with `pptxgenjs` from that and `data.js`. Its colours are the app's role and tone tokens, read from `contrast.php --tokens`, so every text colour sits on a surface `tokens.css` annotates; the type is Arial, and there are no logos. Every screenshot carries the alt text from `data.js`, and every slide title is a real title placeholder. So change the HTML deck, then regenerate this file; do not edit its copy in PowerPoint. The generator is a developer tool kept outside the repository, like the capture.
