@@ -39,7 +39,7 @@ The capture seeds a scratch database, serves the app with inline settings (no `.
 
 ## Tracker Showcase in PowerPoint
 
-[`tracker-showcase.pptx`](tracker-showcase.pptx) is the same tour as 26 slides for PowerPoint or Keynote, in seven sections (Introduction | The Lifecycle | The Workflow | The API | Safety Nets | Evidence | Close), with the same speaker notes. Where the HTML deck is interactive, it shows the result instead:
+[`samxu-request-tracker-showcase.pptx`](samxu-request-tracker-showcase.pptx) is the same tour as 26 slides for PowerPoint or Keynote, in seven sections (Introduction | The Lifecycle | The Workflow | The API | Safety Nets | Evidence | Close), with the same speaker notes. Where the HTML deck is interactive, it shows the result instead:
 
 - **Lifecycle Explorer:** a map of the seven rules, and a table of the buttons each viewer sees in each state.
 - **Storyboard:** six slides of two steps each.
