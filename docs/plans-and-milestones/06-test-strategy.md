@@ -548,12 +548,14 @@ The cut line ([Milestones](07-milestones.md)) keeps the three brief tests with t
 | Gate | Rule | In Force |
 |---|---|---|
 | Milestone exit | A green `composer ci` ends every milestone | From M0 |
-| Required to merge | CI `quality` and `tests (8.3)`, the PHP 8.3 leg (see [Workflow and Jobs](#workflow-and-jobs)) | From M0 |
+| Required to merge | CI `quality` and `tests (8.3)`, the PHP 8.3 leg (see [Workflow and Jobs](#workflow-and-jobs)) | Intended from M0; not yet enforced (see below) |
 | Required to merge, later | `tests (8.4)`, `tests (8.5)` and `readme-smoke`, which run from 2026-12-07, passed on GitHub at `c1cd6ec` and passed again at `b13de79` (run 48036380290). `docker-smoke` is not among them: it ran once, in that run, and passed, and Sam removed it the same day ([Workflow and Jobs](#workflow-and-jobs)) | Once Sam adds them to branch protection, a repository setting |
 | Status codes | 200, 201, 400, 401, 403 and 404 each appear in a passing test | M3 exit |
 | Coverage | `composer test:coverage -- --ci --parallel --log-junit=junit.xml` on PHP 8.3 with PCOV, lines on `app/`; the `--min=85` is written once, in `composer.json`'s `test:coverage` script; the aim for `app/Lifecycle` is 100% | Enforced from M5 (96.1% when M5 was built, and the gate passed in CI at `b13de79`); earlier runs reported coverage only |
 | Mutation | `vendor/bin/pest --mutate --parallel --class=App\\Lifecycle --min=90`; the result goes into AI Usage as evidence that AI-assisted tests were checked | Stretch |
 | Browser and axe | Opt-in `composer test:browser` (Playwright), never part of `composer test` | Stretch |
+
+**Branch protection (checked 2026-12-08):** `main` has no branch protection or ruleset, so GitHub enforces none of the checks above. Until Sam adds them as required checks in the repository settings, they are kept by convention: every merge is green on GitHub before it lands, as every run since `ce56a6f` has been.
 
 Larastan stays at level 8 because level 9 costs time on Eloquent `mixed` types; 85% coverage is meaningful without testing framework glue (D-26).
 

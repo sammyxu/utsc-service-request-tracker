@@ -209,6 +209,6 @@ GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs P
 - [ ] The fixture is transcribed independently from the brief's lifecycle table as quoted in 01, not from 03 (D-05, D-06), with its "TEST ORACLE" header naming that source.
 - [ ] All 78 Must tests are green; every Should or Could test that was built is green.
 - [ ] 200, 201, 400, 401, 403 and 404 each appear in a passing test (M3 exit).
-- [ ] CI `quality` and the 8.3 `tests` leg are required from M0; coverage of `app/` is at least 85% from M5.
+- [ ] CI `quality` and the 8.3 `tests` leg are required from M0 (intended; not enforced until Sam adds branch protection, see [Gates](../plans-and-milestones/06-test-strategy.md#gates)); coverage of `app/` is at least 85% from M5.
 - [ ] The TLS guard grep passes and `TestCase` calls `Http::preventStrayRequests()` (RC.8).
 - [ ] README Running the Tests names the three required tests (R9.6).

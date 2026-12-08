@@ -38,7 +38,7 @@ Hours are focused working time. "Ends at Hour" is the running total on the Must 
 - **Specs Define Done.** Each feature spec's Definition of Done says when its feature is complete. Open the specs whose Milestones column in the [Feature Index](../features/README.md#feature-index) includes the current milestone, alongside the exit criteria below.
 - **README per Milestone.** Each milestone writes its own README section, so the README never waits for the end (table below). The machine-checked tables sit between HTML comment markers that T-165 (Demo Accounts), T-166 (Lifecycle) and T-167 (API endpoints) parse.
 - **Small Conventional Commits.** Use `chore:`, `feat:`, `test:` and `docs:`; M0 to M5 below each name a closing commit, and M6 ends with the `v1.0.0` tag. AI-assisted commits end with a `Co-Authored-By:` trailer naming the assistant, and each significant AI-assisted step is recorded in the [AI usage log](../ai-usage-log.md).
-- **Green `composer ci` at Every Milestone.** `composer ci` chains `composer validate --strict`, `lint` (Pint), `analyse` (Larastan level 8), `test` and `composer audit`. In GitHub Actions, the `quality` job and the PHP 8.3 `tests` leg (the check named `tests (8.3)`, because the job is a one-entry matrix) are required checks from M0; the CI gates live in the [Test Strategy](06-test-strategy.md).
+- **Green `composer ci` at Every Milestone.** `composer ci` chains `composer validate --strict`, `lint` (Pint), `analyse` (Larastan level 8), `test` and `composer audit`. In GitHub Actions, the `quality` job and the PHP 8.3 `tests` leg (the check named `tests (8.3)`, because the job is a one-entry matrix) are intended as required checks from M0 (not yet enforced, because `main` has no branch protection; until Sam adds it they are kept by convention); the CI gates live in the [Test Strategy](06-test-strategy.md#gates).
 
 ### README Work by Milestone
 
@@ -302,13 +302,13 @@ Both run in M6. The Guided Tour and the Curl Walkthrough change seeded requests,
 
 - [ ] The [M6 submission gate](#m6-submission-readiness-2-hours) is passed: the official lifecycle is implemented and documented, and AI Usage says section 5 was not in the copy received (Q-02, Q-08).
 - [ ] All 19 probes in the [Probe List](#probe-list) pass.
-- [ ] The Guided Tour runs as written on fresh seeds.
-- [ ] The Curl Walkthrough runs as written on fresh seeds.
-- [ ] `git log -p` is checked for `.env`, database files, `vendor/` and secrets.
-- [ ] `.claude/skills/` and the header comment of `public/css/tokens.css` are re-read as submitted content, since reviewers see them; the Call Stipends provenance stays, because AI Usage discloses it.
-- [ ] `php .claude/skills/uoft-brand/scripts/contrast.php` exits 0.
-- [ ] The [AI usage log](../ai-usage-log.md) is reconciled.
-- [ ] Final README read: Canadian English, Title Case headings, " | " separators.
+- [x] The Guided Tour runs as written on fresh seeds. **2026-12-08:** every step passed at `836a539`, keyboard only in Chrome, on its own fresh seed for each branch (Confirm Resolution and Reopen Request, the Take Over note given and left empty), with the confirm steps as dialogs and, with JavaScript off, as pages; `03d60b7` then named the arrow keys for radio options.
+- [x] The Curl Walkthrough runs as written on fresh seeds. **2026-12-08:** all 13 steps passed at `836a539`, run as printed with only the address changed, and a second run without reseeding behaved as the README says; `03d60b7` added that the walkthrough creates SR-0021.
+- [x] `git log -p` is checked for `.env`, database files, `vendor/` and secrets. **2026-12-08:** across every branch, the only such path ever added is `.env.example`, and no patch adds an app key literal, a private key or a token; gitleaks also scans the full history on every CI run.
+- [x] `.claude/skills/` and the header comment of `public/css/tokens.css` are re-read as submitted content, since reviewers see them; the Call Stipends provenance stays, because AI Usage discloses it. **2026-12-08:** re-read; both link only to the public U of T brand guide, hold no personal data, and the Call Stipends provenance stays.
+- [x] `php .claude/skills/uoft-brand/scripts/contrast.php` exits 0. **2026-12-08:** 63 passed, 0 failed, with `tokens.css` unchanged.
+- [x] The [AI usage log](../ai-usage-log.md) is reconciled. **2026-12-08:** every entry's commits, dates, test counts and CI runs checked against the history (test counts re-run at each commit), missing commits and runs added, one correction made, and Sam's pending items listed in its In Short.
+- [x] Final README read: Canadian English, Title Case headings, " | " separators. **2026-12-08:** read whole; no middle dots or US spellings, every heading and table header in Title Case, every Contents link resolving, and every command, route, message and number checked against the code; AI Usage brought up to date from the log.
 - [ ] `composer ci` and CI are green.
 - [ ] The release is tagged `v1.0.0`.
 - [ ] The repository is shared as Sam decides (Q-09; default: a private GitHub repository shared with the reviewers, which Sam confirmed on 2026-12-06, curated `docs/` included, no licence file).

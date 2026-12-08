@@ -426,7 +426,7 @@ For reviewers without PHP 8.3. It is not a production image. As post-Must queue 
 | `readme-smoke` | 8.3, from 2026-12-07 (post-Must queue) | `composer setup`, then API and Sign In checks with the README's own demo credentials |
 A fourth job, `docker-smoke`, ran once, on 2026-12-08 at `b13de79` (run 48036380290), and passed: it built the image and checked `/up`, Sign In, uid 10001, the 127.0.0.1 binding, `expose_php` and `zend.exception_ignore_args`, signed in through Sign In and ran the suite in the container. Sam removed it the same day, so CI never builds an image ([Docker Path](#docker-path)).
 
-Required checks: `quality` and the 8.3 `tests` leg from M0; `tests (8.4)`, `tests (8.5)` and `readme-smoke`, which run from 2026-12-07, once Sam adds them to branch protection. Dependabot runs weekly.
+Intended required checks: `quality` and the 8.3 `tests` leg from M0; `tests (8.4)`, `tests (8.5)` and `readme-smoke`, which run from 2026-12-07. None is enforced yet, because `main` has no branch protection; until Sam adds it, they are kept by convention ([Gates](06-test-strategy.md#gates)). Dependabot runs weekly.
 
 ## Risks and Mitigations
 
