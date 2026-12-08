@@ -45,7 +45,8 @@ return [
             'busy_timeout' => 5000,
             'journal_mode' => 'wal',
             'synchronous' => null,
-            // Honoured on PHP 8.4 or later only; PHP 8.3 starts a deferred transaction.
+            // Laravel honours this on PHP 8.4 or later; App\Database\SQLiteConnection
+            // does the same on PHP 8.3, so every transaction takes the write lock at once.
             'transaction_mode' => 'IMMEDIATE',
             // Failed queries never log their bound values (titles, notes, session ids).
             'mask_bindings_in_exception_messages' => true,

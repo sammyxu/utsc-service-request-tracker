@@ -308,3 +308,49 @@ test('T-033 a state change that reaches the row after another change is saved is
 
     Invariants::assertHold($serviceRequest->id);
 })->group('f4', 'f5');
+
+// T-033 | Must | M1 | R5.6
+test('T-033 on a database file, a transaction takes the write lock when it begins, so a second one waits instead of racing', function () {
+    // The suite's own database is in memory, with a single connection; two
+    // connections to one file are what two PHP workers would be.
+    $file = (string) tempnam(sys_get_temp_dir(), 'srt-lock-');
+    $migrations = config('database.migrations.table', 'migrations');
+
+    foreach (['lock_a', 'lock_b'] as $name) {
+        config(["database.connections.{$name}" => [
+            ...config('database.connections.sqlite'),
+            'database' => $file,
+            'busy_timeout' => 100,
+        ]]);
+    }
+
+    try {
+        $first = DB::connection('lock_a');
+        $second = DB::connection('lock_b');
+        $first->statement("CREATE TABLE \"{$migrations}\" (\"id\" INTEGER PRIMARY KEY)");
+
+        $first->beginTransaction();
+
+        // Deferred, the second would begin at once and could read data the first
+        // is about to change; instead it waits for the lock (busy_timeout) and gives up.
+        expect(fn () => $second->beginTransaction())->toThrow(PDOException::class, 'database is locked')
+            ->and($second->transactionLevel())->toBe(0)
+            ->and($second->getPdo()->inTransaction())->toBeFalse();
+
+        $first->commit();
+
+        // Positive control: once the first has committed, the second begins.
+        $second->beginTransaction();
+        expect($second->transactionLevel())->toBe(1);
+        $second->rollBack();
+    } finally {
+        DB::purge('lock_a');
+        DB::purge('lock_b');
+
+        foreach (['', '-wal', '-shm'] as $suffix) {
+            if (is_file($file.$suffix)) {
+                unlink($file.$suffix);
+            }
+        }
+    }
+})->group('f4', 'f5');

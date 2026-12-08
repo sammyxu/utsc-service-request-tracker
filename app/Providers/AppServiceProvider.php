@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Database\SQLiteConnection;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\LimiterKey;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewInstance;
+use PDO;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,7 +40,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Every SQLite connection takes the write lock when its transaction begins,
+        // on PHP 8.3 as on 8.4, so a lost race is a 409, never a 500 (D-04).
+        Connection::resolverFor('sqlite', fn (PDO|Closure $pdo, string $database, string $prefix, array $config): SQLiteConnection => new SQLiteConnection($pdo, $database, $prefix, $config));
     }
 
     /**
