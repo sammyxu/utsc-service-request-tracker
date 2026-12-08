@@ -3,8 +3,9 @@
  *
  * Turns index.html's stacked sections into slides and draws the interactive
  * parts from window.TRACKER_DECK_DATA (data.js, captured from the running app).
- * The lifecycle comes from the app's own GET /api/v1/meta, so the table and the
- * explorer cannot drift from the code. Every element is built with
+ * The lifecycle comes from the app's own GET /api/v1/meta and the refusals from
+ * its own lang/en/errors.php, both captured into data.js: re-run the capture
+ * after the app changes. Every element is built with
  * createElement and textContent: no innerHTML, no eval, no inline handlers.
  */
 (function () {
@@ -421,12 +422,44 @@
     // -------------------------------------------------------------------------
 
     var VIEWERS = [
-        { id: 'owner', label: 'Riley, the Requester', role: 'requester', owns: true, assigned: 'other' },
-        { id: 'other-requester', label: 'Robin, Another Requester', role: 'requester', owns: false, assigned: 'other' },
-        { id: 'assigned-agent', label: 'Avery, the Assigned Agent', role: 'agent', assigned: 'self' },
-        { id: 'other-agent', label: 'Alex, Another Agent', role: 'agent', assigned: 'other' },
-        { id: 'unassigned-agent', label: 'Avery, on an Unassigned Request', role: 'agent', assigned: 'none' },
+        { id: 'owner', label: 'The Requester (Own Request)', role: 'requester', owns: true, assigned: 'other' },
+        { id: 'other-requester', label: 'Another Requester', role: 'requester', owns: false, assigned: 'other' },
+        { id: 'assigned-agent', label: 'The Assigned Agent', role: 'agent', assigned: 'self' },
+        { id: 'other-agent', label: 'Another Agent', role: 'agent', assigned: 'other' },
+        { id: 'unassigned-agent', label: 'Any Agent, Unassigned Request', role: 'agent', assigned: 'none' },
     ];
+
+    // The API's own words, from lang/en/errors.php (captured into data.js). The
+    // explorer has no particular request, so ":number" reads "this request".
+    function apiMessage(key, params) {
+        var messages = DATA && DATA.messages ? DATA.messages : {};
+        var template = typeof messages[key] === 'string' ? messages[key] : key;
+        var values = Object.assign({ number: 'this request' }, params || {});
+        var text = template.replace(/:([a-z_]+)/g, function (all, name) {
+            return values[name] !== undefined ? String(values[name]) : all;
+        });
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    // Who a rule names in a refusal, as TransitionNotPermittedException::who() does.
+    function whoPhrase(rules, viewer) {
+        var who = DATA && DATA.messages && DATA.messages.who ? DATA.messages.who : {};
+        var phrases = [];
+        rules.forEach(function (rule) {
+            var phrase;
+            if (rule.role === 'requester') {
+                phrase = who.requester;
+            } else if (rule.assigned_agent_only === false || (rule.assigns_if_unassigned && viewer.assigned === 'none')) {
+                phrase = who.any_agent;
+            } else {
+                phrase = who.assigned_agent;
+            }
+            if (phrase && phrases.indexOf(phrase) === -1) {
+                phrases.push(phrase);
+            }
+        });
+        return phrases.join(' or ');
+    }
 
     // Mirrors App\Lifecycle\TransitionRule::permits() over the meta rules.
     function permits(rule, viewer) {
@@ -452,21 +485,21 @@
     }
 
     // The outcome of asking to move from `state` to `target`, in the API's order
-    // of checks: visibility (404), then the lifecycle (409), then who (403).
+    // of checks: visibility (404), then the lifecycle (409: the same state, a
+    // final state, a pair not in the table), then who (403).
     function outcome(state, target, viewer) {
         if (viewer.role === 'requester' && !viewer.owns) {
-            return { status: 404, code: 'request_not_found', text: 'Not visible: the same 404 as a request that does not exist.' };
-        }
-        if (isFinal(state)) {
-            return { status: 409, code: 'request_in_final_state', text: stateLabel(state) + ' is final, so the state cannot change.' };
+            return { status: 404, code: 'request_not_found', text: 'Request not found: the same answer as for a request that does not exist.' };
         }
         if (target === state) {
-            return { status: 409, code: 'invalid_transition', text: 'Already ' + stateLabel(state) + '.' };
+            return { status: 409, code: 'invalid_transition', text: apiMessage('same_state', { state: stateLabel(state) }) };
+        }
+        if (isFinal(state)) {
+            return { status: 409, code: 'invalid_transition', text: apiMessage('final_state', { state: stateLabel(state) }) };
         }
         var rules = rulesFrom(state).filter(function (rule) { return rule.to_state === target; });
         if (rules.length === 0) {
-            var next = allowedNext(state).map(stateLabel).join(' | ');
-            return { status: 409, code: 'invalid_transition', text: 'Not in the lifecycle. Allowed next states: ' + next + '.' };
+            return { status: 409, code: 'invalid_transition', text: apiMessage('invalid_transition', { from: stateLabel(state), to: stateLabel(target), allowed: allowedNext(state).map(stateLabel).join(' | ') }) };
         }
         for (var i = 0; i < rules.length; i++) {
             if (permits(rules[i], viewer)) {
@@ -474,10 +507,26 @@
             }
         }
         var sameRole = rules.some(function (rule) { return rule.role === viewer.role; });
-        if (sameRole) {
-            return { status: 403, code: 'not_assignee', text: 'Only the assigned agent may do this: Take Over first.' };
+        if (sameRole && viewer.role === 'agent') {
+            return viewer.assigned === 'none'
+                ? { status: 403, code: 'not_assignee', text: apiMessage('not_assignee_unassigned') }
+                : { status: 403, code: 'not_assignee', text: apiMessage('not_assignee', { agent: 'another agent' }) };
         }
-        return { status: 403, code: 'forbidden', text: 'Only the ' + rules.map(function (r) { return roleLabel(r.role).toLowerCase(); }).join(' or ') + ' may make this change.' };
+        return { status: 403, code: 'forbidden', text: apiMessage('transition_forbidden', { who: whoPhrase(rules, viewer), to: stateLabel(target) }) };
+    }
+
+    // Assign to Me and Take Over, as App\Support\AvailableActions offers them.
+    function assignmentActions(state, viewer) {
+        if (viewer.role !== 'agent' || isFinal(state)) {
+            return [];
+        }
+        if (viewer.assigned === 'none') {
+            return [{ id: 'assign-to-me', label: 'Assign to Me', log: 'Assigned the request to themselves.' }];
+        }
+        if (viewer.assigned === 'other') {
+            return [{ id: 'take-over', label: 'Take Over', log: 'Took over the request from another agent.' }];
+        }
+        return [];
     }
 
     var DIAGRAM_POSITIONS = {
@@ -527,6 +576,15 @@
             Array.prototype.forEach.call(stateFieldset.querySelectorAll('input'), function (input) {
                 input.checked = input.value === state;
             });
+        }
+
+        function assign(action) {
+            log = [action.log];
+            viewer = VIEWERS[2];
+            Array.prototype.forEach.call(viewerFieldset.querySelectorAll('input'), function (input) {
+                input.checked = input.value === viewer.id;
+            });
+            draw();
         }
 
         function act(rule) {
@@ -646,17 +704,23 @@
             }
 
             if (viewer.role === 'requester' && !viewer.owns) {
-                outcomeBox.appendChild(el('p', null, [el('span', { className: 'pill pill--amber', text: '404 request_not_found' }), document.createTextNode(' Robin cannot see Riley\'s request at all: the page and the API answer as if it did not exist.')]));
+                outcomeBox.appendChild(el('p', null, [el('span', { className: 'pill pill--amber', text: '404 request_not_found' }), document.createTextNode(' Another requester cannot see this request at all: the page and the API answer as if it did not exist.')]));
                 return;
             }
 
-            if (available.length) {
+            var assignments = assignmentActions(state, viewer);
+            if (available.length || assignments.length) {
                 outcomeBox.appendChild(el('p', { className: 'api-panel__label', text: 'Buttons This Viewer Sees' }));
-                outcomeBox.appendChild(el('div', { className: 'button-row' }, available.map(function (rule, i) {
+                var buttons = available.map(function (rule, i) {
                     var b = el('button', { type: 'button', className: i === 0 ? 'button' : 'button button--secondary', text: rule.label + (rule.note_required ? ' (Note Required)' : '') });
                     b.addEventListener('click', function () { act(rule); });
                     return b;
-                })));
+                }).concat(assignments.map(function (action, i) {
+                    var b = el('button', { type: 'button', className: available.length === 0 && i === 0 ? 'button' : 'button button--secondary', text: action.label });
+                    b.addEventListener('click', function () { assign(action); });
+                    return b;
+                }));
+                outcomeBox.appendChild(el('div', { className: 'button-row' }, buttons));
             } else {
                 outcomeBox.appendChild(el('p', { text: isFinal(state) ? 'No buttons: ' + stateLabel(state) + ' is final, and no further changes can be made.' : 'No buttons: this viewer has no change to make here.' }));
             }
@@ -670,7 +734,7 @@
                 ]);
             });
             outcomeBox.appendChild(el('details', null, [
-                el('summary', { text: 'What the API Answers for Every Other Move' }),
+                el('summary', { text: 'What the API Answers for Every Other State Change' }),
                 el('ul', { className: 'checks' }, listItems),
             ]));
         }
@@ -691,9 +755,9 @@
         { id: 'detail-unassigned', who: 'Avery | Agent', title: 'Start Work Assigns It', text: 'On an unassigned New request, Start Work is primary and assigns Avery in the same change; Assign to Me takes it without starting.' },
         { id: 'detail-in-progress', who: 'Avery | Agent', title: 'Working the Request', text: 'One shared form offers exactly the changes the lifecycle allows Avery now, with the note field the rules may require.' },
         { id: 'note-required-error', who: 'Avery | Agent', title: 'Notes Where the Rules Need Them', text: 'Resolve Request without a note is refused with a message that says what to write; nothing is saved.' },
-        { id: 'confirm-dialog', who: 'Avery or Riley', title: 'Confirm Before It Is Final', text: 'Closing opens a native dialog with the same form as the confirm page; without JavaScript the page itself opens.' },
+        { id: 'confirm-dialog', who: 'Avery | Agent', title: 'Confirm Before It Is Final', text: 'Close Request opens a native dialog with the same form as the confirm page; without JavaScript the page itself opens.' },
         { id: 'requester-resolved', who: 'Riley | Requester', title: 'The Requester Decides', text: 'A resolved request asks Riley: Confirm Resolution closes it, Reopen Request sends it back with a reason.' },
-        { id: 'history-closed', who: 'Anyone Who Can See It', title: 'Closed, With the Whole Story', text: 'Closed is final: no Actions section, and the History shows every step, note and person, oldest first.' },
+        { id: 'history-closed', who: 'Anyone Who Can See It', title: 'Closed, with the Whole Story', text: 'Closed is final: no Actions section, and the History shows every step, note and person, oldest first.' },
         { id: 'queue-mobile', who: 'Avery | Agent', title: 'At Phone Size', text: 'The same queue at 375 pixels wide: the table scrolls sideways in its own focusable region, and nothing else does.' },
     ];
 
@@ -902,6 +966,9 @@
             return;
         }
         var lanesCount = race.parallel || 8;
+        var WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+        function words(n) { return WORDS[n] || String(n); }
+        function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
         var mode = 'after';
         var running = false;
         var groupName = nextId('race-mode');
@@ -917,7 +984,7 @@
             return el('div', { className: 'choice' }, [input, el('label', { for: id, text: m.label })]);
         })));
         var runButton = el('button', { type: 'button', className: 'button', text: 'Run the Race' });
-        var lanes = el('ol', { className: 'race__lanes', 'aria-label': 'Eight Simultaneous Start Work Posts' });
+        var lanes = el('ol', { className: 'race__lanes', 'aria-label': capital(words(lanesCount)) + ' Simultaneous Start Work Posts' });
         var summary = el('p', { className: 'race__summary', 'aria-live': 'polite' });
         var lanesState = [];
 
@@ -939,7 +1006,7 @@
                 lane.label.textContent = 'Waiting';
             });
             summary.textContent = mode === 'after'
-                ? 'Eight agents press Start Work on SR-0019 at the same moment, on four PHP workers.'
+                ? capital(words(lanesCount)) + ' Start Work posts reach SR-0019 at the same moment, on ' + words(race.workers || 4) + ' PHP workers.'
                 : 'The same race before the fix, as the M6 probes first measured it.';
         }
 
@@ -956,7 +1023,7 @@
                 if (n === winner) {
                     outcomes.push({ status: 200, text: '200 OK' });
                 } else if (n === failed) {
-                    outcomes.push({ status: 500, text: '500 server_error' });
+                    outcomes.push({ status: 500, text: '500 Internal Server Error' });
                 } else {
                     outcomes.push({ status: 409, text: '409 Conflict' });
                 }
@@ -984,8 +1051,8 @@
                         var before = race.before || {};
                         var after = race.after || {};
                         summary.textContent = mode === 'after'
-                            ? 'One 200 and seven 409s: the first change wins, every other one reads the new state and is refused cleanly. Measured over ' + (race.rounds || 5) + ' rounds: ' + (after.error || 0) + ' errors.'
-                            : 'Before the fix, a loser could fail with "database is locked": ' + (before.error || 0) + ' of ' + ((race.rounds || 5) * lanesCount) + ' posts were 500s. Nothing was ever saved wrongly, but a 500 is not an answer.';
+                            ? 'One 200 and ' + words(lanesCount - 1) + ' 409s: the first change wins, and every other one reads the new state and is refused cleanly. Measured over ' + words(race.rounds || 5) + ' rounds: ' + words(after.error || 0) + ' 500s.'
+                            : 'Before the fix, a loser could fail with "database is locked": ' + (before.error || 0) + ' of ' + ((race.rounds || 5) * lanesCount) + ' posts were 500s where a 409 was due. This run shows one; most rounds had none.';
                     }
                 }, n * delay + (reducedMotion.matches ? 0 : 750));
             });
@@ -996,7 +1063,7 @@
             el('div', { className: 'race__controls' }, [fieldset, runButton]),
             lanes,
             summary,
-            el('p', { className: 'small', text: 'How: each change is an UPDATE that matches only the state the person saw (a compare-and-swap), inside one transaction. On PHP 8.3, App\\Database\\SQLiteConnection takes the write lock when the transaction begins, as IMMEDIATE does on 8.4, so the second writer waits and then reads the new state.' }),
+            el('p', { className: 'small', text: 'How: each change runs in one transaction, and its UPDATE matches only the state and assigned agent it was checked against (a compare-and-swap). On PHP 8.3, App\\Database\\SQLiteConnection takes the write lock when the transaction begins, as IMMEDIATE does on 8.4, so the second writer waits, reads the new state and is refused with a 409.' }),
         ]);
         reset();
     }
@@ -1016,7 +1083,7 @@
         }
         function axeLabel(s) {
             var states = String(s.display || '').match(/(\d[\d,]*)\s+page states/);
-            return 'axe-core Violations' + (states ? ' on ' + states[1] + ' Page States' : '');
+            return 'Accessibility Violations (axe-core)' + (states ? ' on ' + states[1] + ' Page States' : '');
         }
         var tiles = [
             ['tests', function (s) { return s.display; }, function () { return 'Automated Tests, All Passing'; }],
@@ -1155,12 +1222,12 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-stat-text]'), function (node) {
             var key = node.getAttribute('data-stat-text');
             if (key === 'generated') {
-                node.textContent = DATA ? 'Figures captured from the running app on ' + String(DATA.generatedAt || '').slice(0, 10) + ', at commit ' + (DATA.commit || '') + '.' : '';
+                node.textContent = DATA ? 'Figures captured on ' + String(DATA.generatedAt || '').slice(0, 10) + ' at commit ' + (DATA.commit || '') + ', from the running app and the project\'s records.' : '';
                 return;
             }
             if (key === 'logEntries') {
                 var s = stat('logEntries');
-                node.textContent = s ? 'Every significant step is in the AI usage log: ' + (s.display || s.value) + ' entries, each with what was asked, what the AI did, what I decided and how it was checked.' : '';
+                node.textContent = s ? 'Every significant step is in the AI usage log: ' + (s.display || s.value) + ' entries recording what was asked, what was produced, how it was checked and, where I decided something, what I decided.' : '';
                 return;
             }
             var st = stat(key);

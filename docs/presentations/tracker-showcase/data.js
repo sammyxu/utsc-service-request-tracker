@@ -1,4 +1,4 @@
-/* Generated 2026-12-08T12:38:16Z from build/v1 at c2655e3 by the deck asset capture. Do not edit by hand; re-run the capture. */
+/* Generated 2026-12-08T12:38:16Z from build/v1 at c2655e3 by the deck asset capture. Do not edit by hand; re-run the capture. Messages added from lang/en/errors.php at ccf3327. */
 window.TRACKER_DECK_DATA = {
   "generatedAt": "2026-12-08T12:38:16Z",
   "commit": "c2655e3",
@@ -629,5 +629,22 @@ window.TRACKER_DECK_DATA = {
     },
     "source": "docs/ai-usage-log.md, 2026-12-07 | M6 Probes Run Early, and the PHP 8.3 Write-Lock Fix; docs/plans-and-milestones/03-domain-and-data-design.md, SQLite settings",
     "note": "Totals over all 40 posts. Before the fix, 2 of 40 racing Start Work posts got a 500 instead of a 409, so each round still had its one 200; after it, every round gave one 200 and seven 409s."
-  }
+  },
+  "messages": {
+    "invalid_transition": ":number cannot move from :from to :to. Allowed next states: :allowed.",
+    "same_state": ":number is already :state.",
+    "final_state": ":number is :state, a final state, so its state cannot change.",
+    "transition_forbidden": "Only :who can move :number to :to.",
+    "not_assignee": "Only the assigned agent can change the state of :number. It is assigned to :agent. Take it over if you need to work on it.",
+    "who": {
+      "requester": "the requester",
+      "assigned_agent": "the assigned agent",
+      "any_agent": "an agent"
+    },
+    "already_assigned": ":number is already assigned to :agent. Take it over if you need to work on it.",
+    "request_in_final_state": ":number is :state, a final state, so its assignment cannot change.",
+    "stale_state": ":number changed while you were viewing it, so your change was not made. It is now :state. Check the latest details, then try again.",
+    "not_assignee_unassigned": "Assign :number to yourself before changing its state."
+  },
+  "messagesSource": "lang/en/errors.php at ccf3327"
 };

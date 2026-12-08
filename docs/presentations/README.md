@@ -22,7 +22,7 @@ Each slide's address ends in its id (for example `#explorer`), so a link opens t
 ### What Is Interactive
 
 - **Lifecycle Explorer:** pick a state and a viewer to see the buttons the app would offer, press one to move the request, and see what the API answers for every other move.
-- **Storyboard:** twelve real screens of one request from Sign In to Closed, step by step or played.
+- **Storyboard:** twelve real screens, from Sign In to Closed, each on a seeded request in that state, step by step or played.
 - **API Explorer:** recorded calls with their requests, headers and responses.
 - **The Race:** eight simultaneous Start Work posts, before and after the PHP 8.3 write-lock fix.
 - **Quality:** the figures and a chart of the tests at each milestone, with its data table.
