@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campus IT Service Request Tracker | Workflow and Features</title>
+    <meta name="description" content="An interactive tour of the Campus IT Service Request Tracker: its lifecycle, workflow, API, security, accessibility and quality evidence.">
+    <!-- One source of colour: the app's own design tokens, contrast-checked by .claude/skills/uoft-brand/scripts/contrast.php. -->
+    <link rel="stylesheet" href="../../../public/css/tokens.css">
+    <link rel="stylesheet" href="deck.css">
+    <script src="data.js" defer></script>
+    <script src="deck.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#deck">Skip to the Presentation</a>
+
+<header class="deck-bar" aria-label="Presentation Controls">
+    <p class="deck-bar__name">Campus IT Service Request Tracker</p>
+    <nav class="deck-bar__controls" aria-label="Slides">
+        <button type="button" class="deck-button" data-deck="prev" aria-keyshortcuts="ArrowLeft">Previous</button>
+        <p class="deck-bar__count" aria-live="polite"><span data-deck="count">1 / 19</span><span class="visually-hidden" data-deck="title"></span></p>
+        <button type="button" class="deck-button" data-deck="next" aria-keyshortcuts="ArrowRight">Next</button>
+        <button type="button" class="deck-button deck-button--quiet" data-deck="overview" aria-keyshortcuts="O" aria-haspopup="dialog">All Slides</button>
+        <button type="button" class="deck-button deck-button--quiet" data-deck="notes" aria-keyshortcuts="N" aria-pressed="false">Notes</button>
+        <button type="button" class="deck-button deck-button--quiet" data-deck="fullscreen" aria-keyshortcuts="F">Full Screen</button>
+    </nav>
+    <div class="deck-progress" aria-hidden="true"><div class="deck-progress__fill" data-deck="progress"></div></div>
+</header>
+
+<main id="deck" class="deck" tabindex="-1">
+
+    <!-- 1 -->
+    <section class="slide slide--band" id="title" aria-labelledby="title-h">
+        <div class="slide__inner">
+            <p class="eyebrow eyebrow--band">UTSC IITS Brief | Built December 2026</p>
+            <h1 id="title-h" class="display">Campus IT Service Request Tracker</h1>
+            <p class="lede lede--band">From "my laptop won't connect" to a closed, auditable request: one lifecycle, two front doors (web pages and a JSON API) and the evidence that it works.</p>
+            <p class="byline">Sam Xu | Laravel 13 | PHP 8.3+ | SQLite</p>
+            <p class="hint hint--band">Use the arrow keys, Space or the buttons above. Press <kbd>O</kbd> for every slide, <kbd>N</kbd> for speaker notes, <kbd>F</kbd> for full screen.</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Welcome. This tour follows one request from submission to closure, then shows the API, the safety nets and the evidence. Every number comes from the app itself, captured on the day.</p></aside>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide" id="brief" aria-labelledby="brief-h">
+        <div class="slide__inner">
+            <p class="eyebrow">The Brief</p>
+            <h2 id="brief-h">Ten Features, One Small Service Desk</h2>
+            <p class="lede">Requesters report IT problems and follow them; agents pick them up and work them through the brief's official lifecycle. Everything is available in the browser and over a versioned JSON API.</p>
+            <ol class="feature-grid">
+                <li><span class="feature-grid__n">F1</span> Sign in by role</li>
+                <li><span class="feature-grid__n">F2</span> Submit a request</li>
+                <li><span class="feature-grid__n">F3</span> View and filter requests</li>
+                <li><span class="feature-grid__n">F4</span> Work a request</li>
+                <li><span class="feature-grid__n">F5</span> Lifecycle rules</li>
+                <li><span class="feature-grid__n">F6</span> History of every change</li>
+                <li><span class="feature-grid__n">F7</span> REST API</li>
+                <li><span class="feature-grid__n">F8</span> Database</li>
+                <li><span class="feature-grid__n">F9</span> Automated tests</li>
+                <li><span class="feature-grid__n">F10</span> README</li>
+            </ol>
+            <p class="small">Out of scope by design, and named in the README: notifications, attachments, SLAs, editing or cancelling requests, and building single sign-on (UTORid or Entra ID is named, not built).</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>The brief lists ten features. Each has its own spec in docs/features, and the README's Brief Coverage table maps every one to the code and the tests that prove it.</p></aside>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide" id="people" aria-labelledby="people-h">
+        <div class="slide__inner">
+            <p class="eyebrow">Who Uses It</p>
+            <h2 id="people-h">Two Roles, Four Fictional Demo Accounts</h2>
+            <div class="cards cards--4">
+                <article class="card">
+                    <p class="card__role"><span class="pill pill--blue">Requester</span></p>
+                    <h3>Riley Requester</h3>
+                    <p>Owns ten seeded requests, from new to closed. Sees only their own.</p>
+                </article>
+                <article class="card">
+                    <p class="card__role"><span class="pill pill--blue">Requester</span></p>
+                    <h3>Robin Requester</h3>
+                    <p>The other requester: proves that one requester can never see another's request.</p>
+                </article>
+                <article class="card">
+                    <p class="card__role"><span class="pill pill--teal">Agent</span></p>
+                    <h3>Avery Agent</h3>
+                    <p>Works the Request Queue: assigns, starts, holds, resolves and closes.</p>
+                </article>
+                <article class="card">
+                    <p class="card__role"><span class="pill pill--teal">Agent</span></p>
+                    <h3>Alex Agent</h3>
+                    <p>Holds requests Avery must Take Over before changing them.</p>
+                </article>
+            </div>
+            <p class="small">Every person and request is fictional, at example.com. The demo seeder refuses to run outside local and testing.</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Four accounts cover every rule: two requesters to prove isolation, two agents to prove that only the assigned agent makes changes.</p></aside>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide" id="lifecycle" aria-labelledby="lifecycle-h">
+        <div class="slide__inner">
+            <p class="eyebrow">F5 | The Official Lifecycle</p>
+            <h2 id="lifecycle-h">Five States, Seven Rules, One Final State</h2>
+            <p class="lede">The rules are data, not branches scattered through controllers. The buttons, the API's actions, the error messages and this table all come from one list.</p>
+            <div class="table-wrap" data-render="rules-table">
+                <noscript><p>The rule table is drawn from the app's <code>GET /api/v1/meta</code> output. See the README's Lifecycle section.</p></noscript>
+            </div>
+            <p class="small">Closed is final. There is no cancel state: a request nobody needs is resolved with a note. Agents never reopen.</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>This table is rendered from the app's own /api/v1/meta response, so it cannot drift from the code. The fixture in tests/Fixtures/lifecycle.php was transcribed separately from the brief's table and checks the code against it.</p></aside>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" id="explorer" aria-labelledby="explorer-h">
+        <div class="slide__inner slide__inner--wide">
+            <p class="eyebrow">Try It | Lifecycle Explorer</p>
+            <h2 id="explorer-h">Who May Move a Request, and Where?</h2>
+            <div class="explorer" data-render="explorer">
+                <noscript><p>The explorer needs JavaScript. The rule table on the previous slide holds the same rules.</p></noscript>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Pick a viewer and a state. The explorer offers exactly what the app would offer that person, and shows the refusal the API gives for everything else.</p></aside>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" id="workflow" aria-labelledby="workflow-h">
+        <div class="slide__inner slide__inner--wide">
+            <p class="eyebrow">F1 to F6 | The Workflow in the Browser</p>
+            <h2 id="workflow-h">One Request, Start to Finish</h2>
+            <div class="storyboard" data-render="storyboard">
+                <noscript><p>The storyboard needs JavaScript. The screenshots are in the images folder beside this page.</p></noscript>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Real screens from a freshly seeded app. Step through them, or press Play. Each caption says what the person can do at that moment and why.</p></aside>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide" id="visibility" aria-labelledby="visibility-h">
+        <div class="slide__inner slide__inner--split">
+            <div>
+                <p class="eyebrow">F3 | Visibility Before Permission</p>
+                <h2 id="visibility-h">Another Requester's Request Does Not Exist</h2>
+                <p class="lede">When Robin opens Riley's request, the answer is the same 404 as for a request that was never created: on the web and in the API, byte for byte apart from the Reference.</p>
+                <ul class="checks">
+                    <li>The route binding resolves a request only through <code>visibleTo()</code>, before any permission check.</li>
+                    <li>A 403 would confirm the request exists, and leak that a number is in use.</li>
+                    <li>Agents see every request; requesters see only their own, in lists and filters alike.</li>
+                </ul>
+            </div>
+            <figure class="shot" data-shot="not-found"></figure>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Decision D-16, confirmed by Sam: 404, not 403. The brief's own test name says a requester cannot view another requester's request; the probe harness checks the two bodies are identical.</p></aside>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide" id="assignment" aria-labelledby="assignment-h">
+        <div class="slide__inner slide__inner--split">
+            <div>
+                <p class="eyebrow">F4 | Assignment</p>
+                <h2 id="assignment-h">Only the Assigned Agent Changes a Request</h2>
+                <ul class="checks">
+                    <li><strong>Start Work</strong> on an unassigned New request assigns it to the agent who starts it (the brief's row 1).</li>
+                    <li><strong>Assign to Me</strong> takes an unassigned request without starting it.</li>
+                    <li><strong>Take Over</strong> moves a request from another agent, through its own confirm step, and is recorded in History.</li>
+                    <li>Any other agent gets 403 <code>not_assignee</code>, with the holder's name and the way forward.</li>
+                </ul>
+            </div>
+            <figure class="shot" data-shot="take-over"></figure>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>D-07: one owner at a time. The refusal message names who holds the request and offers Take Over, so a refusal is never a dead end.</p></aside>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide" id="history" aria-labelledby="history-h">
+        <div class="slide__inner slide__inner--split">
+            <div>
+                <p class="eyebrow">F6 | History</p>
+                <h2 id="history-h">An Append-Only Record of Every Change</h2>
+                <ul class="checks">
+                    <li>Every submission, assignment and state change writes a history entry in the same transaction as the change.</li>
+                    <li>Database triggers refuse any update or delete of an entry, so the record cannot be rewritten, even by mistake.</li>
+                    <li>Each entry keeps the actor's role at the time, the old and new state or agent, the note, and a time stored in UTC and shown in Toronto time.</li>
+                    <li>If the history insert fails, the change rolls back with it: no change without its record.</li>
+                </ul>
+            </div>
+            <figure class="shot" data-shot="history-closed"></figure>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>SR-0001's full path: submitted, assigned, started, resolved with a note, and confirmed by the requester. T-034 proves a failing history insert rolls the change back.</p></aside>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide" id="api" aria-labelledby="api-h">
+        <div class="slide__inner slide__inner--wide">
+            <p class="eyebrow">F7 | The JSON API</p>
+            <h2 id="api-h">The Same Rules over HTTP</h2>
+            <div class="api-explorer" data-render="api-explorer">
+                <noscript><p>The API explorer needs JavaScript. The README's Curl Walkthrough runs the same calls.</p></noscript>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Real calls, recorded against a fresh seed. Tokens are redacted. The web pages and the API share the Form Request rules, the policy and the actions, so they can never disagree.</p></aside>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide" id="errors" aria-labelledby="errors-h">
+        <div class="slide__inner">
+            <p class="eyebrow">F7 | Errors That Help</p>
+            <h2 id="errors-h">Every Refusal Says What Happened and What to Do</h2>
+            <p class="lede">One envelope for every error: a sentence-case <code>message</code>, a stable <code>code</code> and a <code>correlation_id</code> that matches the <code>X-Correlation-ID</code> header and the logs. The web shows the same ID as the Reference.</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <caption>Status Codes and When They Appear</caption>
+                    <thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">400</th><td><code>malformed_json</code> | <code>invalid_query_parameter</code></td><td>A broken body or an invalid filter</td></tr>
+                        <tr><th scope="row">401</th><td><code>unauthenticated</code></td><td>No token, or an expired or revoked one</td></tr>
+                        <tr><th scope="row">403</th><td><code>forbidden</code> | <code>not_assignee</code></td><td>The wrong role, or not the assigned agent</td></tr>
+                        <tr><th scope="row">404</th><td><code>request_not_found</code></td><td>Missing, or not yours to see</td></tr>
+                        <tr><th scope="row">409</th><td><code>invalid_transition</code> | <code>stale_state</code></td><td>A move the lifecycle does not allow, or a lost race</td></tr>
+                        <tr><th scope="row">422</th><td><code>validation_failed</code></td><td>Invalid fields, each named with its message</td></tr>
+                        <tr><th scope="row">429</th><td><code>rate_limited</code></td><td>Too many attempts, with <code>Retry-After</code></td></tr>
+                        <tr><th scope="row">503</th><td><code>service_unavailable</code></td><td>Maintenance mode; <code>/up</code> keeps answering</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>A 500 never shows an exception, a path or a stack trace, whatever APP_DEBUG says: only a generic message and the Reference, which leads support straight to the log line.</p></aside>
+    </section>
+
+    <!-- 12 -->
+    <section class="slide" id="race" aria-labelledby="race-h">
+        <div class="slide__inner slide__inner--wide">
+            <p class="eyebrow">Concurrency | Compare-and-Swap</p>
+            <h2 id="race-h">Eight Clicks at Once, One Winner</h2>
+            <div class="race" data-render="race">
+                <noscript><p>The race needs JavaScript. In short: eight simultaneous Start Work posts give one 200 and seven 409s.</p></noscript>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Every change is an UPDATE that only matches the state the person saw. The M6 probes found that on PHP 8.3 a lost race could be a 500; App\Database\SQLiteConnection now takes the write lock when a transaction begins, so the loser always gets a clean 409.</p></aside>
+    </section>
+
+    <!-- 13 -->
+    <section class="slide" id="security" aria-labelledby="security-h">
+        <div class="slide__inner">
+            <p class="eyebrow">Security and Privacy</p>
+            <h2 id="security-h">Safe by Default, Not by Configuration</h2>
+            <div class="cards cards--3">
+                <details class="card card--details"><summary><h3>Approved Cryptography</h3></summary><p>Passwords use Argon2id; encrypted values and the session use AES-256-GCM. Rate-limiter keys are HMAC-SHA-256 digests, so no email or IP address is stored. A CI guard rejects MD5, SHA-1, DES, RC4, ECB and AES-CBC in project code.</p></details>
+                <details class="card card--details"><summary><h3>A Strict Content Security Policy</h3></summary><p>No inline scripts, styles or event handlers, no <code>eval</code> and no <code>innerHTML</code>: every script is an external module and Blade escapes all output. Images come only from the app itself.</p></details>
+                <details class="card card--details"><summary><h3>Sessions and Sign-In</h3></summary><p>Encrypted, HttpOnly, SameSite Lax sessions that end after 60 idle minutes or when the browser closes, with a warning first. Sign-in is throttled per email and IP address, with no account lockout to abuse.</p></details>
+                <details class="card card--details"><summary><h3>Tokens for the API</h3></summary><p>Sanctum bearer tokens only, never the session cookie: they last eight hours, can be revoked, and are pruned daily. CORS stays closed.</p></details>
+                <details class="card card--details"><summary><h3>Generic Errors, Quiet Logs</h3></summary><p>Users see a generic message and a Reference; logs hold ids and codes only, never passwords, tokens, titles, descriptions, notes or email addresses.</p></details>
+                <details class="card card--details"><summary><h3>Platform Guards</h3></summary><p>Trusted hosts outside local, maintenance mode with the health check exempt, destructive commands refused in production, and gitleaks scanning the full history on every CI run.</p></details>
+            </div>
+            <p class="small">Open a card for the detail. Production sign-in would use UTORid through Shibboleth, or Microsoft Entra ID; the app names them and builds no custom authentication.</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Each card maps to a numbered security decision in docs/plans-and-milestones/05, and each has a test or a CI guard behind it.</p></aside>
+    </section>
+
+    <!-- 14 -->
+    <section class="slide" id="accessibility" aria-labelledby="accessibility-h">
+        <div class="slide__inner slide__inner--split">
+            <div>
+                <p class="eyebrow">Accessibility | WCAG 2.1 AA</p>
+                <h2 id="accessibility-h">Built for the Keyboard, the Screen Reader and the Small Screen</h2>
+                <ul class="checks">
+                    <li>Every journey works by keyboard alone, with a visible focus ring and a skip link.</li>
+                    <li>Errors arrive as a focused summary, each linked to its field, and each message sits beside the field too.</li>
+                    <li>A warning five minutes before the session ends offers Stay Signed In (WCAG 2.2.1).</li>
+                    <li>Reflows at 320px, keeps working in forced colours, and respects reduced motion.</li>
+                    <li>Confirm steps open as native dialogs, and still work as pages without JavaScript.</li>
+                </ul>
+                <p class="stat-inline" data-stat-text="axe"></p>
+            </div>
+            <figure class="shot" data-shot="session-warning"></figure>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Automated checks are only half: the plan keeps a manual pass with VoiceOver and Safari, real browser zoom and forced colours, which is listed honestly as still to do.</p></aside>
+    </section>
+
+    <!-- 15 -->
+    <section class="slide" id="architecture" aria-labelledby="architecture-h">
+        <div class="slide__inner">
+            <p class="eyebrow">Architecture</p>
+            <h2 id="architecture-h">Two Thin Front Doors, One Domain Core</h2>
+            <div class="layers" role="img" aria-labelledby="architecture-h architecture-desc">
+                <div class="layers__row layers__row--two">
+                    <div class="layer layer--door"><h3>Browser</h3><p>Blade pages, Post/Redirect/Get, the session cookie and a CSRF token</p></div>
+                    <div class="layer layer--door"><h3>API Client</h3><p>JSON under <code>/api/v1</code>, a Sanctum bearer token</p></div>
+                </div>
+                <div class="layers__row layers__row--two">
+                    <div class="layer"><h3>Web Controllers</h3><p>Thin: call an action, redirect with a message</p></div>
+                    <div class="layer"><h3>API Controllers</h3><p>Thin: call an action, return a resource</p></div>
+                </div>
+                <div class="layers__row"><div class="layer layer--shared"><h3>Shared Form Requests and Policy</h3><p>One set of rules and messages; visibility before permission</p></div></div>
+                <div class="layers__row"><div class="layer layer--shared"><h3>Actions</h3><p>Submit, Assign and Transition: one transaction, a compare-and-swap, a history entry</p></div></div>
+                <div class="layers__row layers__row--two">
+                    <div class="layer layer--core"><h3>Lifecycle</h3><p>The rule table as data; no HTTP, no database</p></div>
+                    <div class="layer layer--core"><h3>SQLite</h3><p>WAL, foreign keys, append-only history triggers</p></div>
+                </div>
+            </div>
+            <p id="architecture-desc" class="small">Read top to bottom: a request from either front door passes through the same rules, policy and actions before it reaches the lifecycle and the database. Controllers never query the database or decide a rule.</p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Architecture tests enforce the boundaries: actions are final with one handle method, the lifecycle touches neither HTTP nor the database, and controllers never use the DB facade.</p></aside>
+    </section>
+
+    <!-- 16 -->
+    <section class="slide" id="quality" aria-labelledby="quality-h">
+        <div class="slide__inner slide__inner--wide">
+            <p class="eyebrow">F9 | Evidence</p>
+            <h2 id="quality-h">Quality You Can Re-Run</h2>
+            <div class="quality">
+                <div data-render="stats"></div>
+                <div class="chart" data-render="chart"></div>
+            </div>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>The suite grew milestone by milestone. Every test carries its catalogue ID from the test strategy, and CI runs it on PHP 8.3, 8.4 and 8.5 with an 85% coverage gate.</p></aside>
+    </section>
+
+    <!-- 17 -->
+    <section class="slide" id="ai" aria-labelledby="ai-h">
+        <div class="slide__inner">
+            <p class="eyebrow">How It Was Built</p>
+            <h2 id="ai-h">AI-Assisted, Human-Decided</h2>
+            <div class="cards cards--2">
+                <article class="card">
+                    <h3>What AI Did</h3>
+                    <ul class="checks">
+                        <li>Drafted the plans, the code and the tests with Claude Code, milestone by milestone, in parallel tracks.</li>
+                        <li>Reviewed each track through independent lenses, with an adversarial verifier for every finding.</li>
+                        <li>Ran the probes, walkthroughs, accessibility checks and mutation spot checks behind the evidence.</li>
+                    </ul>
+                </article>
+                <article class="card">
+                    <h3>What I Decided and Do by Hand</h3>
+                    <ul class="checks">
+                        <li>The key decisions, made after the options were set out: the stack, the status codes, the lifecycle reading, and the calls made along the way.</li>
+                        <li>The three brief tests, written by hand, and line-by-line review of the lifecycle, the actions, the policy and sign-in.</li>
+                        <li>The environment file, the commits I approved and what is shared.</li>
+                    </ul>
+                </article>
+            </div>
+            <p class="small" data-stat-text="logEntries"></p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>The log records what was asked, what the AI did, what I decided and how it was checked, for every significant step. Nothing personal or secret was shared with the tools: the data is fictional.</p></aside>
+    </section>
+
+    <!-- 18 -->
+    <section class="slide" id="next" aria-labelledby="next-h">
+        <div class="slide__inner">
+            <p class="eyebrow">What Comes Next</p>
+            <h2 id="next-h">With More Time</h2>
+            <ul class="next-list">
+                <li><h3>Production Sign-In</h3><p>UTORid through Shibboleth, or Microsoft Entra ID, in place of the demo passwords.</p></li>
+                <li><h3>Notifications</h3><p>Email or Teams messages when a request changes hands or state.</p></li>
+                <li><h3>Managed PostgreSQL</h3><p>Least-privilege grants and the same history triggers, behind HTTPS and central logging.</p></li>
+                <li><h3>A Fuller Accessibility Pass</h3><p>VoiceOver, real zoom and forced colours by hand, and a second skip link past the queue filters.</p></li>
+                <li><h3>A Find by Number Box</h3><p>Type SR-0042 or 42 to jump straight to a request.</p></li>
+                <li><h3>Mutation Testing</h3><p>Pest's mutation run over the lifecycle, as further evidence that the tests bite.</p></li>
+            </ul>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Each item is in the README's What I Would Improve with More Time, with its reason.</p></aside>
+    </section>
+
+    <!-- 19 -->
+    <section class="slide slide--band" id="end" aria-labelledby="end-h">
+        <div class="slide__inner">
+            <p class="eyebrow eyebrow--band">Thank You</p>
+            <h2 id="end-h" class="display">Questions?</h2>
+            <ul class="end-links">
+                <li><a href="../../../README.md">README: Quick Start, Guided Tour and Curl Walkthrough</a></li>
+                <li><a href="../../plans-and-milestones/README.md">The Plans and Milestones</a></li>
+                <li><a href="../../ai-usage-log.md">The AI Usage Log</a></li>
+                <li><a href="../../api/openapi.yaml">The OpenAPI Description</a></li>
+            </ul>
+            <p class="byline" data-stat-text="generated"></p>
+        </div>
+        <aside class="notes" aria-label="Speaker Notes"><p>Everything shown runs from a fresh clone with composer setup and composer dev. Thank you.</p></aside>
+    </section>
+</main>
+
+<dialog class="overview" data-deck="overview-dialog" aria-labelledby="overview-h">
+    <div class="overview__head">
+        <h2 id="overview-h">All Slides</h2>
+        <form method="dialog"><button type="submit" class="deck-button">Close</button></form>
+    </div>
+    <ol class="overview__list" data-deck="overview-list"></ol>
+</dialog>
+
+<aside class="notes-panel" data-deck="notes-panel" aria-label="Speaker Notes for This Slide" hidden></aside>
+</body>
+</html>
