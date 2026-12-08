@@ -1,10 +1,10 @@
 # S9 | Messages and Session Warning
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** Every page (messages); signed-in pages (session warning) | **Seen By:** Both
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** Every page (messages); signed-in pages (session warning) | **Seen By:** Both
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle, for the per-change messages)
 
-> **Awaiting Sam's confirmation:** Go Back after a failed keep-alive ([8]), built in the M4 foundation. The alternative is to reopen the dialog as a non-modal one (`close()`, then `show()`), which would need CSS to keep it off the header band.
+> **Settled 2026-12-08:** Go Back after a failed keep-alive ([8]), as built in the M4 foundation: Sam confirmed it, so the alternative (reopening the dialog as a non-modal one) is not built.
 
 ## In Short
 

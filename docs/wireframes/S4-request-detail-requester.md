@@ -1,6 +1,6 @@
 # S4 | Request Detail, Requester View
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests/{id} | **Seen By:** Requester
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** /requests/{id} | **Seen By:** Requester
 
 > **Settled 2026-12-06:** D-16 (404 for another requester's request)
 
@@ -139,7 +139,7 @@ Status lines, requester column (agent column in [S6](S6-request-detail-agent.md#
 
 ## Behaviour and Interactions
 
-- Confirm Resolution is a one-button GET form (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` (`requests.transitions.confirm`), opening [S7](S7-confirm-steps.md).
+- Confirm Resolution is a one-button GET form (`<x-confirm-trigger>`) to `/requests/{id}/transitions/closed` (`requests.transitions.confirm`), opening [S7](S7-confirm-steps.md); its `data-confirm-dialog` holds the step's dialog id, `confirm-closed-dialog`, which `confirm-dialog.js` opens instead when it can.
 - Reopen Request posts to `requests.transitions.store` with `<x-csrf />`, `to_state` `in_progress`, hidden `expected_state` `resolved`, `form_id` `reopen` and `note`.
 - Post/Redirect/Get back to `/requests/{id}`, focused on the success message ([S9](S9-messages-and-session-warning.md)) or the error summary.
 - Each requester change made on this page has its own form, named by its rule's action key, with the note field `:action-note`: for the official lifecycle, only `reopen` and `reopen-note`.

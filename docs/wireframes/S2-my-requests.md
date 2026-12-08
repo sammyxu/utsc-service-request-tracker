@@ -1,8 +1,10 @@
 # S2 | My Requests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests | **Seen By:** Requester
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** /requests | **Seen By:** Requester
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: sample rows and state badges)
+
+> **Settled 2026-12-08:** pagination links built from what the list applied
 
 ## In Short
 
@@ -131,7 +133,7 @@ Below 40rem the New Request button moves under the H1 and the table scrolls side
 ## Behaviour and Interactions
 
 - `GET /requests` (`requests.index`, `auth`): `Web\ServiceRequestController@index` renders `service-requests/index.blade.php` with the requester's columns (`<x-request-table>`), through `ListServiceRequests` scoped by `ServiceRequest::scopeVisibleTo()` before anything else.
-- Fixed sort and 15 rows per page; `?page=2` moves through the pages, and pagination links keep the query string. The page is the only parameter read: there is no filter form, so `?state`, `?assigned` and `?per_page` are ignored on the web (the API lets requesters filter inside their own scope).
+- Fixed sort and 15 rows per page; `?page=2` moves through the pages. The page is the only parameter read: there is no filter form, so `?state`, `?assigned` and `?per_page` are ignored on the web (the API lets requesters filter inside their own scope). Pagination links, and "Go to Page :last", are built from what the list applied, never from the query string (Sam, 2026-12-08), so here they carry only the page: an ignored `?state`, `?assigned`, `?per_page` or unknown parameter is never carried into Next or Previous ([Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
 - Title links open `/requests/{id}` ([S4](S4-request-detail-requester.md)); New Request opens `/requests/new` ([S3](S3-new-request.md)).
 - Signing in lands here (the intended URL, else `/requests`), and `/` redirects here when signed in.
 - No JavaScript is needed.

@@ -1,10 +1,12 @@
 # Security and Privacy Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Test Strategy](06-test-strategy.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [API Design](04-api-design.md) | [Test Strategy](06-test-strategy.md)
 
 > **Settled 2026-12-06:** D-01 (Laravel 13 stack) | D-02 (server-rendered Blade, no Node build, no Alpine, Livewire or Filament) | D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | D-24 (local-only Demo Accounts panel) | Q-03 (stack and hosting)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1)
+
+> **Settled 2026-12-08:** the page policy's `img-src 'self'`, without `data:` ([Headers and CSP](#headers-and-csp)) | a generic page with the Reference for every web 5xx other than 500 and 503 (SD-20)
 
 ## In Short
 
@@ -110,13 +112,13 @@ Stay Signed In on the time-out warning posts to `POST /session/keep-alive` (204)
 
 | ID | Decision | Mechanism | Tier |
 |---|---|---|---|
-| SD-15 | Security headers and strict CSP | `App\Http\Middleware\SecurityHeaders` prepended globally, straight after `AssignCorrelationId`, so every response, error pages included, leaves with the headers in the table below; `X-Powered-By` removed from the response, and from PHP's own headers with `header_remove()` while `headers_sent()` is false (after a PHP startup warning, such as an oversized body under `composer dev`, the call would warn and turn the 413 into a logged `server_error`); the Docker image also sets `expose_php=Off` | MUST |
+| SD-15 | Security headers and strict CSP | `App\Http\Middleware\SecurityHeaders` prepended globally, straight after `AssignCorrelationId`, so every response, error pages included, leaves with the headers in the table below; `X-Powered-By` removed from the response, and from PHP's own headers with `header_remove()` while `headers_sent()` is false (once output has started the call would warn and turn the 413 into a logged `server_error`). With `display_errors` On, as in the Homebrew development `php.ini` under `composer dev`, PHP prints its startup warning for an oversized body before the app runs, so the client gets HTTP 200 `text/html` with the warning, then the 413 envelope or page, without `X-Correlation-ID` or the security headers; with `display_errors` Off (`php.ini-production`, as in the Docker image) it is a real 413 with every header. The Docker image also sets `expose_php=Off`, which `docker-smoke` read in the running container on its one run (2026-12-08), before the job was removed | MUST |
 | SD-16 | No eval-style execution; no Alpine, Livewire or Filament | Plain Blade plus optional vanilla modules; Pest `arch()->preset()->security()`; CI greps for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `new Function`, `eval(` | MUST |
 | SD-19 | CORS closed | `php artisan config:publish cors`; `allowed_origins` `[]`; `supports_credentials` false | SHOULD |
 
 | Header | Value | Sent On |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `upgrade-insecure-requests` in production | Pages |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `upgrade-insecure-requests` in production | Pages |
 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` | JSON responses |
 | `X-Content-Type-Options` | `nosniff` | Pages and JSON |
 | `Referrer-Policy` | `same-origin` | Pages and JSON |
@@ -134,8 +136,8 @@ The policy is enforceable because there is no Alpine and no build tool, and it b
 
 | ID | Decision | Mechanism | Tier |
 |---|---|---|---|
-| SD-20 | Generic 5xx with a correlation ID, whatever `APP_DEBUG` says | `AssignCorrelationId` (first global middleware, `Str::ulid()`, `Context::add('correlation_id', ...)`, `X-Correlation-ID`); exception renderer always returns the generic page or JSON; 5xx views never print exception messages | MUST |
-| SD-21 | Logging without secrets or personal data | Never log passwords, hashes, tokens, `Authorization` or `Cookie` headers, session ids, bodies, titles, descriptions, notes or emails; `#[\SensitiveParameter]` on password and token parameters and on `$title`, `$description` and every `$note` parameter of the actions; `mask_bindings_in_exception_messages` set to `true` on every database connection (otherwise a failed insert logs the bound title, description or note, and a failed session write logs the session id); `LOG_STACK=daily`, kept 14 days; the Docker image sets `zend.exception_ignore_args=On`; the events listed below; ids and codes only | MUST |
+| SD-20 | Generic 5xx with a correlation ID, whatever `APP_DEBUG` says | `AssignCorrelationId` (first global middleware, `Str::ulid()`, `Context::add('correlation_id', ...)`, `X-Correlation-ID`); exception renderer always returns the generic page or JSON; every web 5xx gets a generic page with the Reference: `errors/500`, `errors/503`, or `errors/5xx` for any other, which reuses the 500 view with the real status code in its eyebrow (Sam, 2026-12-08); 5xx views never print exception messages | MUST |
+| SD-21 | Logging without secrets or personal data | Never log passwords, hashes, tokens, `Authorization` or `Cookie` headers, session ids, bodies, titles, descriptions, notes or emails; `#[\SensitiveParameter]` on password and token parameters and on `$title`, `$description` and every `$note` parameter of the actions; `mask_bindings_in_exception_messages` set to `true` on every database connection (otherwise a failed insert logs the bound title, description or note, and a failed session write logs the session id); `LOG_STACK=daily`, kept 14 days; the Docker image sets `zend.exception_ignore_args=On`, which `docker-smoke` read in the running container on its one run (2026-12-08), before the job was removed; the events listed below; ids and codes only | MUST |
 
 **Log events (SD-21),** each at info level with these context keys and nothing else; every line written during an HTTP request also carries the correlation ID from `Context`:
 
@@ -157,10 +159,10 @@ Domain rejections (403, 409 and the 422 for a missing required note) are logged 
 
 | ID | Decision | Mechanism | Tier |
 |---|---|---|---|
-| SD-22 | Secrets stay out of the repository | `.gitignore` covers `.env*` except `.env.example`; `.env.example` has no secrets, an empty `APP_KEY` and `APP_DEBUG=false`; `key:generate` at setup; tests use an ephemeral in-memory key, so no key is committed anywhere; `.dockerignore` keeps `.env` and database files out of images; no `VITE_*` secrets; CI fails if `.env` is tracked or any tracked file holds an app key literal; gitleaks (a pinned, checksum-verified release) scans the full history with `--redact` in the `quality` job | MUST |
+| SD-22 | Secrets stay out of the repository | `.gitignore` covers `.env*` except `.env.example`; `.env.example` has no secrets, an empty `APP_KEY` and `APP_DEBUG=false`; `key:generate` at setup; tests use an ephemeral in-memory key, so no key is committed anywhere; `.dockerignore` carries every `.gitignore` pattern in Docker's syntax between its gitignore markers (T-177 rebuilds the block from the `.gitignore` files and compares, and under Docker's matching rules no `.env` file, database, `vendor/`, log or cache reaches the image), plus `.git`, SQLite files anywhere and scratch folders; no `VITE_*` secrets; CI fails if `.env` is tracked or any tracked file holds an app key literal; gitleaks (a pinned, checksum-verified release) scans the full history with `--redact` in the `quality` job | MUST |
 | SD-23 | Debug can never be on in production | `config/app.php` `'debug' => env('APP_ENV', 'production') === 'production' ? false : (bool) env('APP_DEBUG', false)` | SHOULD |
 | SD-24 | Demo seeder refuses non-demo environments | `DatabaseSeeder` calls `DemoSeeder` only for `local` and `testing`; `DemoSeeder::run()` throws otherwise (an allowlist, so `staging` and typos are refused and `--force` cannot bypass it) | MUST |
-| SD-27 | Platform guards | `DB::prohibitDestructiveCommands(app()->isProduction())`; `$middleware->trustHosts()`; `Date::use(CarbonImmutable::class)` | SHOULD |
+| SD-27 | Platform guards | `DB::prohibitDestructiveCommands(app()->isProduction())`, so in production `db:wipe` and the migrate commands that drop or roll back tables refuse to run; `Date::use(CarbonImmutable::class)`, so `now()` is immutable; `$middleware->trustHosts()`: outside `local` and `testing` only `APP_URL`'s host and its subdomains are trusted, so there `APP_URL` must be the address the app is served at, and a request with any other `Host` header, `/up` included, gets 400 (the 4xx fallback page on the web, `http_error` "The request could not be completed (400 Bad Request)." on the API) before a link, redirect or `Location` header can be built from that host; in `local` (`composer dev`, and the Docker demo, whose `.env` comes from `.env.example`) and `testing` any host is answered; `$middleware->preventRequestsDuringMaintenance(except: [$healthCheck])`: while `php artisan down` is on, every page gets the S8 503 page and every API call the 503 `service_unavailable` envelope, both with the correlation ID, and the health check keeps answering | SHOULD |
 
 ### Data Protection
 
@@ -214,11 +216,11 @@ Each check lives in exactly one place; who may do what is in the [Permissions Ma
 | `AuthenticationException` | 401 `unauthenticated` with `WWW-Authenticate: Bearer` | Redirect to `login` with "Sign in to continue." (after a non-GET request: "Your session ended, so your last change was not saved. Sign in, then try again.") |
 | `AccessDeniedHttpException` | 403 `forbidden` with the policy's message | 403 page showing the same message |
 | `NotFoundHttpException` | `request_not_found` when the matched route is under `api.v1.requests.`, otherwise `not_found` | 404 page; an unknown web URL reaches the `fallback` route (`Web\FallbackController`) inside the `web` group, so its 404 page shows the signed-in header like any other |
-| `MethodNotAllowedHttpException`, `PostTooLargeException` | 405 with `Allow`; 413 | Same statuses; on the web, `Web\FallbackController` rebuilds the router's 405 with `Allow` (200 with `Allow` for `OPTIONS`) |
+| `MethodNotAllowedHttpException`, `PostTooLargeException` | 405 with `Allow`; 413 `payload_too_large` | Same statuses; on the web, `Web\FallbackController` rebuilds the router's 405 with `Allow` (200 with `Allow` for `OPTIONS`), and a form post over `post_max_size` gets the 4xx fallback with its 413 before anything reads the body, so no session starts and the sign-in limiter counts nothing |
 | `MalformedJsonException`, `InvalidQueryParameterException`, `InvalidCredentialsException` (API only) | 400 `malformed_json`; 400 `invalid_query_parameter` with `errors`; 401 `invalid_credentials` with `WWW-Authenticate: Bearer` | Not raised on the web |
-| Any other `HttpExceptionInterface` | A 4xx keeps its status with `http_error`; a 5xx other than 503 keeps its status with the generic `server_error` body ([Status-Code Policy](04-api-design.md#status-code-policy)) | [S8](../wireframes/S8-error-pages.md) pages; any other 4xx gets the 4xx fallback |
+| Any other `HttpExceptionInterface` | A 4xx keeps its status with `http_error` (an untrusted `Host` outside `local` and `testing` is a 400, SD-27); a 5xx other than 503 keeps its status with the generic `server_error` body ([Status-Code Policy](04-api-design.md#status-code-policy)) | [S8](../wireframes/S8-error-pages.md) pages; any other 4xx gets the 4xx fallback, and any other 5xx keeps its status with `errors/5xx`, which reuses the generic 500 view with the Reference and its own code in the eyebrow ("Error 502") (Sam, 2026-12-08) |
 | `ThrottleRequestsException` | 429 with `retry_after` | `login.store`: back to Sign In with the throttle message on Email Address |
-| Maintenance (503) | `service_unavailable` | 503 page |
+| Maintenance (503) | `service_unavailable`, with no `Retry-After` unless `php artisan down --retry` sets one | 503 page on the minimal layout, with the Reference and no link; the guard runs before the `web` group, so no session starts and a guest on a protected page is not sent to Sign In. `/up` keeps answering on both |
 | Any other `Throwable` | Generic 500 `server_error` | `App\Http\Responses\ServerErrorPage`: the generic `errors/500` view whatever `APP_DEBUG` says (it returns null for JSON callers, HTTP exceptions, thrown responses, validation, authentication and domain rejections, which render as above) |
 
 - Laravel converts `AuthorizationException` and `ModelNotFoundException` before render callbacks run; `getMessage()` keeps the policy's text, and the default "No query results for model [App\Models\ServiceRequest] 42" is never shown. Any other `HttpExceptionInterface` with status 404 maps the same way.
@@ -256,8 +258,8 @@ Every change from the Laravel 13 skeleton, in one place.
 | `config/database.php` (every connection: sqlite, mysql, mariadb, pgsql, sqlsrv): `mask_bindings_in_exception_messages` (new key) | absent in the skeleton (false) | `true` (literal) | SD-21 |
 | `config/database.php` (mysql, mariadb): `isolation_level` (new key) | absent (the server default, REPEATABLE READ on InnoDB) | `'READ COMMITTED'` | The reload after a lost compare-and-swap sees the current row ([Concurrency](03-domain-and-data-design.md#concurrency-handling)); PostgreSQL defaults to READ COMMITTED |
 | `config/demo.php` (new): `show_accounts` | n/a | `(bool) env('DEMO_SHOW_ACCOUNTS', false)` | D-24 |
-| `bootstrap/app.php`: routing | `withRouting(web: ..., commands: ..., health: '/up')` | `withRouting(web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'], api: __DIR__.'/../routes/api.php', commands: ..., then: fn () => Route::get('/up', HealthController::class)->name('health'))`; no `health:` argument | [API Design](04-api-design.md) and web routes ([Wireframes](../wireframes/README.md)) |
-| `bootstrap/app.php`: middleware | skeleton | prepend `AssignCorrelationId`, `SecurityHeaders`; append `RejectApiOptions` (after `HandleCors`, so a plain `OPTIONS` on an API URL is the JSON 405); `api(prepend: [ForceJsonResponse::class, RejectMalformedJson::class])`; `redirectGuestsTo(fn () => route('login'))`; `redirectUsersTo(fn () => route('requests.index'))`; `trustHosts()`; `preventRequestsDuringMaintenance(except: ['/up'])` | [API Design](04-api-design.md) and [Security Decisions](#security-decisions) |
+| `bootstrap/app.php`: routing | `withRouting(web: ..., commands: ..., health: '/up')` | `withRouting(web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'], api: __DIR__.'/../routes/api.php', commands: ..., then: fn () => Route::get($healthCheck, HealthController::class)->name('health'))`, with `$healthCheck = '/up'` declared once above it, the path the maintenance exception also uses; no `health:` argument | [API Design](04-api-design.md) and web routes ([Wireframes](../wireframes/README.md)) |
+| `bootstrap/app.php`: middleware | skeleton | prepend `AssignCorrelationId`, `SecurityHeaders`; append `RejectApiOptions` (after `HandleCors`, so a plain `OPTIONS` on an API URL is the JSON 405); `api(prepend: [ForceJsonResponse::class, RejectMalformedJson::class])`; `redirectGuestsTo(fn () => route('login'))`; `redirectUsersTo(fn () => route('requests.index'))`; `trustHosts()`; `preventRequestsDuringMaintenance(except: [$healthCheck])` (SD-27) | [API Design](04-api-design.md) and [Security Decisions](#security-decisions) |
 | `bootstrap/app.php`: exceptions | skeleton | [Error Handling and the Correlation ID](#error-handling-and-the-correlation-id) | D-18 |
 | `app/Providers/AppServiceProvider.php`: `boot()` | empty | `Model::shouldBeStrict(! $this->app->isProduction())`; `Date::use(CarbonImmutable::class)`; `DB::prohibitDestructiveCommands($this->app->isProduction())`; `ThrottleRequests::shouldHashKeys(false)`; `RateLimiter::for('sign-in', ...)`, `RateLimiter::for('api', ...)` with `LimiterKey` digests (SD-04); `Route::pattern('serviceRequest', '[0-9]+')`; `Route::bind('serviceRequest', ...)` (one binding for the web and the API); view composers giving the layouts and the 4xx error views `viewer`, and both layouts `showEnvironmentBanner` (the 500 and 503 views make no session or authentication calls) | [API Design](04-api-design.md) and [Security Decisions](#security-decisions) |
 | `routes/console.php`: schedule | skeleton example | `Schedule::command('sanctum:prune-expired --hours=24')->daily()` | SD-06 |
@@ -270,7 +272,9 @@ Every change from the Laravel 13 skeleton, in one place.
 | `.gitattributes`: line endings | the repository's `* text=auto` | the skeleton's `* text=auto eol=lf` with its diff and export-ignore lines, plus `*.sh text eol=lf` and `*.sqlite binary` | Windows checkouts keep LF (Pint, the Docker entrypoint, README parsing) |
 | Removed files | skeleton | `package.json`, `vite.config.js`, `.npmrc`, `resources/css/app.css`, `resources/js/*`, `resources/views/welcome.blade.php` (the `/` closure becomes the `home` redirect), `tests/Feature/ExampleTest.php`, `tests/Unit/ExampleTest.php`, `password_reset_tokens` table, the `test@example.com` seed user, the skeleton's Laravel Boost `AGENTS.md` and `CLAUDE.md` (replaced with project conventions) | D-02 |
 
-The Docker image (not a production image) also sets `expose_php=Off` and `zend.exception_ignore_args=On`.
+The Docker image (not a production image) starts from PHP's `php.ini-production` and also sets `expose_php=Off` and `zend.exception_ignore_args=On`. `docker-smoke` read both in the running container on its one run, on 2026-12-08 at `b13de79` (run 48036380290); Sam removed the job the same day, so CI never builds the image, and a change to these settings is checked by hand with `docker compose up --build`. Its `.env` comes from `.env.example` on the first start, so it runs in `local`, like `composer dev`.
+
+Outside `local`, `APP_URL` must be the address the app is served at, because `trustHosts()` trusts only its host and its subdomains (SD-27). `.env.example` should say so in its production comments; AI tools may not read `.env*` files, so that comment is Sam's to add.
 
 ## Privacy and Data Minimization
 
@@ -326,19 +330,19 @@ Test descriptions, tiers and CI gates are in [Test Strategy](06-test-strategy.md
 | SD-12 | T-119 |
 | SD-13 | T-053 to T-064 |
 | SD-14 | T-140, T-150, T-175 |
-| SD-15 | T-179; CI `readme-smoke` (no `X-Powered-By` over real HTTP, which the test client cannot show) |
+| SD-15 | T-179; CI `readme-smoke` (no `X-Powered-By` over real HTTP, which the test client cannot show); the image's `expose_php` was read once, by `docker-smoke` on 2026-12-08, before the job was removed |
 | SD-16 | T-172, T-176 |
 | SD-17 | T-173 (controllers do not use `DB`) |
 | SD-18 | T-123, T-134, T-154 |
 | SD-19 | T-121 |
 | SD-20 | T-117, T-152 |
-| SD-21 | T-117 |
+| SD-21 | T-117; the image's `zend.exception_ignore_args` was read once, by `docker-smoke` on 2026-12-08, before the job was removed |
 | SD-22 | T-177 |
 | SD-23 | Code review (config is read at boot) |
 | SD-24 | T-162 |
 | SD-25 | T-105 to T-107 |
 | SD-26 | T-134, T-183 |
-| SD-27 | T-178 (strict models only; no test names the other SD-27 guards) |
+| SD-27 | T-178 (trusted hosts, destructive commands and immutable dates, beside strict models); T-114 and T-152 (maintenance mode) |
 | SD-28 | CI `quality` |
 | SD-29 | T-174 |
 | SD-30 | T-163 |

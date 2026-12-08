@@ -1,6 +1,6 @@
 # Milestones
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Planning Documents](README.md) | [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Test Strategy](06-test-strategy.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Planning Documents](README.md) | [Project Plan](02-project-plan.md) | [Domain and Data Design](03-domain-and-data-design.md) | [Test Strategy](06-test-strategy.md)
 
 ## In Short
 
@@ -52,7 +52,7 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 | M3 | API Reference: Endpoints table between its markers, Codes and Labels, Status Codes, Errors and the Curl Walkthrough |
 | M4 | Guided Tour |
 | M5 | Every remaining section completed; AI Usage written from the log; two or three screenshots |
-| Post-Must queue | Quick Start (Docker), if that item ships; the pointer to `docs/api/openapi.yaml` came with the file on 2026-12-07 |
+| Post-Must queue | Quick Start (Docker), written with the Docker path on 2026-12-08; the pointer to `docs/api/openapi.yaml` came with the file on 2026-12-07 |
 | M6 | Final read in Canadian English with Title Case headings and " \| " separators |
 
 ## M0 Clarify and Bootstrap (3 Hours)
@@ -69,7 +69,7 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 6. [x] `php artisan install:api` (Sanctum; it publishes `config/sanctum.php` and the token migration), then `composer require laravel/sanctum:^4.5` (the installer writes `^4.0`); add `HasApiTokens`; replace the `/user` route; set `sanctum.routes` to `false`.
 7. [x] `php artisan config:publish hashing` (literal `argon2id`), set the GCM cipher (`AES-256-GCM`), `php artisan config:publish cors`; session, auth timebox, filesystem `serve`, `mask_bindings_in_exception_messages` and SQLite settings (configuration changes in the [Security and Privacy Design](05-security-and-privacy-design.md)); load `routes/auth.php` through `withRouting(web: [...])`; replace the framework's `/up` health page, which loads CDN assets, with a small JSON `HealthController` registered through `withRouting(then: ...)` (no `health:` argument); `lang:publish` is optional (a two-key `lang/en/auth.php` merges with the framework's file).
 8. [x] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`, and `AGENTS.md` sends styling work to the uoft-brand skill, `.claude/skills/uoft-brand/SKILL.md`, and its contrast checker).
-9. [x] CI `quality` job and the 8.3 `tests` leg (`vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml`, called directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`); Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs). **Done 2026-12-07**, except that the secret-scanning check is not recorded yet.
+9. [x] CI `quality` job and the 8.3 `tests` leg (`vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml`, called directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`); Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs). **Done 2026-12-07**, except that the secret-scanning check is not recorded yet. **2026-12-08:** M5 moved the coverage step to `composer test:coverage -- --ci --parallel --log-junit=junit.xml`, whose script options come before `--ci`, so the minimum is written once, in `composer.json` ([Workflow and Jobs](06-test-strategy.md#workflow-and-jobs)).
 10. [x] Build on these framework behaviours. They were verified during the design review, so no spike is needed:
     - (a) `SQLiteConnection` runs `BEGIN {transaction_mode} TRANSACTION` only on PHP 8.4.0 or later, with the value interpolated unvalidated, so use `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`; PHP 8.3 uses `PDO::beginTransaction()` (deferred). **Corrected 2026-12-07:** deferred is not harmless on 8.3 under real concurrency, so `App\Database\SQLiteConnection` now takes the write lock at begin on 8.3 too ([Concurrency Handling](03-domain-and-data-design.md#concurrency-handling)).
     - (b) PHPUnit applies `<env>` only when `getenv()` returns false, and Laravel's env repository reads `$_SERVER` before `$_ENV`, so even `force="true"` cannot beat a container variable; keep test variables out of the container environment.
@@ -169,7 +169,7 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 **Exit Criteria**
 
 - [ ] All listed tests are green, including the three brief tests T-001 to T-003. **2026-12-07:** every listed test except T-001 to T-003 is written and green; Sam writes the three brief tests by hand.
-- [x] Every Must endpoint and status in the [API Design](04-api-design.md) is tested. **2026-12-07:** every endpoint in the [Endpoints](04-api-design.md#endpoints) table except `/meta` (post-Must queue), and every status and code the table gives them, has a passing test, and so do 405, 429 and 500; the API's 413, 503 and `http_error` answers have no catalogue row and no test yet.
+- [x] Every Must endpoint and status in the [API Design](04-api-design.md) is tested. **2026-12-07:** every endpoint in the [Endpoints](04-api-design.md#endpoints) table except `/meta` (post-Must queue), and every status and code the table gives them, has a passing test, and so do 405, 429 and 500. **2026-12-08:** the API's 413, 503 and `http_error` answers joined T-114 in M5, so they are tested too.
 - [x] 200, 201, 400, 401, 403 and 404 each appear in a passing test.
 - [x] The README API Reference is drafted (T-167).
 - [x] `composer ci` and CI are green. **2026-12-07:** `composer ci` green on `build/v1` after the M3 merge (703 tests and 13,257 assertions), and both CI checks passed on GitHub at `b3b8b36` (a manual run).
@@ -193,7 +193,7 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 - [x] The session time-out warning (`session-timeout.js`, `POST /session/keep-alive`). **Foundation 2026-12-07:** the script and the dialog are built (T-183's layout half). **Done 2026-12-07:** the keep-alive route and T-183's keep-alive half.
 - [x] `submit-once.js`. **Done 2026-12-07** in the M4 foundation.
 - [x] README Guided Tour (fixed seed numbers and lifecycle moves). **Done 2026-12-07:** written into the README and walked end to end by keyboard only in Chrome; M6 runs it once more on fresh seeds ([Pre-Submission Checklist](#pre-submission-checklist)).
-- [ ] Manual accessibility pass (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen, Nu HTML Checker (requirements in the [wireframes README](../wireframes/README.md)). **Partly done 2026-12-07**, in headless Chrome and Firefox: axe-core with 0 violations on 132 page states, the Nu HTML Checker, keyboard-only runs (the Guided Tour, Tab order, focus rings, error-summary links), 320px and 640px viewports in place of 400% and 200% zoom, and Chrome's forced-colours emulation. **Still to do by hand:** VoiceOver with Safari, a WebKit run (the cached Playwright WebKit build would not open a page), real 200% and 400% browser zoom, real forced colours, and reduced motion.
+- [ ] Manual accessibility pass (about 45 minutes): keyboard-only journey, VoiceOver with Safari, 200% and 400% zoom, forced colours, reduced motion, axe DevTools on every screen, Nu HTML Checker (requirements in the [wireframes README](../wireframes/README.md)). **Partly done 2026-12-07**, in headless Chrome and Firefox: axe-core with 0 violations on 132 page states, the Nu HTML Checker, keyboard-only runs (the Guided Tour, Tab order, focus rings, error-summary links), 320px and 640px viewports in place of 400% and 200% zoom, and Chrome's forced-colours emulation. **Still to do by hand:** VoiceOver with Safari, a WebKit run (the cached Playwright WebKit build would not open a page), real 200% and 400% browser zoom, real forced colours, and reduced motion. **2026-12-08:** the M5 confirm dialogs join this pass; and in real Windows forced colours, check the header's role text (`.site-header__role`), which axe-core flags as a serious contrast failure under Chrome's forced-colours emulation on every signed-in page, although its computed colour there is black on white (21:1): axe reads the unforced colour.
 - [x] **Should:** the environment banner. **Done 2026-12-07:** on both layouts, Sign In included, only locally with demo features on (T-151).
 
 **Tests:** T-004 to T-006, T-136 to T-159 (except T-154 and T-157), T-175, T-176, T-181, T-182, T-183, T-198, T-199. T-004 to T-006 are the web twins of the three brief tests; T-183 covers the session time-out warning. **Foundation 2026-12-07:** T-151, T-152, T-153, T-175, T-176, T-198 and T-183's layout half are written and green; each screen adds its page to T-151's dataset. **Done 2026-12-07:** every listed test is written and green.
@@ -213,23 +213,23 @@ Status codes follow D-15 (422 for invalid fields) and D-16 (404 for another requ
 
 **Tasks**
 
-- [ ] README completion: every planned section (README plan in the [Project Plan](02-project-plan.md)). The Assumptions list holds the 25 active assumptions (A-02 to A-26, numbered 1 to 25; A-01 was withdrawn on 2026-12-07).
-- [ ] AI Usage, written from the [AI usage log](../ai-usage-log.md).
+- [x] README completion: every planned section (README plan in the [Project Plan](02-project-plan.md)). The Assumptions list holds the 25 active assumptions (A-02 to A-26, numbered 1 to 25; A-01 was withdrawn on 2026-12-07). **Done 2026-12-08:** all 17 headings are written, Quick Start (Docker) included, and merged into `build/v1` at `b13de79`.
+- [x] AI Usage, written from the [AI usage log](../ai-usage-log.md). **Done 2026-12-08**, from the log as it stood before M5, so it claims nothing the log does not record; now that the log has its M5 entries, the README's What AI Helped With gains the rest of M5 (trusted hosts and maintenance mode, the confirm dialogs, the Docker path) and the screenshots, a README edit outside the documentation pass.
 - [x] `SecurityHeaders` (CSP, `X-Powered-By` removed). **Done 2026-12-07**, built in parallel with the Must work at Sam's request for speed: the headers in [Headers and CSP](05-security-and-privacy-design.md#headers-and-csp), sent by the global middleware that runs straight after `AssignCorrelationId`; T-179 is green.
 - [x] CORS check. **Done 2026-12-07**, built in parallel with the Must work at Sam's request for speed: T-121 is green for calls and preflights alike, with a positive control.
-- [ ] Two or three screenshots.
-- [ ] Then, once the Must exit criteria below are green, the [post-Must queue](#post-must-queue) in its order. **2026-12-07:** items 1, 3 and 4 were built early, beside the Must work, at Sam's request; items 2 and 5 keep their place in the order.
+- [x] Two or three screenshots. **Done 2026-12-08:** three at 1280px on fresh demo data, in `docs/screenshots/` (My Requests, the Request Queue and a request's detail page), shown under the README's Guided Tour; they came into `build/v1` with the merge, `b13de79`.
+- [x] Then, once the Must exit criteria below are green, the [post-Must queue](#post-must-queue) in its order. **2026-12-07:** items 1, 3 and 4 were built early, beside the Must work, at Sam's request; items 2 and 5 kept their place in the order. **2026-12-08:** items 2 and 5 were built with the rest of M5, so the whole queue is built.
 
-**Tests:** T-121, T-179; queue: T-079.
+**Tests:** T-121, T-179; queue: T-079. M5 also extended T-114 and T-152 (maintenance mode and the 413), T-178 (the other SD-27 guards), T-155 (the confirm dialogs) and T-177 (`.dockerignore`).
 
 **Exit Criteria**
 
-- [ ] All Must tests are green.
-- [ ] The security configuration is in place.
-- [ ] The README is complete.
-- [ ] The native quick start works on a fresh clone exactly as written.
-- [ ] `composer ci` and CI are green; from M5 the CI `tests (8.3)` check enforces the 85% line-coverage minimum on `app/` (M5 appends `--min=85` to its Pest command; earlier runs only report coverage).
-- [ ] Queue: each item built passes its check (see the [post-Must queue](#post-must-queue)).
+- [ ] All Must tests are green. **2026-12-08:** every written test is green (925 on `build/m5`, and 926 on `build/v1` after the merge, with build/v1's PHP 8.3 write-lock test); the Must tests still to come are the three brief tests, T-001 to T-003, which Sam writes by hand (as in the [M3 exit](#m3-rest-api-6-hours)).
+- [x] The security configuration is in place. **2026-12-08:** `trustHosts()` and maintenance mode are wired and tested (T-178, T-114, T-152), beside the security headers and the CORS check of 2026-12-07 (T-179, T-121).
+- [x] The README is complete. **2026-12-08:** every planned section, with three screenshots in `docs/screenshots/`; AI Usage gains its M5 lines from the log (see the AI Usage task above).
+- [ ] The native quick start works on a fresh clone exactly as written. **Not yet:** `readme-smoke` (run 48036380290 at `b13de79`) runs `composer setup` on a fresh checkout, serves the app with `php artisan serve` (what `composer dev` runs) and checks the API and Sign In with the README's first demo requester, but it does not run `git clone` or `composer dev` themselves, or sign in through the page, so it is not the run this row asks for: that is a fresh clone set up by hand exactly as the README says.
+- [x] `composer ci` and CI are green; from M5 the CI `tests (8.3)` check enforces the 85% line-coverage minimum on `app/`: CI runs `composer test:coverage`, whose `--min=85` is the one place the minimum is written (earlier runs only reported coverage). **2026-12-08:** 926 tests green on `build/v1` after the merge, coverage 96.1% against the 85% gate, and all six CI jobs (`quality`, `tests (8.3)`, `tests (8.4)`, `tests (8.5)`, `readme-smoke` and `docker-smoke`) passed on GitHub at `b13de79` (run 48036380290), `docker-smoke` on the image's first real build. Sam removed `docker-smoke` the same day, so CI never builds the image; making the other three newer jobs (`tests (8.4)`, `tests (8.5)` and `readme-smoke`) required checks is a branch-protection setting, Sam's to add.
+- [x] Queue: each item built passes its check (see the [post-Must queue](#post-must-queue)). **2026-12-08:** all five items, with their checks recorded under Progress.
 
 **Commit:** `docs: complete README`
 
@@ -259,18 +259,18 @@ The queue starts after M5's Must exit and is worked in this order; it takes abou
 | Order | Item | What It Adds | Check |
 |---|---|---|---|
 | 1 | CI `tests` legs on PHP 8.4 and 8.5, and `readme-smoke` | Two more `tests` legs (`vendor/bin/pest --ci --parallel --order-by=random`); `readme-smoke` runs `composer setup`, seeds again, serves the app, gets an API token with the first demo requester from the README table, and checks `/api/v1/requests`, `/sign-in` and the absent `X-Powered-By` header | The jobs pass and become required checks ([Test Strategy](06-test-strategy.md)) |
-| 2 | `confirm-dialog.js` | Upgrades the confirm pages, which already work, to a native `<dialog>` | No test ID is assigned; the confirm pages keep working without it, and T-176 scans `public/js` |
+| 2 | `confirm-dialog.js` | Upgrades the confirm pages, which already work, to a native `<dialog>` | T-155's dialog cases (each step's dialog carries its confirm page's form; the dialogs and the script come only with a trigger; after a refused step the dialog shows the step as it now stands); the confirm pages keep working without it; T-176 scans `public/js`; a Playwright keyboard and axe check in Chrome (both roles; 1280px, 320px and forced colours; JavaScript off) |
 | 3 | `GET /api/v1/meta` | `MetaController`: states, rules (`transitions`), categories, priorities and roles (the rules come from the lifecycle) | T-079; the route also joins T-073's protected-endpoint list and the README endpoint table, which T-073 and T-167 keep equal to the routes |
 | 4 | `docs/api/openapi.yaml` | OpenAPI 3.1, hand-written; the README endpoint table stays | `npx @redocly/cli lint docs/api/openapi.yaml` passes |
-| 5 | Docker path | `Dockerfile`, `.dockerignore`, `docker/entrypoint.sh`, `compose.yaml` and the `docker-smoke` job | `docker compose up --build` on a machine without PHP reaches `/up` and signs in, running as uid 10001; `docker-smoke` passes |
+| 5 | Docker path | `Dockerfile`, `.dockerignore`, `docker/entrypoint.sh` and `compose.yaml`; a `docker-smoke` job, which ran once and was removed on 2026-12-08, so CI never builds the image | `docker-smoke`'s one run (2026-12-08, run 48036380290 at `b13de79`): the image built, reached `/up`, signed in through Sign In and ran as uid 10001. Since then the Docker files are checked only statically (T-177's `.dockerignore` check and the TLS-off guard over the `Dockerfile` and `compose.yaml`), and `docker compose up --build` by hand after any change to them |
 
 **Progress**
 
 - [x] 1 CI legs and `readme-smoke`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; `tests (8.4)`, `tests (8.5)` and `readme-smoke` passed on GitHub (run 47876596057 at `c1cd6ec`), and they become required checks once Sam adds them to branch protection ([Gates](06-test-strategy.md#gates)).
-- [ ] 2 `confirm-dialog.js`.
+- [x] 2 `confirm-dialog.js`: **done 2026-12-08**, with `App\Support\ConfirmStep` as the one source of each step for its confirm page, its dialog and its trigger; T-155's dialog cases are green, T-176 passes, and 29 keyboard and axe checks of the three dialogs passed in Chrome through Playwright, with no axe violation once each dialog has finished fading in. The hand checks (VoiceOver with Safari, WebKit, real zoom, real forced colours and reduced motion) join the manual accessibility pass ([M4](#m4-web-ui-95-hours)).
 - [x] 3 `GET /api/v1/meta`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; T-079 is green, and the route is in T-073's list and the README endpoint table (T-167).
 - [x] 4 `docs/api/openapi.yaml`: **done 2026-12-07**, built in parallel with the Must work at Sam's request for speed; the Redocly lint passes with no errors and one expected warning, `no-server-example.com`, because the only server is localhost.
-- [ ] 5 Docker path.
+- [x] 5 Docker path: **done 2026-12-08**: `Dockerfile`, `.dockerignore`, `docker/entrypoint.sh` and `compose.yaml`. The `docker-smoke` job ran once, on 2026-12-08 at `b13de79` (run 48036380290), and passed on the image's first real build, never using the runner's own PHP: it checked `/up`, Sign In, uid 10001 for every process, the 127.0.0.1 binding, `expose_php` and `zend.exception_ignore_args`, and signed in as a demo requester. That run is this item's evidence. Sam then removed the job the same day ("no need to build Docker image"), so CI never builds an image; the Docker files are now checked only statically (T-177 and the TLS-off guard), and a reviewer who changes them runs `docker compose up --build` by hand ([Workflow and Jobs](06-test-strategy.md#workflow-and-jobs)).
 
 ## Cut Line and Short Time Boxes
 

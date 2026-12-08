@@ -1,10 +1,12 @@
 # API Design
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Related:** [Domain and Data Design](03-domain-and-data-design.md) | [Security and Privacy Design](05-security-and-privacy-design.md) | [Test Strategy](06-test-strategy.md) | [F07 REST API](../features/F07-rest-api.md)
 
 > **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table, supplied by Sam) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1)
+
+> **Settled 2026-12-08:** pagination links built from the applied filters, web and API ([Filters, Sorting and Pagination](#filters-sorting-and-pagination))
 
 ## In Short
 
@@ -171,7 +173,7 @@ A plain `OPTIONS` on any of these URLs also gets 405 with the same `Allow`; a CO
 | 200 | Read succeeded, or a state or assignment change succeeded (including an assignment no-op) | | GET endpoints, `PUT .../assignee`, `POST .../transitions` |
 | 201 | A resource was created | | `POST /requests` (with `Location`), `POST /tokens` |
 | 204 | Revoked; no body | | `DELETE /tokens/current` |
-| 400 | The HTTP request itself is malformed (including a JSON-looking body sent without `Content-Type: application/json`) | `malformed_json`, `invalid_query_parameter` | Any body endpoint; `GET /requests` |
+| 400 | The HTTP request itself is malformed (including a JSON-looking body sent without `Content-Type: application/json`), or, outside `local` and `testing`, its `Host` is neither `APP_URL`'s host nor a subdomain of it (SD-27) | `malformed_json`, `invalid_query_parameter`; `http_error` for an untrusted host | Any body endpoint; `GET /requests`; any URL, `/up` included, for an untrusted host |
 | 401 | Not authenticated, or wrong credentials at token issuance | `unauthenticated`, `invalid_credentials` | Every protected endpoint; `POST /tokens` |
 | 403 | The request is visible, but your role or assignment does not allow this action | `forbidden`, `not_assignee` | Create, assign, transition |
 | 404 | No such route, or no request you can see (missing and someone else's look identical) | `not_found`, `request_not_found` | Any |
@@ -456,7 +458,7 @@ An empty `page` or `per_page` also counts as absent.
 - Invalid values return 400 `invalid_query_parameter` listing every bad parameter; unknown parameter names are ignored.
 - A parameter whose value is not a single string (for example `state[]=new`) is invalid: the API returns 400 `invalid_query_parameter` with that parameter's message, and the web ignores it. `ServiceRequestFilters` checks `is_string()` before `tryFrom()`, so arrays never cause a 500.
 - Sort is fixed: `updated_at` descending, then `id` descending (stable pagination). A client-chosen `sort` parameter is Stretch.
-- Pagination links keep the filters (`->withQueryString()`).
+- Pagination links are built from the applied filters, the same source as the web's "Back to Request Queue" link, never from the query string (Sam, 2026-12-08). So a value the list ignored is never carried into Next or Previous, or into any other link the paginator builds, such as the web's "Go to Page :last": not a requester's `?state` or `?assigned` on the web, an invalid web value, an unknown parameter such as `requester_id`, or `per_page` on the web. The API's links keep every applied filter and the `per_page` the call asked for, as in the [Collection Envelope](#collection-envelope) example.
 - The web Request Queue uses the same query object (`App\Queries\ListServiceRequests` with `App\Queries\ServiceRequestFilters`) but ignores invalid values instead of failing.
 
 ## Standard Headers
@@ -619,7 +621,7 @@ Screens: [S4](../wireframes/S4-request-detail-requester.md) | [S6](../wireframes
 | Not found or invisible | 404 page | 404 `request_not_found` |
 | Unexpected | 500 page with Reference | 500 `server_error` |
 
-Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `assign-to-me` (S6, its only field, DP-08), `confirm-closed` or `take-over` (S7). Each requester change made on the detail page gets a form of its own, named by its rule's action key, with the note field `:action-note`; with the official lifecycle that is only `reopen` and `reopen-note`. A confirm step for a final state is the form `confirm-{state}` (`confirm-closed`) with the note field `:action-note` (`close-note`); Take Over's are `take-over` and `take-over-note`. Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. The error summary links `note` to that form's note field only while the form is on the page, and otherwise to `#request-status`, as it links `change`, `to_state`, `expected_state` and `take_over_from` (on a confirm step, to its note field), so a tampered post never leaves a dead link. The web `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read `form_id` to choose the confirm page or the detail page; the web `DomainRuleException` renderer always redirects to the detail page.
+Every state-change and assignment form posts a hidden `form_id`: `change` (the S6 shared form), `reopen` (S4), `assign-to-me` (S6, its only field, DP-08), `confirm-closed` or `take-over` (S7). Each requester change made on the detail page gets a form of its own, named by its rule's action key, with the note field `:action-note`; with the official lifecycle that is only `reopen` and `reopen-note`. A confirm step for a final state is the form `confirm-{state}` (`confirm-closed`) with the note field `:action-note` (`close-note`); Take Over's are `take-over` and `take-over-note`. Views show `old()` values and `note` errors only in the form whose `form_id` equals `old('form_id')`. The error summary links `note` to that form's note field only while the form is on the page, and otherwise to `#request-status`, as it links `change`, `to_state`, `expected_state` and `take_over_from` (on a confirm step, `App\Support\ConfirmStep::anchors()` sends `note`, `change` and every hidden field the step posts, `form_id` included, to its note field), so a tampered post never leaves a dead link. The web `StoreTransitionRequest::getRedirectUrl()` and `UpdateAssigneeRequest::getRedirectUrl()` read `form_id` through `ConfirmStep::transitionPageFor()` and `ConfirmStep::takeOverPageFor()`, the one source of the confirm steps' `form_id` scheme, to choose the confirm page or the detail page: only a confirm step's own `form_id`, posted to its own endpoint, returns to its confirm page. The web `DomainRuleException` renderer always redirects to the detail page.
 
 ## Curl Walkthrough
 

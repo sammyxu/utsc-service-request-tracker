@@ -1,10 +1,12 @@
 # F03 | View Requests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M0 | M1 | M3 | M4 | M5 | **Requirements:** R3.1 to R3.10 | RC.7 | RC.11
 
 > **Settled 2026-12-06:** D-16 (404, not 403, for another requester's request; Q-06)
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: State filter options and detail-page dates)
+
+> **Settled 2026-12-08:** pagination links built from the applied filters, web and API
 
 ## In Short
 
@@ -79,7 +81,7 @@ F03 only reads. Roles, permissions and the lifecycle live in [03 Domain and Data
 - **One scope.** `ServiceRequest::scopeVisibleTo(User $user)` returns every request for agents and `requester_id = $user->id` for requesters (SD-08). Every list, count and filter uses it.
 - **One enforcement point.** `Route::bind('serviceRequest', ...)` resolves through `visibleTo`, and `Route::pattern('serviceRequest', '[0-9]+')` keeps ids digits only (SD-07). No controller calls `ServiceRequest::find()`, `findOrFail()` or `where('id', ...)`.
 - **Visibility before permission.** The binding runs before the policy: "If you cannot see it, you get 404. If you can see it but cannot do that, you get 403."
-- **Lists.** One query object (`ListServiceRequests` with `ServiceRequestFilters`) serves both channels, sorting by `updated_at` descending, then `id` descending; pagination links keep the filters (`->withQueryString()`).
+- **Lists.** One query object (`ListServiceRequests` with `ServiceRequestFilters`) serves both channels, sorting by `updated_at` descending, then `id` descending. Pagination links, web and API, are built from the applied filters, the same source as the web's "Back to Request Queue" link, never from the query string, so a value the list ignored is never carried into Next or Previous; the API's links keep every applied filter and the `per_page` the call asked for (Sam, 2026-12-08; [Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
 - **Filters.** `state` and `assigned` (`me` | `unassigned`); an empty value (`?state=`, `?assigned=`) counts as absent. Unknown parameter names are ignored; non-string values such as `state[]=new` never cause a 500.
 
 | Action | Guest | Owning Requester | Another Requester | Agent |
@@ -160,6 +162,7 @@ The top-level `message` names every bad parameter: "1 query parameter is invalid
 - `?state=` and `?assigned=` count as absent; `state[]=new`, `NEW`, `In Progress` and `done` are 400 in the API and ignored on the web.
 - A requester's `requester_id`, `assigned_agent_id` or `assigned=me` never widens the list. On the web, My Requests ignores a requester's `state` and `assigned` altogether (S2 has no filter form); the API lets requesters filter inside their own scope.
 - A page number past the end: the web shows "No Requests on This Page" with a link to the last page, with a 200 status and no pagination; the API returns 200 with `data: []`.
+- A value the list ignored never reaches Next or Previous: a requester's `?state` or `?assigned` on My Requests, an invalid web value such as `?state=done`, an unknown parameter such as `requester_id`, or `per_page` on the web.
 - Rows with equal `updated_at` keep a stable order through the `id` tie-break, so pages never repeat or skip a row.
 
 ## Tests

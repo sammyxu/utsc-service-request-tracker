@@ -1,13 +1,13 @@
 # S7 | Confirm Steps
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests/{id}/transitions/{state} and /requests/{id}/assignee/take-over | **Seen By:** Both
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** /requests/{id}/transitions/{state} and /requests/{id}/assignee/take-over | **Seen By:** Both
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1) | Q-04 (requesters confirm and reopen; no cancellation)
 
 ## In Short
 
 - A pause before every change into a final state (Close Request, Confirm Resolution) and before Take Over (D-31).
-- A plain GET page that works without JavaScript; `confirm-dialog.js` (post-Must queue) upgrades it to a native `<dialog>`.
+- A plain GET page that works without JavaScript; `confirm-dialog.js` (post-Must queue item 2, built 2026-12-08) upgrades it to a native `<dialog>` on the detail page, from the same `App\Support\ConfirmStep`.
 - The danger confirmation comes first, then "Go Back", never "Cancel".
 - Each step has its own optional note field; validation errors return to the same confirm page.
 
@@ -88,21 +88,25 @@ Dialog version: Avery Agent takes over SR-0015 from Alex Agent (Guided Tour step
 
 - **Validation error (422):** back to this page with the error summary linking to the note field, the message under the hint (for example "Note must be 2,000 characters or fewer."), `aria-invalid="true"`, the text kept and "Error: " in the title. No confirm step has a required note (messages: [API Design](../plans-and-milestones/04-api-design.md)).
 - **Domain rejection (409 or domain 403):** to the detail page, error summary linked to `#request-status`; the typed note appears below the status line, because its form is not on that page.
+- **The dialog's note:** each detail page renders it empty and without an error, as the confirm page is when first opened, so a refused change's note shows only below the status line, never refilled in the dialog. After a refused change the detail page's dialog offers the step for the request as it now stands, for example Take Over from the agent who holds it now.
 - **No longer available:** a final state the viewer cannot choose now (after Back or a reload), or a Take Over that no longer applies, redirects to the detail page with an information message ([S9](S9-messages-and-session-warning.md#copy)).
 - **Refused:** an unknown or non-final `{state}` is a 404; a requester on the Take Over route gets the 403 page "Only agents can assign requests." ([S8](S8-error-pages.md)); a caller the policy's `transition` ability refuses gets the 403 page on a state's confirm step, as on `POST .../transitions`.
 
 ## Behaviour and Interactions
 
-- Triggers are one-button GET forms with `data-confirm-dialog` on S4 and S6. `requests.transitions.confirm` renders only for a final state that `Lifecycle::availableTo()` offers the viewer now, after a 404 for a non-final state and a check of the policy's `transition` ability; `requests.assignee.confirm` has `can:assign`.
+- Each step is an `App\Support\ConfirmStep`, from `transition()` for a change into a final state or `takeOverFor()` while Take Over applies: the one source of its copy, form, hidden fields, ids and routes. Its page (`service-requests/confirm`, the one S7 view, for both confirm routes), its dialog, its trigger and the web Form Requests' redirects all read it.
+- Triggers are one-button GET forms (`<x-confirm-trigger>`) on S4 and S6, whose `data-confirm-dialog` holds the step's dialog id (`confirm-closed-dialog`, `take-over-dialog`). `requests.transitions.confirm` renders only for a final state that `Lifecycle::availableTo()` offers the viewer now, after a 404 for a non-final state and a check of the policy's `transition` ability; `requests.assignee.confirm` has `can:assign`.
 - The form posts to `requests.transitions.store` (Take Over: `requests.assignee.update` with `@method('PUT')`) with `<x-csrf />`, hidden `to_state` and `expected_state` (Take Over: `take_over_from`), `form_id` `confirm-closed` or `take-over`, and `note` with id `close-note` or `take-over-note`.
-- Dialog enhancement: `confirm-dialog.js` intercepts the trigger and calls `showModal()` on the matching `<dialog>`, rendered from the same partial; it falls back to the page when `showModal` is missing.
+- Dialog enhancement: the detail page carries each step's `<dialog>` (`<x-confirm-dialog>`), rendered from the same `ConfirmStep` through `<x-confirm-step>`, inside a `<template>` on the layout's "dialogs" stack after the footer, outside `<main>`, with `confirm-dialog.js`; both come only with a trigger. The script intercepts the trigger, places the dialog in the page and calls `showModal()`; its form is the confirm page's form, so it posts the same fields, and success and validation errors come back exactly as they do from the page. It falls back to the page when `showModal` or the dialog is missing ([JavaScript Inventory](README.md#javascript-inventory)).
 - Success redirects to the detail page with a success message ([S9](S9-messages-and-session-warning.md)). The server enforces the rules with or without the step.
 
 ## Accessibility Notes
 
-- The dialog is modal: the background is inert, and closing it returns focus to the trigger.
+- The dialog is modal: the background is inert, and closing it (Go Back or Esc) returns focus to the trigger and keeps any note typed so far for the next time it opens.
 - Every note field here is optional, and its label says "(Optional)".
 - The dialog fades in and rises into place only inside `prefers-reduced-motion: no-preference`.
+- On short screens the dialog scrolls, and its scroll padding keeps each control's focus ring in view as Tab reaches it (checked at 320 by 568 and 320 by 480).
+- A known limit at 400% zoom (320 by 256 CSS px): when the note gets focus, Chrome centres its caret in the dialog's visible area, so the bottom of the textarea and its focus ring end 11px below the dialog's edge. Neither `scroll-margin` nor `scroll-padding` changes this, and it lies beyond the 320 CSS px and 200% zoom bar; [S3](S3-new-request.md) records a similar 400% limit.
 
 ## Requirements and Tests
 

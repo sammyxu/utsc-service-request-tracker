@@ -1,6 +1,6 @@
 # F08 | Database
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 (configuration) | M1 (schema) | M2 (seeders) | M5 (README Data Model) | **Requirements:** R8.1 to R8.7 | RG.2 | RG.12 | RC.3 | RC.4 | RC.10
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M0 (configuration) | M1 (schema) | M2 (seeders) | M5 (README Data Model) | **Requirements:** R8.1 to R8.7 | RG.2 | RG.12 | RC.3 | RC.4 | RC.10
 
 > **Settled 2026-12-06:** Q-03 (time box and cut line)
 
@@ -68,7 +68,7 @@ Types: E explicit | I implicit | S suggested | RC project constraint. The R8 row
 - **Seeding (D-23, SD-24):** `DatabaseSeeder` calls `DemoSeeder` only when `app()->environment(['local', 'testing'])`, and `DemoSeeder::run()` checks again and throws otherwise (an allowlist, so `--force` cannot bypass it). Each account is found by email or created, its name and role are set again, and its password is hashed again only when the account is new or its stored hash no longer verifies the demo password, so a second run writes nothing ([Demo Password Policy](../plans-and-milestones/03-domain-and-data-design.md#demo-password-policy)); requests are created only when `service_requests` is empty.
 - **Replay:** each seeded step runs through the three actions under `Date::setTestNow($at)`, so an illegal path fails loudly, and each request's whole path is replayed before the next, so history ids follow the table order. `DemoSeeder::PASSWORD` is hashed with Argon2id at seed time; no hash literals ([Demo Password Policy](../plans-and-milestones/03-domain-and-data-design.md#demo-password-policy)).
 - **Commands:** `composer setup` is a deliberate full reset: it creates `database/database.sqlite` (`post-create-project-cmd` never runs after `git clone`) and runs `migrate:fresh --seed`, as `composer demo:reset` does. Neither passes `--force`: in production Laravel prompts, `prohibitDestructiveCommands` refuses and `DemoSeeder` refuses ([Composer Scripts](../plans-and-milestones/02-project-plan.md#composer-scripts)). Docker keeps the database on its named volume ([Docker Path](../plans-and-milestones/02-project-plan.md#docker-path)).
-- **Secrets (RC.3, SD-22):** `.env*` is git-ignored except `.env.example`, which has an empty `APP_KEY` and no secrets; `.dockerignore` lists `.env` and `database/*.sqlite*`; the SQLite file sits outside `public/`. Home: [Secrets and Configuration](../plans-and-milestones/05-security-and-privacy-design.md#secrets-and-configuration).
+- **Secrets (RC.3, SD-22):** `.env*` is git-ignored except `.env.example`, which has an empty `APP_KEY` and no secrets; `.dockerignore` carries every `.gitignore` pattern in Docker's syntax between its gitignore markers (T-177 rebuilds the block and compares, and under Docker's matching rules no `.env` file, database, `vendor/`, log or cache reaches the image), plus `.git`, SQLite files anywhere and scratch folders; the SQLite file sits outside `public/`. Home: [Secrets and Configuration](../plans-and-milestones/05-security-and-privacy-design.md#secrets-and-configuration).
 
 ## Screens and Copy
 
@@ -128,7 +128,7 @@ Requesters and agents never see these; a database failure shows only the generic
 |---|---|---|
 | `db:seed` twice | No duplicates; passwords still work | T-161 |
 | `db:seed --class=DemoSeeder --force` in production, `staging` or a mistyped environment | Throws; nothing written | T-162 |
-| `migrate:fresh` in production | Laravel prompts; `prohibitDestructiveCommands` refuses | Configuration (SD-27) |
+| `migrate:fresh` in production | Laravel prompts; `prohibitDestructiveCommands` refuses | T-178 (reads the switch it sets, so the test never runs the command; SD-27) |
 | Raw `UPDATE` or `DELETE` on `history_entries` | The SQLite trigger aborts it | T-107 |
 | Deleting a request that has history | The foreign key refuses | T-169 |
 | Two writers at once | Every transaction takes the write lock when it begins (IMMEDIATE on PHP 8.4+; on 8.3, `App\Database\SQLiteConnection` starts it with a write that changes nothing), so a second writer waits up to `busy_timeout`, then reads the first one's change and gets its 409 | T-033 |
@@ -150,7 +150,7 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md#database-seede
 | T-164 | CLI | Every seeded history is a legal fixture path ending at the current state; seeds cover every state, category and priority | Should | M2 |
 | T-168 | CLI | Migrations roll back and re-run cleanly (`migrate:rollback`, then `migrate`) | Must | M2 |
 | T-169 | INT | Foreign keys are enforced (a request with history cannot be deleted) | Could | M1 |
-| T-177 | STATIC | `.env.example` has an empty `APP_KEY`, `APP_DEBUG=false` and no secrets; no tracked app key literal; `.dockerignore` lists `.env` and `database/*.sqlite*` | Should | M0 |
+| T-177 | STATIC | `.env.example` has an empty `APP_KEY`, `APP_DEBUG=false` and no secrets; no tracked app key literal; `.dockerignore` carries every `.gitignore` pattern between its gitignore markers, and read as Docker reads it, it leaves every `.env` file, database, `vendor/`, log and cache out and every committable file in | Should | M0 |
 
 **Related:** T-033 ([F05](F05-lifecycle-rules.md)) | T-034 and T-106 ([F06](F06-history.md)) | T-165 ([F01](F01-sign-in-and-roles.md)). **Beyond the suite:** `readme-smoke` (post-Must queue) | [probe 17](../plans-and-milestones/07-milestones.md#probe-list) | the manual restart check (RG.2) | README review (R8.7) | code review (R8.2).
 
@@ -161,14 +161,14 @@ Sam settled these questions on 2026-12-06, and the lifecycle table answered Q-01
 | ID | Effect on F08 |
 |---|---|
 | Q-01 (answered 2026-12-07: the official table) | The `DemoSeeder` story paths follow it: SR-0002, SR-0004, SR-0009 and SR-0011 (cancellations before) were re-derived, and every path replays cleanly; no migration changes |
-| Q-03 (answered 2026-12-06: about 30 hours or more) | Only if the build runs late: the cut line drops the Docker path first and `readme-smoke` last from the queue, then Should tests not yet written. The Under 10 Hours tier keeps the official lifecycle, so the seed paths stay |
+| Q-03 (answered 2026-12-06: about 30 hours or more) | The whole post-Must queue shipped (`readme-smoke` on 2026-12-07, the Docker path on 2026-12-08), so the cut line no longer touches F08 unless Should tests are dropped. The Under 10 Hours tier keeps the official lifecycle, so the seed paths stay |
 | Q-04 (answered 2026-12-07 by the table) | Requesters confirm (SR-0001, SR-0004, SR-0007) and reopen (SR-0006) in the seeds; none cancels |
 | A-05 | No delete paths; every foreign key restricts deletion |
 | A-12 | The number is derived from the id and never stored |
 | A-13 | Timestamps are stored in UTC and shown in Toronto time |
 | A-18 | Local review with fictional data; no secrets in the repository |
 
-**Not yet settled (no ID), for Sam:** the README notice quoted under Screens and Copy mentions the Docker setup, but Docker is post-Must queue item 5 and the first thing the cut line drops, so a variant without that clause is needed if Docker does not ship | `prohibitDestructiveCommands` has no test of its own, so the refusal of `migrate:fresh` in production rests on configuration (SD-27) | if the post-Must queue is cut, only the manual probe 17 covers repeatable `migrate:fresh --seed` (R8.5), because `readme-smoke` is in that queue.
+**Settled in M5 (2026-12-08):** the README notice quoted under Screens and Copy keeps its Docker clause, because the Docker path shipped and `docker-smoke` checked the 127.0.0.1 binding on its one run, before Sam removed the job on 2026-12-08 (DP-15) | T-178 now checks that `prohibitDestructiveCommands` refuses `migrate:fresh` and the other destructive commands in production (DP-16) | `readme-smoke` shipped, so it and probe 17 both cover repeatable `migrate:fresh --seed` (R8.5).
 
 ## Definition of Done
 

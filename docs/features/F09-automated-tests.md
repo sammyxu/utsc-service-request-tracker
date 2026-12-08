@@ -1,6 +1,6 @@
 # F09 | Automated Tests
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M0 to M5 | **Requirements:** R9.1 to R9.7, RC.8
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M0 to M5 | **Requirements:** R9.1 to R9.7, RC.8
 
 > **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-02 (section 5, AI use) | Q-03 (time box)
 
@@ -189,7 +189,7 @@ The Must tier alone proves every brief feature. The cut line never drops the bri
 
 ### Continuous Integration
 
-GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs Pint, Larastan, `composer audit`, the guard greps (TLS-off for RC.8), the `.env` check and gitleaks; `tests` runs `composer install` with no `.env` on 8.3 from M0, with coverage enforced from M5, and on 8.4 and 8.5 from 2026-12-07 (post-Must queue item 1); `readme-smoke` also runs from 2026-12-07, and `docker-smoke` joins with the Docker path.
+GitHub Actions (`.github/workflows/ci.yml`): `quality` (PHP 8.3, from M0) runs Pint, Larastan, `composer audit`, the guard greps (TLS-off for RC.8), the `.env` check and gitleaks; `tests` runs `composer install` with no `.env` on 8.3 from M0, with coverage enforced from M5 through `composer test:coverage` (so the `--min=85` is written once, in `composer.json`), and on 8.4 and 8.5 from 2026-12-07 (post-Must queue item 1); `readme-smoke` also runs from 2026-12-07. `docker-smoke`, which also ran the suite inside the Docker image, ran once on 2026-12-08 and passed, and Sam removed it the same day, so CI never builds the image.
 
 ## Open Questions and Assumptions
 

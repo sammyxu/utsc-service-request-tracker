@@ -1,8 +1,10 @@
 # S6 | Request Detail, Agent View
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests/{id} | **Seen By:** Agent
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** /requests/{id} | **Seen By:** Agent
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle) | D-07 (only the assigned agent makes agent changes, plus row 1; Q-05)
+
+> **Settled 2026-12-08:** DP-09 (a Closed request has no Actions section; the status line alone carries "No further changes can be made.")
 
 ## In Short
 
@@ -122,7 +124,6 @@ Everything not listed here is as in [S4](S4-request-detail-requester.md#copy).
 | Assign to Me hint (unassigned request) | Assigns this request to you without starting work. | Sentence case |
 | Confirm-step hint | :label opens a confirm step with its own note field. (Also the fallback for any confirm trigger without its own hint.) | Sentence case |
 | Other-agent notice | Only the assigned agent can change the state of this request. | Sentence case |
-| Final-state notice | No further changes can be made. | Sentence case |
 
 Status lines, agent column:
 
@@ -138,7 +139,7 @@ Status lines, agent column:
 
 ## States
 
-- **Not drawn:** New, assigned to me: Note with Start Work (primary). On Hold, assigned to me: Note with Resume Work (primary). Neither hint has a "Required for" list. Closed: the notice "No further changes can be made." and no buttons.
+- **Not drawn:** New, assigned to me: Note with Start Work (primary). On Hold, assigned to me: Note with Resume Work (primary). Neither hint has a "Required for" list. Closed: no Actions section at all; the status line, "This request is closed. No further changes can be made.", is the only notice (DP-09, settled 2026-12-08), as on S4.
 - **Validation error:** a change that needs a note, sent without one, returns with the rule's message on `#note` (for example "Enter a note explaining why the request is on hold.") and the typed text kept (messages: [API Design](../plans-and-milestones/04-api-design.md)).
 - **Server rejection:** as in S4. Typical cases: the request changed meanwhile (409 `stale_state`), another agent took it over (403 `not_assignee`; the shared form is gone, so the note is shown as text) or won an Assign to Me race (409 `already_assigned`). On an unassigned request another agent may act first: if they started work, Start Work gets 409 `stale_state` naming In Progress and Assign to Me gets 409 `already_assigned`; if they chose Assign to Me, Start Work gets 403 `not_assignee` and Assign to Me gets 409 `already_assigned`.
 - **Not found:** agents see every request, so only a missing id gives the 404 page ([S8](S8-error-pages.md)).
@@ -147,7 +148,7 @@ Status lines, agent column:
 
 - Assign to Me: a `PUT /requests/{id}/assignee` form (`requests.assignee.update`, `@method('PUT')`, `<x-csrf />`) that posts only `form_id` `assign-to-me` (DP-08): no note and no `take_over_from`.
 - The shared form posts to `requests.transitions.store` with `<x-csrf />`, hidden `expected_state`, `form_id` `change`, `note` and the clicked button's `to_state`.
-- Close Request and Take Over are one-button GET forms (`data-confirm-dialog`) to `/requests/{id}/transitions/closed` and `.../assignee/take-over`, opening [S7](S7-confirm-steps.md).
+- Close Request and Take Over are one-button GET forms (`<x-confirm-trigger>`) to `/requests/{id}/transitions/closed` and `.../assignee/take-over`, opening [S7](S7-confirm-steps.md); each `data-confirm-dialog` holds the step's dialog id (`confirm-closed-dialog`, `take-over-dialog`), which `confirm-dialog.js` opens instead when it can.
 - Post/Redirect/Get back here with a success message ([S9](S9-messages-and-session-warning.md)). The server re-checks every submission; hidden buttons are never the only guard.
 
 ## Accessibility Notes

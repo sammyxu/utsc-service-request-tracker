@@ -1,6 +1,6 @@
 # F01 | Sign-In and Roles
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M2 (with parts in M0, M1, M3 and M4) | **Requirements:** R1.1 to R1.10 (plus RG.5, RG.6, RG.8, RG.9, RC.1, RC.2 and RC.9)
 
 > **Settled 2026-12-06:** D-24 (Demo Accounts panel; Q-10) | D-15 (422 for token-request fields; Q-06) | D-01 and D-02 (Laravel 13, Blade; Q-07) | Q-03 (hosting or stack in the missing brief sections)
 
@@ -176,7 +176,7 @@ Run: `composer test -- --group=f1`; catalogue: [Test Strategy](../plans-and-mile
 | T-134 | WEB | Sign Out (POST only) ends the session; session id regenerated at sign-in; session config | Should |
 | T-135 | WEB | Guests redirected to Sign In with "Sign in to continue." | Must |
 | T-141 | WEB | No agent controls for requesters; Take Over confirm page is a 403 for them | Must |
-| T-151 | WEB | Page shell, including the header's name, role, navigation and Sign Out (groups `f1` and `f3`, since F03 is RC.11's home) | Should |
+| T-151 | WEB | Page shell, including the header's name, role, navigation and Sign Out (groups `f1`, `f3` and `f10`, since F03 is RC.11's home and F10 RG.10's) | Should |
 | T-154 | INT | `PreventRequestForgery` is in the `web` group | Should |
 | T-157 | WEB | Panel only locally with the flag on; buttons post to `/sign-in` | Should |
 | T-160 | CLI | Four accounts seeded with the right roles | Must |

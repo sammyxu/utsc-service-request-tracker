@@ -1,8 +1,10 @@
 # S5 | Request Queue
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Route:** /requests | **Seen By:** Agent
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Route:** /requests | **Seen By:** Agent
 
 > **Settled 2026-12-07:** Q-01 (the official lifecycle table) | D-05 (the official lifecycle: State filter options and sample rows)
+
+> **Settled 2026-12-08:** pagination links built from the applied filters | no second skip link
 
 ## In Short
 
@@ -102,7 +104,7 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 7. The sort column (`aria-sort="descending"`): `updated_at` descending, then `id` descending.
 8. A name, with " (you)" after the signed-in agent's, or "Unassigned", never a dash; requester emails appear only on [S6](S6-request-detail-agent.md).
 9. Category in muted text, not a column: the brief's display items leave it out, and the table already has eight columns.
-10. `<nav aria-label="Pagination">`, shown only with more than one page: "Previous" is plain text on page 1, the current page has `aria-current="page"`, and links keep the filters.
+10. `<nav aria-label="Pagination">`, shown only with more than one page: "Previous" is plain text on page 1, the current page has `aria-current="page"`, and links keep the applied filters, and nothing else.
 11. A link to `/requests`, shown only while a filter is applied.
 12. A real H2 that replaces the caption, summary line and table; the form above keeps the applied values.
 
@@ -139,6 +141,7 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 - `GET /requests` (`requests.index`, `auth`) renders the agent's columns through `ListServiceRequests` and `ServiceRequestFilters`, the query object behind `GET /api/v1/requests` ([Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
 - Parameters: `state` (a state code), `assigned` (`me`, the signed-in agent, or `unassigned`) and `page`; All States and Anyone send empty values, meaning no filter. Unknown parameter names are ignored, `per_page` included, so the page size is always 15; non-string values never cause a 500.
 - Filtered URLs can be bookmarked; the queue URL as last shown is kept in the session (key `requests_list_url`), so "Back to Request Queue" on [S6](S6-request-detail-agent.md) returns to it. It is rebuilt from the filters the list applied, in the filter form's order (State, Assigned To, then the page), so it matches the URL Apply Filters sends, and a value the list ignored is dropped.
+- Previous, Next and "Go to Page :last" come from the same source, the applied filters, never from the query string (Sam, 2026-12-08), so a value the list ignored (an invalid value such as `?state=done`, an unknown parameter such as `requester_id`, or `per_page`) is never carried into them ([Filters, Sorting and Pagination](../plans-and-milestones/04-api-design.md#filters-sorting-and-pagination)).
 - No JavaScript. Find by Number, client-chosen sort, category, priority and multi-state filters, and stacked cards on phones are Stretch ([Project Plan](../plans-and-milestones/02-project-plan.md#stretch)).
 
 ## Accessibility Notes
@@ -146,6 +149,7 @@ Below 40rem the selects and the button stack, the summary line wraps, and the ta
 - One H1; the filter form is named by its H2, and both empty states are real H2s.
 - The selects have visible labels and never submit on change (WCAG 3.2.2).
 - Each filter and page combination has its own page title, so browser history and screen readers can tell views apart.
+- One skip link, Skip to Main Content, as on every page: Sam confirmed on 2026-12-08 that the queue keeps it as built and gets no second skip link.
 - Table, badge and scroll-region semantics are as in [S2](S2-my-requests.md#accessibility-notes).
 
 ## Requirements and Tests

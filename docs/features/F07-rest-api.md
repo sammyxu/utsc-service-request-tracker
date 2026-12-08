@@ -1,6 +1,6 @@
 # F07 | REST API
 
-**Status:** Draft for Review | **Last Updated:** 2026-12-07 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
+**Status:** Draft for Review | **Last Updated:** 2026-12-08 | **Milestones:** M3 | M4 (web 500 page) | M5 (post-Must queue) | **Requirements:** R7.1 to R7.13 | RG.3 | RC.5
 
 > **Settled 2026-12-06:** D-15 (422 for invalid fields) | D-16 (404 for another requester's request) | Q-03 (time box and cut line)
 
@@ -85,7 +85,7 @@ The API has no screens. Its reader-facing surface is the README API Reference: A
 
 The base path is `/api/v1`, and every response is JSON. The ten endpoints group as tokens (issue and revoke) | requests (list, view, create) | history | assignee | transitions | me and meta; tokens last 8 hours and travel as bearer tokens. The endpoint table, with methods, who may call, success codes and error codes, is in [API Design](../plans-and-milestones/04-api-design.md#endpoints), which is the home.
 
-Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods, a plain `OPTIONS` included, get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`. Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
+Endpoints are Must except `GET /api/v1/me` and `GET /api/v1/meta`, which are Should (`meta` in the post-Must queue). Routes name the parameter `{serviceRequest}` (digits only), so `/api/v1/requests/abc` is 404 `not_found`; HEAD works on every GET; other methods, a plain `OPTIONS` included, get 405 with `Allow`. Middleware: `throttle:sign-in` on token issuance, `auth:sanctum` and `throttle:api` elsewhere. Any other 4xx is `http_error`; outside `local` and `testing`, a call naming any host other than `APP_URL`'s (or a subdomain of it) is a 400 `http_error`, `/up` included (SD-27, T-178). Bodies, envelope, precedence, representation, filters and headers: [API Design](../plans-and-milestones/04-api-design.md).
 
 **OpenAPI file (post-Must queue; built 2026-12-07):** `docs/api/openapi.yaml` (`openapi: 3.1.0`; `State` described as "Lifecycle state code, from the brief's lifecycle table; `closed` is final."), linted with `npx @redocly/cli lint docs/api/openapi.yaml`, which passes with one expected warning, `no-server-example.com` ([Documentation Deliverables](../plans-and-milestones/04-api-design.md#documentation-deliverables)).
 
@@ -129,6 +129,9 @@ The `state` parameter's message lists the five state codes (D-05): "Choose a val
 | `PUT` or `PATCH` on a request | 405, `Allow: GET, HEAD`, transitions hint | T-112 |
 | A session cookie, or a revoked, expired or garbage token | 401 | T-074, T-123 |
 | Sixth token request in a minute | 429 with `Retry-After` | T-072 |
+| A body larger than PHP's `post_max_size` | 413 `payload_too_large` before the body is read; nothing written | T-114 |
+| `php artisan down` | 503 `service_unavailable` on every call (no `Retry-After` without `--retry`); `/up` keeps answering | T-114 |
+| A `Host` other than `APP_URL`'s host or a subdomain, outside `local` and `testing` | 400 `http_error`, `/up` included; the host appears nowhere in the answer | T-178 |
 
 ## Tests
 
@@ -158,7 +161,7 @@ Home: [Test Strategy](../plans-and-milestones/06-test-strategy.md). The brief's 
 | T-111 | API | The same client gets a JSON 422, not a redirect | Must | M3 |
 | T-112 | API | Unknown route → 404 `not_found`; wrong method → 405 with `Allow` | Must | M3 |
 | T-113 | API | Non-numeric and out-of-range ids → 404, never 500 | Should | M3 |
-| T-114 | API | One envelope for 400, 401, 403, 404, 405, 409, 422 and 429 | Must | M3 |
+| T-114 | API | One envelope for 400, 401, 403, 404, 405, 409, 413, 422, 429, 503 and any other 4xx (`http_error`); the 413 writes nothing, and the 503 (`php artisan down`) leaves `/up` answering | Must | M3 |
 | T-115 | API | `X-Correlation-ID` on every response, repeated in errors | Must | M3 |
 | T-116 | API | Inbound correlation headers are replaced | Should | M3 |
 | T-117 | API | Generic 500 with `APP_DEBUG=true`; the log has the ID, no body, password, token, email or note | Must | M3 |
