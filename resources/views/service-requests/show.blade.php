@@ -53,13 +53,15 @@
 
     // The changes made on this page and the ones that open a confirm step (S7), and the
     // note field of each form on the page by form_id: the S6 shared form, or one S4 form
-    // per requester change (request-actions renders them).
+    // per requester change, named by its action key (request-actions renders them).
     $pageRules = array_values(array_filter($actions->transitions, fn ($rule): bool => ! $rule->to->isFinal()));
     $confirmRules = array_values(array_filter($actions->transitions, fn ($rule): bool => $rule->to->isFinal()));
     $noteFields = [];
 
     foreach ($pageRules as $rule) {
-        $noteFields += $isAgent ? ['change' => 'note'] : [$rule->action => $rule->action.'-note'];
+        $noteFields += $isAgent
+            ? [\App\Support\ElementIds::SHARED_FORM => \App\Support\ElementIds::SHARED_NOTE]
+            : [$rule->action => \App\Support\ElementIds::note($rule->action)];
     }
 
     $formId = old('form_id');
@@ -74,9 +76,10 @@
         'take_over_from' => 'request-status',
     ];
 
-    // Requesters see Actions only when they have one (S4); agents also see it on a
-    // request in a final state, for the final-state notice (S6).
-    $showActions = $actions->any() || ($isAgent && $state->isFinal());
+    // Actions shows only when this viewer has one (S4, S6). A request in a final state
+    // offers neither role anything, so it has no Actions section, and its status line
+    // alone says that no further changes can be made (DP-09).
+    $showActions = $actions->any();
 
     $stateLabel = fn (?string $code): string => $code === null ? '' : (\App\Enums\ServiceRequestState::tryFrom($code)?->label() ?? $code);
 @endphp

@@ -10,6 +10,7 @@ use App\Exceptions\InvalidCredentialsException;
 use App\Exceptions\InvalidQueryParameterException;
 use App\Exceptions\MalformedJsonException;
 use App\Support\CorrelationId;
+use App\Support\ErrorStatus;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -142,7 +143,7 @@ final class ApiErrorResponse
             $status === 413 => self::make(413, ErrorCode::PayloadTooLarge, __('errors.api.payload_too_large'), [], $headers),
             $status === 429 => self::rateLimited($request, $headers),
             $status === 503 => self::make(503, ErrorCode::ServiceUnavailable, __('errors.api.service_unavailable'), [], $headers),
-            $status >= 500 => self::serverError($status),
+            ErrorStatus::isServerFailure($status) => self::serverError($status),
             default => self::make($status, ErrorCode::HttpError, __('errors.api.http_error', [
                 'status' => $status,
                 'reason' => SymfonyResponse::$statusTexts[$status] ?? 'Client Error',

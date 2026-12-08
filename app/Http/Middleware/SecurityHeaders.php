@@ -17,12 +17,12 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Pages get a strict Content Security Policy: the app's own stylesheets, ES
  * modules and images, and fetches back to the app, and nothing else. No inline
- * script, style or event handler, no eval, no CDN or web font. JSON responses
- * (the API and /up) load nothing, so their policy allows nothing.
+ * script, style or event handler, no eval, no data: URL, no CDN or web font.
+ * JSON responses (the API and /up) load nothing, so their policy allows nothing.
  */
 final class SecurityHeaders
 {
-    private const string PAGE_POLICY = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    private const string PAGE_POLICY = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     private const string JSON_POLICY = "default-src 'none'; frame-ancestors 'none'";
 

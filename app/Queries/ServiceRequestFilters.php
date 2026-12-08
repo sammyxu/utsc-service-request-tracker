@@ -28,6 +28,7 @@ final readonly class ServiceRequestFilters
 
     /**
      * @param  array<string, list<string>>  $errors  the invalid parameters' messages, in parameter order
+     * @param  bool  $perPageRead  whether a valid per_page was read (only the API reads it), so the links keep it
      */
     private function __construct(
         public ?ServiceRequestState $state,
@@ -35,6 +36,7 @@ final readonly class ServiceRequestFilters
         public int $page,
         public int $perPage,
         public array $errors,
+        private bool $perPageRead,
     ) {}
 
     /**
@@ -84,14 +86,23 @@ final readonly class ServiceRequestFilters
     }
 
     /**
-     * The applied filters as query parameters, for links that keep them (the web
-     * Request Queue's back link and Go to Page).
+     * The list as read, as query parameters, for every link that keeps it: the
+     * applied filters in the filter form's order (state, then assigned), then
+     * per_page when a valid one was read (only the API reads it). A value the list
+     * ignored is never here: an invalid or empty value, a parameter the caller's
+     * list does not read (a requester's state on the web, per_page on the web) and
+     * any other parameter, such as requester_id. The one source of those links:
+     * the pagination links of the web and the API (ListServiceRequests) and the
+     * web's back link (Web\ServiceRequestController), each adding the page last.
      *
      * @return array<string, string>
      */
     public function query(): array
     {
-        return array_filter($this->toArray(), fn (?string $value): bool => $value !== null);
+        return [
+            ...array_filter($this->toArray(), fn (?string $value): bool => $value !== null),
+            ...($this->perPageRead ? ['per_page' => (string) $this->perPage] : []),
+        ];
     }
 
     /**
@@ -141,6 +152,7 @@ final readonly class ServiceRequestFilters
             is_int($page) ? $page : 1,
             is_int($perPage) ? $perPage : self::DEFAULT_PER_PAGE,
             $errors,
+            is_int($perPage),
         );
     }
 

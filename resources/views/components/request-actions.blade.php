@@ -10,7 +10,9 @@
     (form_id "change", hidden expected_state, one Note) with a button per
     change, the primary first and the rest in rule order; the confirm-step
     triggers; Assign to Me below a divider (a PUT that posts only form_id
-    "assign-to-me", DP-08); on a final request, the final-state notice.
+    "assign-to-me", DP-08). The page renders this section only when the
+    viewer has an action, so never on a request in a final state, whose
+    status line says that no further changes can be made (DP-09).
     Below 40rem the agent's buttons go full width (S6). Requesters (S4): the
     confirm-step triggers (Confirm Resolution is primary), then one form per
     change made here (form_id the action key), such as Reopen Request; their
@@ -25,10 +27,12 @@
     confirm page (S7).
 
     :note-fields maps each form_id on the page to its note field's id
-    ("change" => "note", "reopen" => "reopen-note"), as the page's message
-    block and unsaved note read it.
+    ("change" => "note", "reopen" => "reopen-note"): the page builds it once,
+    and these forms, the page's message block and its unsaved note all read
+    it. Every form_id and id here comes from App\Support\ElementIds, or from
+    the step for a confirm step.
 --}}
-@props(['user', 'serviceRequest', 'actions', 'pageRules' => [], 'confirmRules' => [], 'noteFields' => []])
+@props(['user', 'serviceRequest', 'actions', 'noteFields', 'pageRules' => [], 'confirmRules' => []])
 @php
     $isAgent = $user->role === \App\Enums\Role::Agent;
 
@@ -53,7 +57,9 @@
         : __('transitions.note.hint_required', ['labels' => implode(' | ', $required)]);
 
     // The hint under a change that also assigns the request to the agent (rule 1 on
-    // an unassigned request), keyed by action key.
+    // an unassigned request), keyed by action key, and its id, which describes the
+    // change's button; null for a change that assigns nobody.
+    $assignsHintId = fn ($rule): ?string => $rule->assignsActor($serviceRequest) ? \App\Support\ElementIds::hint($rule->action) : null;
     $assignsHint = fn ($rule): string => (string) __(trans()->has('transitions.hints.assigns.'.$rule->action)
         ? 'transitions.hints.assigns.'.$rule->action
         : 'transitions.hints.assigns.fallback', ['label' => $rule->label]);
@@ -70,6 +76,9 @@
     };
 
     $expectedState = $serviceRequest->state->value;
+    $sharedForm = \App\Support\ElementIds::SHARED_FORM;
+    $assignToMe = \App\Support\ElementIds::ASSIGN_TO_ME;
+    $assignToMeHintId = \App\Support\ElementIds::hint($assignToMe);
 
     // The confirm steps this page opens (S7), each built once: one per change into
     // a final state, with its trigger's button style, and Take Over while another
@@ -97,15 +106,15 @@
             <form method="POST" action="{{ route('requests.transitions.store', $serviceRequest) }}">
                 <x-csrf />
                 <input type="hidden" name="expected_state" value="{{ $expectedState }}">
-                <input type="hidden" name="form_id" value="change">
-                <x-field.textarea name="note" :id="$noteFields['change'] ?? 'note'" form-id="change" :label="__('transitions.note.label')" :hint="$noteHint" />
+                <input type="hidden" name="form_id" value="{{ $sharedForm }}">
+                <x-field.textarea name="note" :id="$noteFields[$sharedForm]" :form-id="$sharedForm" :label="__('transitions.note.label')" :hint="$noteHint" />
                 <div class="button-group button-group--stack-narrow">
                     @foreach ($ordered as $rule)
-                        <x-button :variant="$variant($rule)" name="to_state" :value="$rule->to->value" :aria-describedby="$rule->assignsActor($serviceRequest) ? $rule->action.'-hint' : null">{{ $rule->label }}</x-button>
+                        <x-button :variant="$variant($rule)" name="to_state" :value="$rule->to->value" :aria-describedby="$assignsHintId($rule)">{{ $rule->label }}</x-button>
                     @endforeach
                     @foreach ($ordered as $rule)
-                        @if ($rule->assignsActor($serviceRequest))
-                            <p class="action-hint" id="{{ $rule->action }}-hint">{{ $assignsHint($rule) }}</p>
+                        @if ($assignsHintId($rule) !== null)
+                            <p class="action-hint" id="{{ $assignsHintId($rule) }}">{{ $assignsHint($rule) }}</p>
                         @endif
                     @endforeach
                 </div>
@@ -126,16 +135,12 @@
             <form method="POST" action="{{ route('requests.assignee.update', $serviceRequest) }}">
                 <x-csrf />
                 @method('PUT')
-                <input type="hidden" name="form_id" value="assign-to-me">
+                <input type="hidden" name="form_id" value="{{ $assignToMe }}">
                 <div class="button-group button-group--stack-narrow">
-                    <x-button variant="secondary" :context="$serviceRequest->number" aria-describedby="assign-to-me-hint">{{ __('actions.assign_to_me') }}</x-button>
-                    <p class="action-hint" id="assign-to-me-hint">{{ __('actions.assign_to_me_hint') }}</p>
+                    <x-button variant="secondary" :context="$serviceRequest->number" :aria-describedby="$assignToMeHintId">{{ __('actions.assign_to_me') }}</x-button>
+                    <p class="action-hint" id="{{ $assignToMeHintId }}">{{ __('actions.assign_to_me_hint') }}</p>
                 </div>
             </form>
-        @endif
-
-        @if (! $actions->any() && $serviceRequest->state->isFinal())
-            <p>{{ __('actions.final_notice') }}</p>
         @endif
     @else
         @foreach ($confirmTriggers as $trigger)
@@ -150,7 +155,7 @@
                 <x-csrf />
                 <input type="hidden" name="expected_state" value="{{ $expectedState }}">
                 <input type="hidden" name="form_id" value="{{ $rule->action }}">
-                <x-field.textarea name="note" :id="$noteFields[$rule->action] ?? $rule->action.'-note'" :form-id="$rule->action" :label="$formCopy($rule, 'label')" :hint="$formCopy($rule, 'hint')" />
+                <x-field.textarea name="note" :id="$noteFields[$rule->action]" :form-id="$rule->action" :label="$formCopy($rule, 'label')" :hint="$formCopy($rule, 'hint')" />
                 <div class="button-group">
                     <x-button :variant="$variant($rule)" name="to_state" :value="$rule->to->value">{{ $rule->label }}</x-button>
                 </div>

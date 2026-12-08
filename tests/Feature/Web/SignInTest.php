@@ -457,4 +457,4 @@ test('T-151 the sign in page shell is in place, with the Demo Accounts panel, an
     'with the panel' => [true, null, 'Sign In', null],
     'with an error summary' => [true, 'failed', 'Error: Sign In', 'error-summary'],
     'with an information message' => [true, 'signed out', 'Sign In', 'message message--information'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');

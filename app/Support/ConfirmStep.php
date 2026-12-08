@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\Lang;
  * The form ids are those of 04 API Design, Where Messages Appear:
  * "confirm-{state}" with the note field ":action-note" ("confirm-closed" and
  * "close-note") for a change into a final state, and "take-over" with
- * "take-over-note" for Take Over. The copy is S7's, from lang/en/transitions.php
+ * "take-over-note" for Take Over; the note and hint ids follow ElementIds. The
+ * copy is S7's, from lang/en/transitions.php
  * (confirm, by the rule's role and action key, each element falling back on its
  * own) and lang/en/actions.php (take_over_step).
  */
@@ -40,7 +41,7 @@ final readonly class ConfirmStep
     public array $fields;
 
     /**
-     * The note field's id: the step's action key, then "-note".
+     * The note field's id: the step's action key, then "-note" (ElementIds::note()).
      */
     public string $noteId;
 
@@ -65,7 +66,7 @@ final readonly class ConfirmStep
         public string $triggerLabel,
         public ?string $triggerHint,
     ) {
-        $this->noteId = $noteStem.'-note';
+        $this->noteId = ElementIds::note($noteStem);
         $this->fields = [...$hidden, 'form_id' => $formId];
     }
 
@@ -195,7 +196,7 @@ final readonly class ConfirmStep
      */
     public function hintId(): ?string
     {
-        return $this->triggerHint === null ? null : $this->formId.'-hint';
+        return $this->triggerHint === null ? null : ElementIds::hint($this->formId);
     }
 
     /**

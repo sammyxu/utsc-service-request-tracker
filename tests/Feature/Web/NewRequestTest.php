@@ -295,4 +295,4 @@ test('T-151 the page shell is in place on new request', function () {
     $this->actingAs($riley)->post('/requests', ['title' => 'Help'])->assertRedirect(route('requests.create'));
 
     PageShell::assert($this->get('/requests/new'), 200, 'Error: New Request', LayoutPages::REQUESTER);
-})->group('f1', 'f3');
+})->group('f1', 'f3', 'f10');

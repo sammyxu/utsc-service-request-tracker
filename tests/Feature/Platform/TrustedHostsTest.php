@@ -10,8 +10,9 @@ use Symfony\Component\DomCrawler\Crawler;
 | SD-27's trusted hosts ($middleware->trustHosts() in bootstrap/app.php).
 | Outside local and testing, Laravel trusts only APP_URL's host and its
 | subdomains, so a request naming any other Host is refused with a 400 before a
-| link, redirect or Location header can be built from that host. Every test
-| starts with Symfony's static list of trusted hosts empty (Tests\TestCase).
+| link, redirect or Location header can be built from that host. The host list
+| is a static of Symfony's Request, which Tests\TestCase clears as each test
+| ends, so every test starts with it empty.
 */
 
 beforeEach(function () {
