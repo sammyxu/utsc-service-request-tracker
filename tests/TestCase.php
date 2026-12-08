@@ -8,6 +8,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -72,5 +73,11 @@ abstract class TestCase extends BaseTestCase
 
         // The app makes no outbound HTTP calls; any that slip in fail the test.
         Http::preventStrayRequests();
+
+        // Outside local and testing, the trustHosts() middleware (SD-27) puts its
+        // host list into a static of Symfony's Request, which the framework's
+        // clean-up between tests leaves set: a test that switches to production
+        // and sends a request would pass that list to every later test.
+        Request::setTrustedHosts([]);
     }
 }

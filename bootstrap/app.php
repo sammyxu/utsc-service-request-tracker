@@ -44,15 +44,20 @@ $rejectionContext = static function (Request $request): array {
     ];
 };
 
+/**
+ * The health check's path: its route, and the one address maintenance mode never closes.
+ */
+$healthCheck = '/up';
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'],
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         // Registered outside the web group, so a health check starts no session.
-        then: fn () => Route::get('/up', HealthController::class)->name('health'),
+        then: fn () => Route::get($healthCheck, HealthController::class)->name('health'),
     )
-    ->withMiddleware(function (Middleware $middleware): void {
+    ->withMiddleware(function (Middleware $middleware) use ($healthCheck): void {
         // The auth middleware sends guests to Sign In; the guest middleware sends
         // anyone already signed in to their home page.
         $middleware->redirectGuestsTo(fn () => route('login'));
@@ -67,6 +72,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Every API response is JSON, and a broken body is rejected before authentication.
         $middleware->api(prepend: [ForceJsonResponse::class, RejectMalformedJson::class]);
+
+        // Outside local and testing, only APP_URL's host and its subdomains are trusted
+        // (SD-27): a request with any other Host header, /up included, is refused with
+        // a 400 (the 4xx fallback page, or the API's http_error envelope), and no link,
+        // redirect or Location header is ever built from that host.
+        $middleware->trustHosts();
+
+        // While php artisan down is on, every page gets the S8 503 page and every API
+        // call the 503 service_unavailable envelope, both with the correlation ID;
+        // the health check keeps answering.
+        $middleware->preventRequestsDuringMaintenance(except: [$healthCheck]);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($rejectionContext): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => ApiErrorResponse::wanted($request));

@@ -42,7 +42,21 @@ Then open `http://localhost:8000` and sign in with one of the [demo accounts](#d
 
 ## Quick Start (Docker)
 
-_Planned for the post-Must queue: a Docker path for reviewers without PHP 8.3. If it does not ship, this section goes and the native quick start above is the only one._
+If you would rather not install PHP, Docker runs the same app in a container. You need Docker with Compose v2 (Docker Desktop, or Docker Engine with the Compose plugin). Nothing else: the image brings PHP 8.3 with Argon2 and every extension the app needs.
+
+```bash
+git clone https://github.com/sammyxu/utsc-service-request-tracker.git && cd utsc-service-request-tracker
+docker compose up --build
+```
+
+Then open `http://localhost:8000` (the log prints `0.0.0.0`, which some browsers will not open) and sign in with one of the [demo accounts](#demo-accounts). Stop the app with Ctrl+C.
+
+- The container is published on 127.0.0.1 only, so other computers on your network cannot reach the demo.
+- The first start generates an app key, builds the SQLite database and seeds the demo data. The key and the database stay on the `app-data` volume, so they survive a restart, and the key is never printed. Every later start migrates and seeds again, which changes nothing once the demo data is in place, so your changes survive too.
+- Run the tests with `docker compose run --rm app php artisan test`. They use an in-memory database, so the demo data is left alone.
+- To start again from fresh demo data, run `docker compose down -v`, then `docker compose up`, which also generates a new key. While the app is running, `docker compose exec app php artisan migrate:fresh --seed` does the same and keeps the key.
+- If something else already uses port 8000, such as `composer dev`, stop it first.
+- I built this image for local review, not for production: the app runs as an unprivileged user (uid 10001) and is served by `php artisan serve`.
 
 ## Demo Accounts
 
@@ -61,7 +75,24 @@ These accounts exist only for local review. The demo seeder runs only when `APP_
 
 ## Brief Coverage
 
-_Written in M5: each brief feature, where to see it in the app, and the tests that prove it._
+Each of the brief's ten features, where to see it working on fresh demo data, and the tests that prove it. The request numbers are the [Guided Tour](#guided-tour)'s. Every test's name starts with its ID, so `composer test -- --filter=T-130` runs it and `grep -rn 'T-130' tests` finds it. The six brief tests (T-001 to T-006) are the exception: they carry the brief's own words as names, and `composer test -- --group=brief` runs them.
+
+| Brief Feature | Where to See It | Key Tests |
+|---|---|---|
+| 1 Sign-In and Roles | Sign In and its Demo Accounts panel; the header ("Riley Requester \| Requester"); Avery opening New Request gets a 403 page with the reason ("Only requesters can submit requests."); API tokens ([Authentication](#authentication)) | T-130, T-131, T-070, T-073, T-160 |
+| 2 Submit a Request | New Request as Riley (submit it empty to see the server's messages); `POST /api/v1/requests` | T-050, T-053, T-056, T-138, T-140 |
+| 3 View Requests | My Requests as Riley; Request Queue as Avery with the State filter; SR-0020 as Robin (404) | T-003, T-085, T-087, T-136, T-142 |
+| 4 Work a Request | SR-0019 as Avery (Assign to Me); SR-0020 (Start Work assigns it); SR-0015 (Take Over); `PUT .../assignee` | T-040, T-042, T-021, T-146, T-195 |
+| 5 Lifecycle Rules | Actions on SR-0020 and SR-0013; SR-0017 through the API (409); [Lifecycle](#lifecycle) | T-001, T-002, T-013, T-020, T-025 |
+| 6 History | History on SR-0001 (the whole path) and SR-0012 (a takeover); the API's `history` | T-100, T-102, T-103, T-106, T-149 |
+| 7 REST API | [API Reference](#api-reference) and [Curl Walkthrough](#curl-walkthrough); [`docs/api/openapi.yaml`](docs/api/openapi.yaml) | T-110, T-114, T-115, T-117, T-062 |
+| 8 Database | `database/migrations`; `database/seeders`; [Data Model](#data-model) | T-107, T-160, T-162, T-164, T-168 |
+| 9 Automated Tests | `composer test`; `composer test -- --group=brief`; CI ([Running the Tests](#running-the-tests)) | T-001 to T-006 |
+| 10 README | This file | T-165, T-166, T-167 |
+
+**Extras that make the features easier to check:** the Assigned To filter beside State | creation and assignment in History | Take Over and the confirm steps | double-submit protection | the session time-out warning | `GET /api/v1/me`, `GET /api/v1/meta` and the `actions` hints | the OpenAPI file | error pages with a Reference | the local-only Demo Accounts panel and the environment banner | the Docker path | CI on PHP 8.3, 8.4 and 8.5, with `readme-smoke` and `docker-smoke` | the Guided Tour, this table, Security Notes and Accessibility | my [AI usage log](docs/ai-usage-log.md).
+
+**Deliberately not built,** to keep the tool small and simple, as the brief asks (several are under [What I Would Improve with More Time](#what-i-would-improve-with-more-time)): email or Teams notifications | comments or conversation threads | agent-only internal notes | attachments | SLAs, due dates and escalation | admin screens for users, roles or categories | single sign-on (named, not built) | registration, password reset, two-factor sign-in and Remember Me | assigning to another agent, team queues and routing by category | editing or deleting requests | cancelling or withdrawing a request | triage edits to category or priority | dashboards and reports | full-text search | real-time updates | auto-close after a set number of days | satisfaction surveys | merging or linking requests | links to an asset inventory | a French interface | accounts with more than one role | submitting on someone's behalf | a public deployment | a configurable workflow engine | webhooks.
 
 ## Guided Tour
 
@@ -69,7 +100,7 @@ I built this tour on seeded requests whose numbers never change, so you can see 
 
 Start from fresh demo data: `composer demo:reset` (Docker: `docker compose exec app php artisan migrate:fresh --seed`). These steps change seeded requests, so a second run gives different results.
 
-Sign in with the Demo Accounts panel on the Sign In page (one button per account), or with an email and password from [Demo Accounts](#demo-accounts). Sign Out is in the header. A request's page uses its plain id, so SR-0015 is `http://localhost:8000/requests/15`.
+Sign in with the Demo Accounts panel on the Sign In page (one button per account), or with an email and password from [Demo Accounts](#demo-accounts). Sign Out is in the header. A request's page uses its plain id, so SR-0015 is `http://localhost:8000/requests/15`. Confirm Resolution, Close Request and Take Over ask you to confirm first: in a dialog, or on a page of its own when JavaScript is off. [Screenshots](#screenshots) of three of the screens follow the steps.
 
 1. **Sign in as Riley Requester.** My Requests lists Riley's 10 requests, newest activity first. Open **SR-0013** (Resolved): the status line asks whether the problem is fixed, with Alex Agent's resolution note below it. Choose Confirm Resolution: a confirm step asks "Confirm the Resolution?", and Yes, Confirm Resolution closes the request ("Thanks for confirming. SR-0013 is now closed."). Or, instead, type what is still not working and choose Reopen Request: SR-0013 goes back to In Progress. Either way, History gains Riley's entry, with any note you typed.
 2. **Submit a request.** Choose New Request and submit the empty form: the page comes back from the server with an error summary at the top and a message beside each field ("Enter a title." | "Enter a description." | "Select a category." | "Select a priority."), and each summary link moves to its field. Fill in all four fields and submit again: the request becomes **SR-0021** in state New ("Request SR-0021 has been submitted. You can follow its progress on this page.").
@@ -88,15 +119,44 @@ curl -s -i -X POST "$BASE/requests/17/transitions" -H "Authorization: Bearer $TO
 
 The last command answers `HTTP/1.1 409 Conflict` with the message "SR-0017 cannot move from New to Closed. Allowed next states: In Progress." Nothing changes: SR-0017 stays New.
 
+### Screenshots
+
+Taken on fresh demo data at 1280px. My Requests, as Riley Requester sees it after signing in:
+
+![My Requests signed in as Riley Requester: a table of Riley's 10 requests, newest activity first, with each request's number, title, state, priority, requester, assigned agent, and submitted and last updated dates](docs/screenshots/my-requests.png)
+
+The Request Queue as Avery Agent, filtered to In Progress:
+
+![Request Queue signed in as Avery Agent, with State set to In Progress and Assigned To set to Anyone: four requests, three assigned to Avery Agent and SR-0015 assigned to Alex Agent](docs/screenshots/request-queue.png)
+
+SR-0012 as Avery Agent, its assigned agent, after taking it over from Alex Agent:
+
+![The page for SR-0012, VPN disconnects every few minutes, as Avery Agent: the In Progress state, the details, a note field with the Resolve Request and Put on Hold buttons, and a History of four entries, oldest first, ending with Avery Agent taking the request over from Alex Agent with a note](docs/screenshots/request-detail.png)
+
 ## Running the Tests
 
-`composer test` runs the whole suite. It works straight after `composer install`; no `.env` file is needed. The suite needs PHP 8.3 or later with `pdo_sqlite`, and no database server, Node or network access. `composer ci` adds the style check, static analysis and a dependency audit.
+`composer test` runs the whole suite, more than 900 tests on in-memory SQLite. It works straight after `composer install`; no `.env` file is needed. The suite needs PHP 8.3 or later with `pdo_sqlite`, and no database server, Node or network access: a test that tries an outbound HTTP call fails.
 
-_Completed in M5: the three required tests by name, coverage, and what the suite verifies beyond behaviour._
+| Command | What It Runs |
+|---|---|
+| `composer test` | The whole suite |
+| `composer test -- --group=brief` | The brief's three required tests and their web twins |
+| `composer test -- --group=f5` | One feature's tests, here the lifecycle's; any group from `f1` to `f10` works |
+| `composer test -- --filter=T-013` | The tests for one row of the test catalogue, by its ID |
+| `composer test -- --parallel` | The whole suite in parallel |
+| `composer test:coverage` | The suite with line coverage of `app/`, failing below the coverage minimum, which is the script's `--min` in `composer.json`. Needs PCOV or Xdebug; the script sets `XDEBUG_MODE=coverage`. |
+| `composer ci` | `composer validate --strict`, the Pint style check, Larastan at level 8 with no baseline, the suite, then `composer audit` |
+| `docker compose run --rm app php artisan test` | The suite inside the Docker image |
+
+- **The three required tests** are in `tests/Feature/Brief/BriefMinimumTest.php`, named in the brief's own words: `a valid transition succeeds`, `an invalid transition is rejected` and `a requester cannot view another requester's request`. They call the API. Their web twins make the same checks through the pages, and their names add " in the web UI". `composer test -- --group=brief` runs all seven cases, because the invalid transition is tried twice: out of a final state, and skipping a step.
+- **The lifecycle has its own test oracle,** `tests/Fixtures/lifecycle.php`, transcribed from the brief's table independently of the code. The lifecycle tests compare `app/Lifecycle/Lifecycle.php` with it, so a mistyped rule cannot pass its own test: T-013 checks every ordered pair of states for each role, and T-020 tries every pair over HTTP as the assigned agent.
+- **Coverage:** line coverage of `app/` is about 96%, and `app/Lifecycle` is fully covered.
+- **Beyond behaviour,** the suite also checks the README's Demo Accounts, Lifecycle and Endpoints tables against the seeder, the fixture and the routes (T-165 to T-167) | Argon2id password hashing and the AES-256-GCM cipher (T-170, T-171) | no MD5, SHA-1, DES, 3DES, RC4, ECB or AES-CBC in project code (T-174) | no `eval`-style JavaScript, unescaped Blade output, inline scripts or `style` attributes (T-172, T-175, T-176) | no secrets or app keys in tracked files (T-177) | the security headers and Content Security Policy (T-179) | the architecture rules, such as controllers never touching the database, and every route needing a signed-in user except Sign In, token issuance, the health check, the redirect from `/` and the not-found page (T-173).
+- **CI** (`.github/workflows/ci.yml`) runs on pushes to `main`, on pull requests and by hand, with read-only permissions and every action pinned to a commit SHA. `quality` runs Composer's validate and audit, Pint, Larastan, the guard greps (unescaped Blade output, eval-style or unsafe DOM JavaScript, inline scripts, event-handler and `style` attributes, weak cryptography, TLS verification turned off, a committed `->only()` and a committed app key), a check that `.env` is not tracked, and gitleaks over the full history. `tests` runs the suite with no `.env`: on PHP 8.3 through `composer test:coverage`, so CI enforces the same coverage minimum, and on 8.4 and 8.5 in random order. `readme-smoke` follows the native Quick Start on a fresh runner, gets an API token for the first requester in the Demo Accounts table and lists their requests, and checks that Sign In loads without an `X-Powered-By` header. `docker-smoke` follows the Docker Quick Start and makes the same Sign In check, then checks that the port is published on 127.0.0.1 only, that every process in the container runs as the image's unprivileged user, and that the app key was generated and never printed; it signs in through Sign In as the first demo requester and runs the suite in the container.
 
 ## API Reference
 
-The API lives at `http://localhost:8000/api/v1` and speaks JSON only: every response is JSON, success or error, whatever the `Accept` header says. It uses the same Form Requests, policy and actions as the web pages, so a rule that holds in the browser holds here too. Changes are additive within v1; a breaking change would ship as `/api/v2`.
+The API lives at `http://localhost:8000/api/v1` and speaks JSON only: every response is JSON, success or error, whatever the `Accept` header says, except a 204, which has no body. It uses the same validation rules and messages, policy and actions as the web pages, so a rule that holds in the browser holds here too. Changes are additive within v1; a breaking change would ship as `/api/v2`.
 
 The same contract is also an OpenAPI 3.1 file, [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Postman: import docs/api/openapi.yaml, run Issue a Token, then paste data.token into the collection's Bearer Token.
 
@@ -146,7 +206,9 @@ URLs use the numeric id, not the number: SR-0019 is /api/v1/requests/19.
 | POST | `/api/v1/requests/{id}/transitions` | Move the request to another state | Per the Lifecycle | 200 | 400, 401, 403 `forbidden` \| `not_assignee`, 404, 409 `invalid_transition` \| `stale_state`, 422 |
 <!-- api-endpoints:end -->
 
-- **Who:** "Per the Lifecycle" means the [Lifecycle](#lifecycle) rules decide who may make each change. HEAD works on every GET, any of these URLs answers an unsupported method (OPTIONS included) with 405 and an `Allow` header, and a body too large for the server gets 413.
+- **Who:** "Per the Lifecycle" means the [Lifecycle](#lifecycle) rules decide who may make each change.
+- **Methods:** HEAD works on every GET. Any of these URLs answers an unsupported method, a plain OPTIONS included, with 405 and an `Allow` header. A CORS preflight (an OPTIONS with `Access-Control-Request-Method`) is different: it gets an empty 204 with no `Access-Control-Allow-Origin`, because no other origin may call the API.
+- **Size:** a body larger than PHP's `post_max_size` gets 413 `payload_too_large`. If `display_errors` is on in your php.ini, as on many development builds, PHP prints its own warning before the app runs, and the answer becomes a 200 with that warning ahead of the error body. The Docker image uses PHP's production settings, where it is off.
 - **Single-request responses** (view, create, assign and transition) return the whole request with its `history` and the caller's fresh `actions`. List items carry every field except `history`.
 - **Bodies are JSON objects** sent with `Content-Type: application/json`; an empty body, or an empty JSON array `[]`, counts as `{}`. Only the fields below are read, so server-owned fields such as `state`, `requester_id`, `assigned_agent_id`, `number` or `agent_id` are ignored.
 
@@ -249,7 +311,7 @@ The API sends and accepts codes; each code travels with a read-only `*_label` be
 | 401 | No valid token, or wrong credentials at token issuance | `unauthenticated` \| `invalid_credentials` |
 | 403 | The request is visible, but your role or assignment does not allow this | `forbidden` \| `not_assignee` |
 | 404 | No such endpoint, or no request you can see: a missing id and someone else's request look identical | `not_found` \| `request_not_found` |
-| 405 | A known URL with an unsupported method; `Allow` lists the methods it takes | `method_not_allowed` |
+| 405 | A known URL with an unsupported method, a plain OPTIONS included; `Allow` lists the methods it takes | `method_not_allowed` |
 | 409 | The body is fine, but the request's current state forbids the change | `invalid_transition` \| `stale_state` \| `already_assigned` \| `request_in_final_state` |
 | 413 | The body is larger than the server accepts | `payload_too_large` |
 | 422 | One or more body fields are invalid, including a missing required note | `validation_failed` |
@@ -419,13 +481,13 @@ Expect 204 with no body; the same token then gets 401.
 
 ## Architecture Overview
 
-The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same Form Requests for validation, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
+The tracker is a single Laravel 13 application (PHP 8.3+) with two thin delivery layers over one domain core. Server-rendered Blade pages serve requesters and agents in the browser, and a versioned JSON API under `/api/v1` serves other clients through Sanctum bearer tokens. Both layers use the same validation rules and messages, the same policy for authorization and the same three actions (`SubmitServiceRequest`, `AssignServiceRequest` and `TransitionServiceRequest`), so every rule is enforced once. The allowed state transitions live in one declarative table, `app/Lifecycle/Lifecycle.php`, which also drives the buttons, the API's `actions` and the error messages. Each change runs in a single database transaction: a compare-and-swap update rejects stale or concurrent changes, and an append-only history entry records who acted, when, the previous and new state, and any note. SQLite is the default database, and the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration.
 
 ```mermaid
 flowchart TB
     Browser["Browser: Blade pages, session cookie, CSRF token"] --> Web["Web controllers"]
     Client["API client: curl or Postman, bearer token"] --> Api["API v1 controllers"]
-    Web --> Shared["Form Requests and ServiceRequestPolicy (shared)"]
+    Web --> Shared["Form Requests (one set of rules and messages) and ServiceRequestPolicy (shared)"]
     Api --> Shared
     Shared --> Actions["Actions: SubmitServiceRequest, AssignServiceRequest, TransitionServiceRequest"]
     Actions --> Lifecycle["Lifecycle and ServiceRequestState: the rules as data"]
@@ -435,7 +497,12 @@ flowchart TB
 
 ### Where to Look First
 
-_Completed as the code lands: the lifecycle table, the transition action, the routes, `bootstrap/app.php`, the brief tests and the lifecycle test fixture._
+- **`app/Lifecycle/Lifecycle.php`:** the brief's table as seven typed rules, with the queries that the buttons, the API's `actions` and the error messages use. Plain PHP: no database, no HTTP.
+- **`app/Actions/TransitionServiceRequest.php`:** the only code that writes `state`. It checks the rule, the caller and the note in the order the API documents, then saves the change and its history entry in one transaction, with a compare-and-swap update.
+- **`routes/web.php` and `routes/api.php`:** every page and endpoint, with no logic. Each `{serviceRequest}` is looked up only among the requests the caller may see, so the rest are a 404.
+- **`bootstrap/app.php`:** the middleware order (correlation ID first, then the security headers) and how every exception becomes a page or the JSON error envelope.
+- **`tests/Feature/Brief/BriefMinimumTest.php`:** the brief's three required tests, named in its words, and their web twins.
+- **`tests/Fixtures/lifecycle.php`:** the test oracle, transcribed from the brief's table independently of the code.
 
 ### Key Decisions
 
@@ -515,22 +582,122 @@ If the lifecycle changes, for example after a clarified brief or a reviewer's re
 2. **Run `composer test -- --group=f5`.** Each failure is a place where the code still differs from the new table.
 3. **Edit the two production files:** `app/Enums/ServiceRequestState.php` (cases, labels, `requiresAssignedAgent()` and `setsResolvedAt()`) and the rule list in `app/Lifecycle/Lifecycle.php`. "Assigned agent" is `assignedAgentOnly: true`, "any agent" is `assignedAgentOnly: false`, and "the assigned agent, or any agent while unassigned" adds `assignsIfUnassigned: true`.
 4. **Update the demo seeder's story paths,** so every seeded path stays legal and every state stays covered, then run `composer demo:reset`.
-5. **Update what describes the lifecycle:** this section (the test compares the table above with the fixture), the on-screen copy in `lang/en`, the state badges' colours and icons, T-016's list of action keys in `tests/Unit/Lifecycle/RuleTableTest.php` and the other hand-edited tests under Lifecycle-Dependent Rows in [`docs/plans-and-milestones/06-test-strategy.md`](docs/plans-and-milestones/06-test-strategy.md#lifecycle-dependent-rows), the assumptions, and the planning documents in `docs/`.
+5. **Update what describes the lifecycle:** this section (the test compares the table above with the fixture), the state and action schemas and the examples in [`docs/api/openapi.yaml`](docs/api/openapi.yaml), the on-screen copy in `lang/en`, the state badges' colours and icons, T-016's list of action keys in `tests/Unit/Lifecycle/RuleTableTest.php` and the other hand-edited tests under Lifecycle-Dependent Rows in [`docs/plans-and-milestones/06-test-strategy.md`](docs/plans-and-milestones/06-test-strategy.md#lifecycle-dependent-rows), the assumptions, and the planning documents in `docs/`.
 6. **Re-pick the example pairs and expected copy** in the brief tests, T-023 and T-029, and the examples in the Guided Tour and the Curl Walkthrough, if their states have gone.
 
 No controller, policy, route, view logic or migration changes: `state` is a plain string column, and everything else asks the two files.
 
 ## Data Model
 
-_Written in M5: the entity relationship diagram._
+Three tables of my own, `users`, `service_requests` and `history_entries`, plus Sanctum's `personal_access_tokens`. The migrations are in `database/migrations`, and every one rolls back cleanly.
+
+```mermaid
+erDiagram
+    USERS ||--o{ SERVICE_REQUESTS : "submits (requester_id)"
+    USERS |o--o{ SERVICE_REQUESTS : "is assigned (assigned_agent_id)"
+    SERVICE_REQUESTS ||--|{ HISTORY_ENTRIES : "has history (service_request_id)"
+    USERS ||--o{ HISTORY_ENTRIES : "acts (actor_id)"
+    USERS |o--o{ HISTORY_ENTRIES : "previous or new agent (from_agent_id, to_agent_id)"
+    USERS ||--o{ PERSONAL_ACCESS_TOKENS : "holds (tokenable, polymorphic)"
+
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string password "Argon2id hash"
+        string role "requester or agent"
+        string remember_token "nullable, unused"
+        timestamp created_at
+        timestamp updated_at
+    }
+    SERVICE_REQUESTS {
+        bigint id PK "number SR-0042 is derived from id"
+        bigint requester_id FK
+        bigint assigned_agent_id FK "nullable"
+        string title "5 to 120 characters"
+        text description "10 to 5,000 characters"
+        string category
+        string priority
+        string state
+        timestamp assigned_at "nullable"
+        timestamp resolved_at "nullable"
+        timestamp closed_at "nullable, set entering Closed"
+        timestamp created_at "Submitted"
+        timestamp updated_at "Last Updated"
+    }
+    HISTORY_ENTRIES {
+        bigint id PK
+        bigint service_request_id FK
+        string event "created, assignee_changed, state_changed"
+        bigint actor_id FK
+        string actor_role "role at the time"
+        string from_state "nullable"
+        string to_state "nullable"
+        bigint from_agent_id FK "nullable"
+        bigint to_agent_id FK "nullable"
+        text note "nullable, up to 2,000 characters"
+        timestamp created_at
+    }
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        string tokenable_type
+        bigint tokenable_id
+        text name
+        string token UK "SHA-256 digest"
+        text abilities "nullable"
+        timestamp last_used_at "nullable"
+        timestamp expires_at "nullable, 8 hours"
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+- **Request numbers** such as SR-0042 are not stored: they come from the id, with at least four digits, so two requests can never get the same one.
+- **`state` is a plain string column,** with no database enum, default or check: the lifecycle in code owns the valid values, so a lifecycle change needs no migration. Category and priority are strings too, checked by PHP enums when they come in and cast to them on the models.
+- **History is append-only.** Only the three actions write entries, each in the same transaction as the change it records. The model refuses updates and deletes, SQLite triggers block them in the database, and every foreign key restricts deletion, so neither a request with history nor a user it names can be deleted. `actor_role` keeps the actor's role at the time of the change.
+- **Times are stored in UTC** and shown in Toronto time. A request's `updated_at` (Last Updated) is always the time of its latest history entry.
+- **Framework tables:** `sessions` (encrypted payloads), `cache` and `cache_locks` (the rate limiter's store), and the skeleton's queue tables, which nothing uses. There is no `password_reset_tokens` table, because there is no password reset, and `users` also keeps the skeleton's unused `email_verified_at` column.
+- **Seed data:** `DemoSeeder` creates the four demo accounts and 20 requests by replaying each request's story through the same three actions with the clock set back, so every seeded path is legal and every state, category and priority appears. It runs only when `APP_ENV` is `local` or `testing`.
+- **Other databases:** the schema avoids SQLite-only features, so MySQL or PostgreSQL need only configuration. The append-only triggers are SQLite only; in production on either, the app's database user would get only `SELECT` and `INSERT` on `history_entries`.
 
 ## Security Notes
 
-_Written in M5._
+The security configuration was in place before the first account was seeded or the first key generated, and the tests named in [Running the Tests](#running-the-tests) keep it there.
+
+- **Passwords:** hashed with Argon2id (64 MiB of memory, time cost 4, one thread). The hash driver is the literal `'argon2id'`, not Laravel's default bcrypt, and a test checks that new hashes start with `$argon2id$`.
+- **Encryption:** AES-256-GCM (`app.cipher`), instead of Laravel's default AES-256-CBC. It protects the cookies and the stored session payloads.
+- **No weak cryptography** in project code: no MD5, SHA-1, DES, 3DES, RC4, ECB or AES-CBC, which a test and a CI grep enforce. Three edge cases, so nothing is hidden:
+  - Laravel itself, outside my code, uses SHA-1 in session key names and an HMAC-SHA1 tag that binds each cookie value to its name inside the encrypted cookie. Confidentiality and integrity still come from AES-256-GCM.
+  - Laravel's rate limiter would hash its keys with MD5, so I switched that off. The limiter's keys are HMAC-SHA-256 digests instead, so the cache holds no plain email or IP addresses.
+  - Sanctum stores a SHA-256 digest of each API token. It is a lookup digest of a long random value, not a password hash or encryption.
+- **Sign-in:** Laravel's session guard for the pages and Sanctum bearer tokens for the API, with no authentication code of my own, and no registration, password reset or Remember Me. Sign-in is throttled (5 attempts a minute for one email from one address, 20 from one address) without locking accounts. An unknown email and a wrong password get the same message, in the same time.
+- **Sessions:** encrypted, stored in the database, ended after 60 idle minutes or when the browser closes, and regenerated at sign-in. The cookie is `HttpOnly` and `SameSite=Lax`, and secure outside local development and testing. A warning offers Stay Signed In five minutes before the end.
+- **Visibility before permission:** a request the caller cannot see is a 404 on every page and endpoint, identical to one that does not exist, because the route binding looks requests up only among the ones the caller may see. One policy checks roles, and the lifecycle action checks every change on the server.
+- **Server-owned fields** such as `state`, `requester_id` and `assigned_agent_id` never come from input: only validated fields are read.
+- **CSRF:** every web form that changes something is a POST with a token, Sign Out included. The forms that only open a page (the queue filters and the confirm-step buttons) are GET forms with no token, so it never appears in a URL. The API takes bearer tokens only and ignores the session cookie, so it needs no CSRF token, and CORS is closed.
+- **Output and the Content Security Policy:** Blade escaping only (`{{ }}`, never `{!! !!}`), and text is shown as plain text. Pages get `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `upgrade-insecure-requests` in production, and JSON gets `default-src 'none'; frame-ancestors 'none'`. That works because there are no inline scripts, event-handler attributes or `style` attributes, and no `eval`, `innerHTML` or similar anywhere in the JavaScript.
+- **Other headers:** `X-Content-Type-Options: nosniff` | `Referrer-Policy: same-origin` | `X-Frame-Options: DENY` | `Permissions-Policy` and `Cross-Origin-Opener-Policy` on pages | HSTS in production over HTTPS | `Cache-Control: no-store, private` on signed-in responses | no `X-Powered-By`.
+- **SQL:** bound parameters only, through Eloquent and the query builder, and the list filters use a fixed list of columns.
+- **Errors:** an unexpected failure shows a generic message with a Reference (the correlation ID), whatever `APP_DEBUG` says, and the details go only to the log, under the same ID. Logs hold ids and codes, never passwords, tokens, titles, descriptions, notes or email addresses, and the database layer masks bound values in its error messages. `APP_DEBUG` is forced off in production.
+- **Secrets:** `.env` is never committed and `.env.example` holds no secrets; the tests use a throwaway key. CI fails on a tracked `.env` or an app key in any tracked file, and gitleaks scans the full history.
+- **Demo data:** fictional people at `example.com`, with no Canadian identifiers. `DemoSeeder` refuses every environment except `local` and `testing`, even with `--force`, and the Demo Accounts panel appears only when `APP_ENV` is `local`.
+- **Privacy:** the app collects only each person's name, email address and role: no UTORid, student or employee number, or phone number. The sessions table also keeps each session's IP address and user agent until the session expires, and failed or throttled sign-ins log the IP address. Requesters see agents' names but not their email addresses. The description hint says "Do not include passwords.", and every note field an agent fills in says that the requester can see the note.
+- **Platform:** outside local development and testing, a request whose `Host` is not `APP_URL`'s host or one of its subdomains gets a 400, so a deployment must set `APP_URL` to the address it is served at; destructive commands such as `migrate:fresh` are refused in production; maintenance mode answers 503 while the health check keeps answering. TLS verification stays on, and the app makes no outbound HTTP calls. `composer.lock` is committed, `composer audit` runs in CI and Dependabot checks weekly. The Docker container runs as an unprivileged user, with no Linux capabilities and no way to gain privileges.
+- **Production sign-in** (named, not built): UTORid through Shibboleth, or Microsoft Entra ID, with roles from group membership and the password-for-token endpoint turned off. Only `SessionController` and `TokenController` touch passwords, so the change stays small.
 
 ## Accessibility
 
-_Written in M5: the WCAG 2.1 AA target and what I tested._
+The target is WCAG 2.1 AA (AODA requires WCAG 2.0 AA), plus the WCAG 2.2 items that cost nothing.
+
+- **Every page works without JavaScript.** The small scripts add to the pages, for example the confirm dialogs and double-submit protection; the session time-out warning is the one that conformance relies on.
+- **Session time-out warning:** five minutes before the 60-minute idle limit, signed-in pages open a warning, and Stay Signed In extends the session any number of times (WCAG 2.2.1, Level A).
+- **Forms and messages:** labels sit above the fields, with hints and errors tied to them. After a failed submit, an error summary at the top takes focus and links to each field, and every message arrives with a page load and takes focus.
+- **Tables** are real tables with captions and row headers. Below 40rem they scroll sideways in a focusable region with the Number column kept in view, and the pages reflow at 320 CSS px.
+- **Colour and focus:** state and priority badges always carry their text and a distinct icon, so colour never stands alone. Focus shows as a 3px ring, in U of T Yellow inside the blue header, and buttons and fields are at least 44px tall. Motion appears only when the browser allows it.
+- **Confirm steps:** with JavaScript, Confirm Resolution, Close Request and Take Over open a modal dialog. Focus moves to its heading, the page behind it is inert, and Go Back or Esc closes it and returns focus to the button that opened it, keeping any note typed so far. Without JavaScript, the same step opens as a page of its own, with the same form.
+- **What was tested:** axe-core found no violations on 132 page states (every screen at 1280px and 320px, as a guest and as each role), and the Nu HTML Checker passed. The Guided Tour was walked by keyboard alone in Chrome, with the Tab order, focus rings and error-summary links checked on the way. The three confirm dialogs were also checked by keyboard in Chrome, as a requester and as an agent (the focus, the inert page, Esc, Go Back, the kept note and the page without JavaScript), and axe-core found no violations while each was open. 320px and 640px viewports stood in for 400% and 200% zoom, and forced colours were checked in Chrome's emulation. Every colour pairing the design relies on is annotated in `public/css/tokens.css` and checked by `php .claude/skills/uoft-brand/scripts/contrast.php`; every badge's text is at least 6:1 on its background.
+- **Not checked yet:** VoiceOver with Safari, a run in Safari's engine (WebKit), real 200% and 400% browser zoom, real Windows forced colours and reduced motion.
+- **Known gap:** Without JavaScript, the 60-minute session still ends without a warning.
 
 ## Assumptions
 
@@ -568,51 +735,65 @@ The brief leaves some points open, and parts of it were missing from my copy, so
 
 The copy of the brief I received did not include section 5, which this section answers, so it covers what such a section usually asks for: the tools, what they did, what I checked and what they saw.
 
-_Draft: I complete this section in M5 from my log, [`docs/ai-usage-log.md`](docs/ai-usage-log.md)._
+I logged each significant AI-assisted step as I went, in [`docs/ai-usage-log.md`](docs/ai-usage-log.md): what was asked, what was produced, what I decided and how it was checked. From commit `043a938` on, every AI-assisted commit ends with a `Co-Authored-By` trailer naming the assistant, though three merge commits have none. Before it, the commits of the plans, the design tokens and "MVP1" (M0, with the first decision and lifecycle updates to the plans) carry no trailer, although AI helped with all three, as the log records.
 
 ### Tools Used
 
-Claude Code (Anthropic) with Claude Opus 5.5 and Claude Sonnet 5.5, in VS Code and in multi-agent workflows.
+- **Claude Code** (Anthropic), run from VS Code, for everything listed below.
+- **Claude Opus 5.5** for the analyses, design, code, tests and writing, and **Claude Sonnet 5.5** for reviewing and fixing the planning documents.
+- **Multi-agent workflows** for most steps. A milestone typically had a build agent, or several builders working in parallel, each in its own git worktree; reviewers, each with its own lens (such as security, tests, or fidelity to the plans) and each paired with an adversarial verifier; a fix round; and an agent that checked the exit criteria.
+- **Project guidance for the assistant:** `AGENTS.md`, which `CLAUDE.md` points to, records the conventions every AI tool follows here (the planning documents are the spec, plus the security, architecture, naming, writing and testing rules). Styling work goes through the uoft-brand skill (`.claude/skills/uoft-brand/`), adapted from my Call Stipends project's brand skill, with a new contrast checker.
 
 ### What AI Helped With
 
-- **Planning:** reviewing the brief and drafting the plans, feature specs and wireframes in `docs/`.
-- **Visual style:** porting the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill (`.claude/skills/uoft-brand/`), with its contrast checker, from my Call Stipends project.
-- **Building:** the Laravel skeleton and its security configuration, then each milestone's code and tests.
-- **Assistant guidance:** `AGENTS.md`, which `CLAUDE.md` points to, records the conventions every AI tool follows here.
+- **Planning:** seven specialist analyses of the brief (requirements, domain and lifecycle, REST API, security and privacy, testing, architecture and stack, and UX), which an architect agent reconciled into one design. Six critics then raised 103 issues; the architect applied 70 fixes and recorded its reasons for the 19 it rejected or only partly adopted. Writer agents drafted the 29 planning documents in `docs/` (8 plans, 11 feature files and 10 wireframe files), and a scripted cross-document audit found 25 more issues, all fixed.
+- **Visual style:** porting the U of T design tokens (`public/css/tokens.css`) and the uoft-brand skill from my Call Stipends project, with a new PHP contrast checker. Four adversarial reviews raised 47 findings and a second round 19 more, and the confirmed ones were fixed. The Call Stipends Filament skill and its logos were left out.
+- **Decisions:** Claude Code explained each open decision and brief question, recommended an option and set out the trade-offs. When the brief's lifecycle table turned up, an agent wrote a change specification from it and my reading of it, and writer agents applied it to the plans.
+- **The lifecycle test fixture:** at my request, one isolated agent drafted `tests/Fixtures/lifecycle.php`. It saw only the brief's table, my decisions on reading it and the transcription rules, never the design or any code.
+- **Building, milestone by milestone:** the Laravel skeleton and its security configuration (M0); the domain core, with the lifecycle, actions, policy and history written test-first (M1); sign-in and the demo data (M2); the JSON API (M3); the web pages (M4); the security headers, the meta endpoint, the OpenAPI file and the extra CI jobs (the first M5 work); then one source of validation rules and available actions for the web and the API. AI also wrote the tests for each step, including the web twins of the brief tests.
+- **Writing:** the README, section by section as each milestone landed, and documentation passes that brought the planning documents in line with the code as built.
 
 ### What I Wrote or Reviewed by Hand
 
-I write the three brief tests myself. The lifecycle test fixture (`tests/Fixtures/lifecycle.php`) was drafted by an agent that saw only the brief's table and the transcription rules, never the code, and I review it line by line against the brief. `app/Lifecycle/Lifecycle.php`, the actions, the policy, and the sign-in and token controllers also get a line-by-line review from me.
+- **The key decisions are mine,** made after Claude Code set out the options: the stack and the server-rendered pages without Node, the status codes (422 for invalid fields, 404 for another requester's request), the Demo Accounts panel, reading the lifecycle table's "Agent" as the request's assigned agent, the U of T visual style, having the fixture drafted rather than writing it myself, and one source of rules for the web and the API. I also supplied the brief's lifecycle table.
+- **The three brief tests,** `a valid transition succeeds`, `an invalid transition is rejected` and `a requester cannot view another requester's request`, I write by hand. Their web twins were drafted by AI.
+- **Line by line:** these were drafted by AI, and I review each one line by line against the brief and the plans before I submit, so I can explain every line: `tests/Fixtures/lifecycle.php` | `app/Lifecycle/Lifecycle.php` and `app/Lifecycle/TransitionRule.php` | the three actions in `app/Actions` | `app/Policies/ServiceRequestPolicy.php` | the sign-in and token controllers, `app/Http/Controllers/Auth/SessionController.php` and `app/Http/Controllers/Api/V1/TokenController.php`. My log marks each one as its review is done.
+- **The environment file:** AI tools are not allowed to read or write `.env` files, so I copied `.env.example` into place myself.
+- **Commits:** I approved committing each milestone on its own branch.
 
 ### How I Checked AI Output
 
-The test suite and CI gates, Larastan at level 8, the Guided Tour and a list of hand-run probes, a Packagist check of every package an AI tool suggested, and no generated code merged unread.
+- **A green `composer ci` at the end of every milestone:** Composer validation, Pint, Larastan at level 8 with no baseline, the whole suite and `composer audit`. From M2 on, every GitHub Actions job also passed after each milestone's merge.
+- **Independent review of every milestone:** reviewers with separate lenses, each paired with an adversarial verifier, then a fix round and, for most milestones, a check against the exit criteria. M3's review, for example, confirmed and fixed 15 findings, among them a huge page number that returned page 1's requests, and `take_over_from: true` read as user 1.
+- **Independent test data:** the drafted fixture matched, value for value, a separate derivation that its agent never saw. The lifecycle tests ran red before the rule files existed and green after, and they compare the rules with the fixture, never with themselves. The expected seed data (T-164) was copied from the planning documents by a script that never read the seeder.
+- **Mutation spot checks** in M1, M3 and M4: deliberate breaks to the code, each caught by the tests.
+- **Real browsers and real HTTP:** axe-core and the Nu HTML Checker on every screen, the Guided Tour walked by keyboard alone in Chrome, no Content Security Policy violations on 26 page loads in Chrome, and the Curl Walkthrough run end to end on fresh seeds.
+- **Documents:** the contrast checker on every colour pairing, the Redocly lint on the OpenAPI file, and a link and anchor checker over `docs/`. During planning, claims about Laravel were checked against its documentation and a scratch install of the framework and Sanctum.
 
 ### Data Shared with AI Tools
 
-No secrets, real credentials or real personal data. The only credential AI tools see is the published demo password, and the `.env` file is never shared.
+- **Shared:** the brief as I received it, including the lifecycle table as a screenshot; this repository's code and documents; and, for the visual style, my Call Stipends project's styling files (its brand skill, styling guidelines and design tokens), read only.
+- **Not shared:** no secrets, real credentials or real personal data. The only credential AI tools see is the published demo password, and my permission settings stop them from reading or writing any `.env` file.
+- **Demo data:** the people are fictional, at `example.com`, with no Canadian identifiers.
 
 ## What I Would Improve with More Time
 
-_Completed in M5: a one-line reason for each item that does not have one yet._
-
-In priority order:
+In priority order, each with the reason it matters:
 
 1. **UTORid single sign-on (Shibboleth) or Microsoft Entra ID,** with roles from Grouper groups and a logged break-glass mode: it removes local passwords and is required for real use.
 2. **Comments between requesters and agents, with agent-only internal notes:** transition notes are the only channel today, and every note is visible to the requester.
 3. **Email notifications on state changes,** queued and sent after commit: requesters currently have to check the page.
-4. **Response targets by priority (SLAs) that pause while On Hold,** with overdue flags in the queue.
-5. **Auto-close resolved requests after a set number of days,** performed by a seeded system actor and recorded in History.
-6. **Return to Queue, team queues and a dispatcher role** that can assign other agents.
-7. **Attachments** with type and size limits, private storage and malware scanning.
-8. **Search and Find by Number, more filters (category, priority, several states), sortable columns and saved views.**
-9. **Triage edits to category and priority,** recorded in History.
-10. **Reports:** volume, time to resolve, reopen rate.
-11. **API maturity:** RFC 9457 problem details, `Idempotency-Key`, `ETag` with `If-Match`, and OpenAPI contract tests.
-12. **Accessibility:** stacked cards on phones and automated axe checks in CI.
-13. **Data protection:** an information risk assessment (uoft.me/Information-Risk-Assessment), a retention schedule, deactivating rather than deleting users, and tamper-evident history (entries signed with Ed25519).
-14. **Production hardening:** managed PostgreSQL with least-privilege grants and history triggers, HTTPS with HSTS, a `__Host-` session cookie, PHP 8.4 or later, central logging with alerts, and CSP reporting.
-15. **Wider CI:** MySQL and PostgreSQL jobs, a Docker job, browser and mutation testing, and an SBOM.
-16. **A French interface.**
+4. **Response targets by priority (SLAs) that pause while On Hold,** with overdue flags in the queue: today nothing tells an agent which requests are late.
+5. **Auto-close resolved requests after a set number of days,** performed by a seeded system actor and recorded in History: a requester who never confirms leaves the request Resolved until an agent closes it.
+6. **Return to Queue, team queues and a dispatcher role** that can assign other agents: today an agent can take a request but never hand it back or route it to a colleague.
+7. **Attachments** with type and size limits, private storage and malware scanning: a screenshot of an error often explains a problem faster than a description, but uploads need that care.
+8. **Search and Find by Number, more filters (category, priority, several states), sortable columns and saved views:** State and Assigned To are enough for 20 requests, not for a real queue.
+9. **Triage edits to category and priority,** recorded in History: requesters sometimes choose the wrong ones, and no one can correct them today.
+10. **Reports:** volume, time to resolve and reopen rate, so IT can see where the work goes and plan for it.
+11. **API maturity:** RFC 9457 problem details, `Idempotency-Key`, `ETag` with `If-Match`, and OpenAPI contract tests: standard error bodies, safe retries, and a test that keeps `docs/api/openapi.yaml` true to the code.
+12. **Accessibility:** stacked cards on phones and automated axe checks in CI: narrow screens scroll tables sideways today, and axe is not part of CI.
+13. **Data protection:** an information risk assessment (uoft.me/Information-Risk-Assessment), a retention schedule, deactivating rather than deleting users, and tamper-evident history (entries signed with Ed25519): all needed before real personal data goes in.
+14. **Production hardening:** managed PostgreSQL with least-privilege grants and history triggers, HTTPS with HSTS, a `__Host-` session cookie, PHP 8.4 or later, central logging with alerts, and CSP reporting: SQLite and `php artisan serve` suit a local review, not a campus service.
+15. **Wider CI:** MySQL and PostgreSQL jobs, browser and mutation testing, and an SBOM: the schema avoids SQLite-only features, but only SQLite is tested.
+16. **A French interface:** the copy already lives in `lang/en`, so French is mostly translation.
 17. **U of T or UTSC logos and a self-hosted Trade Gothic Next,** once IITS approves logo use and a font licence allows self-hosting: the interface already uses the U of T colours, and the Content Security Policy allows fonts only from the app itself.

@@ -117,8 +117,8 @@ return [
     | their generic fallback "This request is :state."
     */
 
-    // S4, S6 and the S7 confirm pages (service-requests/show, confirm-transition,
-    // confirm-take-over).
+    // S4, S6 and the S7 confirm steps (service-requests/show and confirm, and the
+    // confirm-step components).
     'detail' => [
         // The back link to the list, keyed by the viewer's role code.
         'back' => [

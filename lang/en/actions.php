@@ -29,7 +29,8 @@ return [
     // An agent's Actions section on a request in a final state.
     'final_notice' => 'No further changes can be made.',
 
-    // The Take Over confirm step (S7, service-requests/confirm-take-over).
+    // The Take Over confirm step (S7, App\Support\ConfirmStep::takeOver(), for its
+    // page and its dialog).
     'take_over_step' => [
         'title' => 'Take Over :number?',
         'heading' => 'Take Over This Request?',

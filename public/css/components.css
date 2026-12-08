@@ -762,7 +762,11 @@ fieldset.field {
     user-select: all;
 }
 
-/* Dialogs: the session time-out warning (and, later, the confirm steps).
+/* Dialogs: the session time-out warning and the confirm steps (S7,
+ * confirm-dialog.js), which need nothing beyond these rules.
+ * On a short screen the dialog scrolls, and its scroll padding keeps a
+ * control's focus ring in view when Tab scrolls the control into view,
+ * as the scroll margin on <main> does for the page.
  * Only dialogs animate, and only when the reader allows motion. */
 
 .dialog {
@@ -771,6 +775,7 @@ fieldset.field {
     margin: auto;
     padding: var(--space-5);
     overflow: auto;
+    scroll-padding-block: calc(var(--focus-width) + var(--focus-offset) + var(--space-1));
     color: var(--color-text);
     background-color: var(--color-surface);
     border: 1px solid var(--color-border-subtle);

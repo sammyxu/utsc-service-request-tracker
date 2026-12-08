@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Dotenv\Dotenv;
+use Tests\Support\DockerIgnore;
 use Tests\Support\GuardPatterns;
+use Tests\Support\IgnorePatterns;
 use Tests\Support\RepositoryFiles;
 
 // T-174 | Should | M0 | RC.1, RC.2, SD-29
@@ -68,7 +70,7 @@ test('T-177 .env.example holds no secrets and no committable file holds an app k
     $files = RepositoryFiles::committable();
 
     expect('APP_KEY=base64:'.base64_encode(random_bytes(32)))->toMatch($appKey)
-        ->and($files)->toContain('phpunit.xml', '.env.example', '.github/guards/weak-crypto.txt', 'tests/Arch/SourceScanTest.php')
+        ->and($files)->toContain('phpunit.xml', '.env.example', '.github/guards/weak-crypto.txt', '.github/workflows/ci.yml', 'compose.yaml', 'Dockerfile', 'docker/entrypoint.sh', 'tests/Arch/SourceScanTest.php')
         ->and($files)->not->toContain('.env');
 
     $filesWithKeys = array_values(array_filter(
@@ -77,12 +79,40 @@ test('T-177 .env.example holds no secrets and no committable file holds an app k
     ));
 
     expect($filesWithKeys)->toBe([]);
+})->group('f8');
 
-    // Once the Docker path ships, its .dockerignore keeps .env and the database out of images.
-    if (is_file(RepositoryFiles::root().'/.dockerignore')) {
-        $ignored = array_map('trim', explode("\n", RepositoryFiles::read('.dockerignore')));
+// T-177 | Should | M0 | RC.3, SD-22
+// Docker cannot read .gitignore, so .dockerignore carries its patterns between the
+// gitignore markers, and this keeps the two equal. Read as Docker reads it, the file
+// leaves every .env file, database and log out of the image, and keeps everything a
+// clone has, so the suite also runs in the container.
+test('T-177 .dockerignore carries every .gitignore pattern, so no .env file or database reaches the Docker image', function () {
+    expect(DockerIgnore::block())->toBe(DockerIgnore::expectedBlock());
 
-        expect($ignored)->toContain('.env', 'database/*.sqlite*');
+    $patterns = DockerIgnore::patterns();
+    $dockerOnly = DockerIgnore::patterns(outsideBlockOnly: true);
+
+    $leftOut = [
+        '.env', '.env.backup', '.env.production', 'config/.env', 'database/database.sqlite',
+        'database/database.sqlite-wal', 'database/testing.sqlite', 'storage/oauth-private.key', 'auth.json',
+        'vendor/autoload.php', 'node_modules/package/index.js', 'storage/logs/laravel.log',
+        'storage/framework/views/0a1b2c.php', 'storage/framework/sessions/session-id',
+        'storage/framework/cache/data/0a/1b/0a1b2c', 'storage/framework/down', 'bootstrap/cache/config.php',
+        'docs/copy.sqlite', '.git', '.git/HEAD', 'tmp/notes.txt',
+    ];
+
+    foreach ($leftOut as $path) {
+        expect(IgnorePatterns::excludes($patterns, $path))->toBeTrue("{$path} would reach the image");
+    }
+
+    // The positive control: every committable file goes in, apart from any the
+    // Docker-only lines leave out on purpose (a SQLite file outside database/).
+    $kept = array_values(array_filter(RepositoryFiles::committable(), fn (string $path): bool => ! IgnorePatterns::excludes($dockerOnly, $path)));
+
+    expect($kept)->toContain('.env.example', 'tests/Fixtures/empty.env', 'docker/entrypoint.sh', 'composer.lock', 'README.md', 'storage/logs/.gitignore', 'storage/framework/cache/data/.gitignore', 'bootstrap/cache/.gitignore');
+
+    foreach ($kept as $path) {
+        expect(IgnorePatterns::excludes($patterns, $path))->toBeFalse("{$path} would be left out of the image");
     }
 })->group('f8');
 

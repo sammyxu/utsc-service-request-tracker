@@ -14,8 +14,15 @@
     Below 40rem the agent's buttons go full width (S6). Requesters (S4): the
     confirm-step triggers (Confirm Resolution is primary), then one form per
     change made here (form_id the action key), such as Reopen Request; their
-    buttons keep the same row at every width. The confirm-step triggers are
-    GET forms, so they carry no CSRF token, which would only leak into the URL.
+    buttons keep the same row at every width.
+
+    Each confirm step is an App\Support\ConfirmStep, built once here: its
+    trigger (<x-confirm-trigger>, a GET form to its confirm page, with the
+    step's hint beside it) and its dialog (<x-confirm-dialog>, an inert
+    template). The dialogs and confirm-dialog.js go onto the layout's
+    "dialogs" stack, outside <main>, only when a trigger is on the page; the
+    script opens each trigger's dialog, and without it the trigger opens the
+    confirm page (S7).
 
     :note-fields maps each form_id on the page to its note field's id
     ("change" => "note", "reopen" => "reopen-note"), as the page's message
@@ -51,11 +58,6 @@
         ? 'transitions.hints.assigns.'.$rule->action
         : 'transitions.hints.assigns.fallback', ['label' => $rule->label]);
 
-    // The hint beside a confirm-step trigger, keyed by role and action key.
-    $confirmHint = fn ($rule): string => (string) __(trans()->has('transitions.hints.confirm.'.$rule->role->value.'.'.$rule->action)
-        ? 'transitions.hints.confirm.'.$rule->role->value.'.'.$rule->action
-        : 'transitions.hints.confirm.fallback', ['label' => $rule->label]);
-
     // A requester form's label and hint, keyed by action key.
     $formCopy = function ($rule, string $element): string {
         $key = 'transitions.form.'.$rule->action.'.'.$element;
@@ -68,17 +70,26 @@
     };
 
     $expectedState = $serviceRequest->state->value;
+
+    // The confirm steps this page opens (S7), each built once: one per change into
+    // a final state, with its trigger's button style, and Take Over while another
+    // agent holds the request. Each is a trigger here and a dialog on the layout's
+    // "dialogs" stack.
+    $confirmTriggers = array_map(fn ($rule): array => [
+        'step' => \App\Support\ConfirmStep::transition($serviceRequest, $rule),
+        'variant' => $variant($rule),
+    ], $confirmRules);
+    $takeOver = \App\Support\ConfirmStep::takeOverFor($serviceRequest, $actions);
+    $dialogSteps = [...($takeOver !== null ? [$takeOver] : []), ...array_column($confirmTriggers, 'step')];
 @endphp
 <section {{ $attributes->class(['section', 'request-actions']) }}>
     <h2>{{ __('requests.detail.sections.actions') }}</h2>
 
     @if ($isAgent)
-        @if ($actions->takeOver)
+        @if ($takeOver !== null)
             <p>{{ __('actions.other_agent_notice') }}</p>
             <div class="button-group button-group--stack-narrow">
-                <form method="GET" action="{{ route('requests.assignee.confirm', $serviceRequest) }}" data-confirm-dialog>
-                    <x-button>{{ __('actions.take_over') }}</x-button>
-                </form>
+                <x-confirm-trigger :step="$takeOver" />
             </div>
         @endif
 
@@ -101,12 +112,10 @@
             </form>
         @endif
 
-        @foreach ($confirmRules as $rule)
-            <p class="action-hint" id="confirm-{{ $rule->to->value }}-hint">{{ $confirmHint($rule) }}</p>
+        @foreach ($confirmTriggers as $trigger)
+            <p class="action-hint" id="{{ $trigger['step']->hintId() }}">{{ $trigger['step']->triggerHint }}</p>
             <div class="button-group button-group--stack-narrow">
-                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog>
-                    <x-button :variant="$variant($rule)" aria-describedby="confirm-{{ $rule->to->value }}-hint">{{ $rule->label }}</x-button>
-                </form>
+                <x-confirm-trigger :step="$trigger['step']" :variant="$trigger['variant']" />
             </div>
         @endforeach
 
@@ -129,12 +138,10 @@
             <p>{{ __('actions.final_notice') }}</p>
         @endif
     @else
-        @foreach ($confirmRules as $rule)
+        @foreach ($confirmTriggers as $trigger)
             <div class="button-group">
-                <form method="GET" action="{{ route('requests.transitions.confirm', [$serviceRequest, $rule->to]) }}" data-confirm-dialog>
-                    <x-button :variant="$variant($rule)" aria-describedby="confirm-{{ $rule->to->value }}-hint">{{ $rule->label }}</x-button>
-                </form>
-                <p class="action-hint" id="confirm-{{ $rule->to->value }}-hint">{{ $confirmHint($rule) }}</p>
+                <x-confirm-trigger :step="$trigger['step']" :variant="$trigger['variant']" />
+                <p class="action-hint" id="{{ $trigger['step']->hintId() }}">{{ $trigger['step']->triggerHint }}</p>
             </div>
         @endforeach
 
@@ -151,3 +158,11 @@
         @endforeach
     @endif
 </section>
+@if ($dialogSteps !== [])
+    @push('dialogs')
+        @foreach ($dialogSteps as $step)
+            <x-confirm-dialog :step="$step" />
+        @endforeach
+        <script type="module" src="{{ asset('js/confirm-dialog.js') }}"></script>
+    @endpush
+@endif

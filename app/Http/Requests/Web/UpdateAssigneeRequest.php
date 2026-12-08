@@ -6,6 +6,7 @@ namespace App\Http\Requests\Web;
 
 use App\Http\Requests\UpdateAssigneeRequest as SharedUpdateAssigneeRequest;
 use App\Models\ServiceRequest;
+use App\Support\ConfirmStep;
 
 /**
  * PUT /requests/{serviceRequest}/assignee: Assign to Me from S6, which posts
@@ -19,15 +20,15 @@ final class UpdateAssigneeRequest extends SharedUpdateAssigneeRequest
 {
     /**
      * Validation errors from the Take Over confirm step (form_id "take-over") go back
-     * to that step; any other form's go back to the detail page.
+     * to that step, as App\Support\ConfirmStep, the one source of its form_id, says;
+     * any other form's go back to the detail page.
      */
     protected function getRedirectUrl(): string
     {
         $serviceRequest = $this->serviceRequest();
 
-        return $this->input('form_id') === 'take-over'
-            ? route('requests.assignee.confirm', $serviceRequest)
-            : route('requests.show', $serviceRequest);
+        return ConfirmStep::takeOverPageFor($serviceRequest, $this->input('form_id'))
+            ?? route('requests.show', $serviceRequest);
     }
 
     private function serviceRequest(): ServiceRequest

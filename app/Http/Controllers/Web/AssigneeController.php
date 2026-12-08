@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\Concerns\ResolvesSignedInUser;
 use App\Http\Requests\Web\UpdateAssigneeRequest;
 use App\Models\ServiceRequest;
 use App\Support\AvailableActions;
+use App\Support\ConfirmStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,8 +50,9 @@ final class AssigneeController extends Controller
     public function confirm(Request $request, ServiceRequest $serviceRequest): View|RedirectResponse
     {
         $user = $this->signedInUser($request);
+        $step = ConfirmStep::takeOverFor($serviceRequest, AvailableActions::for($user, $serviceRequest));
 
-        if (! AvailableActions::for($user, $serviceRequest)->takeOver) {
+        if ($step === null) {
             $message = $serviceRequest->state->isFinal()
                 ? __('transitions.unavailable', ['number' => $serviceRequest->number, 'state' => $serviceRequest->state->label()])
                 : __('actions.nothing_to_take_over', ['number' => $serviceRequest->number]);
@@ -58,10 +60,9 @@ final class AssigneeController extends Controller
             return redirect()->route('requests.show', $serviceRequest)->with('information', $message);
         }
 
-        return view('service-requests.confirm-take-over', [
-            'user' => $user,
+        return view('service-requests.confirm', [
             'serviceRequest' => $serviceRequest,
-            'assignedAgent' => $serviceRequest->assignedAgent,
+            'step' => $step,
         ]);
     }
 }
