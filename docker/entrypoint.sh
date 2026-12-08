@@ -1,29 +1,30 @@
 #!/bin/sh
 # Starts the local demo container (see the Dockerfile; not a production image).
 #
-# The .env, and so the app key, lives on the app-data volume at /data, beside
-# the SQLite database, so both survive docker compose down and are removed by
-# docker compose down -v. On every start this script makes sure the .env has a
-# key, migrates, seeds the demo data once, then runs the command it was given:
-# php artisan serve by default, or the one after docker compose run --rm app.
+# The .env, and so the app key, lives on the app-data volume in DATA_DIR (set by
+# the Dockerfile), beside the SQLite database, so both survive docker compose
+# down and go with docker compose down -v. On every start this script makes sure
+# the .env exists and holds a key, migrates and seeds the demo data, then runs
+# its command: php artisan serve by default, or the one given to
+# docker compose run --rm app.
 #
-# Settings stay in the .env, never in the container's environment: a container
-# variable would beat the ones phpunit.xml sets, and php artisan test would no
-# longer use in-memory SQLite.
+# The app's settings stay in the .env, never in the container's environment: a
+# container variable would beat the ones phpunit.xml sets, and php artisan test
+# would no longer use in-memory SQLite.
 set -eu
 
-# Files this script and the server create are readable by the app user only.
+# What this script and the app create is readable by the app's user only.
 umask 077
 
-cd /app
+# The app's folder: the one above this script.
+cd "$(dirname "$0")/.."
 
-data=/data
+data=${DATA_DIR:?DATA_DIR names the folder the app-data volume is mounted on}
 env_file="$data/.env"
 database="$data/database.sqlite"
-seeded="$data/.demo-seeded"
 
 if [ ! -w "$data" ]; then
-    echo "entrypoint: $data is not writable by uid $(id -u); remove the volume with docker compose down -v and start again." >&2
+    echo "entrypoint: uid $(id -u) cannot write to $data. Remove the volume with docker compose down -v, then start again." >&2
     exit 1
 fi
 
@@ -35,9 +36,9 @@ if [ ! -f "$env_file" ]; then
     echo "entrypoint: created the .env on the app-data volume."
 fi
 
-# True when the .env holds an APP_KEY value, read the way Laravel reads it.
+# True when the .env holds an app key, read the way Laravel reads it.
 # shellcheck disable=SC2016 # The single quotes hold PHP code, not shell.
-env_file_has_key() {
+has_app_key() {
     php -r '
         require "vendor/autoload.php";
         $settings = Dotenv\Dotenv::parse((string) file_get_contents($argv[1]));
@@ -46,28 +47,26 @@ env_file_has_key() {
 }
 
 # A new app key on first start, unless the container was given one. key:generate
-# writes it into the .env and prints only a confirmation, never the key.
-if [ -z "${APP_KEY:-}" ] && ! env_file_has_key; then
+# writes it into the .env and prints a confirmation, never the key. It also
+# exits 0 when it could not write the key, so the .env is checked again.
+if [ -z "${APP_KEY:-}" ] && ! has_app_key; then
     php artisan key:generate --no-interaction
-    if ! env_file_has_key; then
+    if ! has_app_key; then
         echo "entrypoint: could not write an app key to the .env on the app-data volume." >&2
         exit 1
     fi
 fi
 
-# The database file must exist before migrate, which would otherwise ask to
-# create it. migrate changes nothing once the schema is current.
+# migrate would otherwise offer to create the database file. It changes nothing
+# once the schema is current.
 if [ ! -f "$database" ]; then
     : > "$database"
 fi
 php artisan migrate --no-interaction
 
-# The demo data, once per volume: DatabaseSeeder seeds it only when APP_ENV is
-# local, as .env.example sets it. To start again from fresh demo data, run
-# docker compose exec app php artisan migrate:fresh --seed.
-if [ ! -f "$seeded" ]; then
-    php artisan db:seed --no-interaction
-    : > "$seeded"
-fi
+# The demo data. DatabaseSeeder seeds it only when APP_ENV is local, as
+# .env.example sets it, and DemoSeeder writes nothing once it is in place, so it
+# runs on every start: a database rebuilt without --seed gets the data back.
+php artisan db:seed --no-interaction
 
 exec "$@"

@@ -167,18 +167,35 @@ final class DetailPage
     }
 
     /**
-     * Submits the form that holds the button named $button inside <main>, with
-     * $values typed into its fields, the way a browser would: the clicked button's
-     * name and value included, and a PUT form posted with its _method field.
+     * A confirm-step dialog on the detail page as public/js/confirm-dialog.js places
+     * it: cloned out of its <template> after the footer into the document, where its
+     * form can be filled in and submitted (a form inside a template has no fields).
+     */
+    public static function dialog(TestResponse $page, string $id): Crawler
+    {
+        $dialog = html($page)->filter("body > template > dialog#{$id}");
+
+        if ($dialog->count() !== 1) {
+            throw new RuntimeException("Expected one dialog#{$id} in a template, found {$dialog->count()}.");
+        }
+
+        return (new Crawler('<!DOCTYPE html><html><body>'.$dialog->outerHtml().'</body></html>', 'http://localhost'))->filter('dialog');
+    }
+
+    /**
+     * Submits the form that holds the button named $button inside <main> (or inside
+     * a dialog from dialog()), with $values typed into its fields, the way a browser
+     * would: the clicked button's name and value included, and a PUT form posted
+     * with its _method field.
      *
      * @param  array<string, string>  $values
      */
-    public static function submit(TestCase $test, TestResponse $page, string $button, array $values = []): TestResponse
+    public static function submit(TestCase $test, TestResponse|Crawler $page, string $button, array $values = []): TestResponse
     {
-        $buttons = html($page)->filter('main')->selectButton($button);
+        $buttons = ($page instanceof Crawler ? $page : html($page)->filter('main'))->selectButton($button);
 
         if ($buttons->count() !== 1) {
-            throw new RuntimeException("Expected one \"{$button}\" button in <main>, found {$buttons->count()}.");
+            throw new RuntimeException("Expected one \"{$button}\" button, found {$buttons->count()}.");
         }
 
         $form = $buttons->form($values);

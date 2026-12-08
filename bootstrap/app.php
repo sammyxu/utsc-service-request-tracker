@@ -44,15 +44,20 @@ $rejectionContext = static function (Request $request): array {
     ];
 };
 
+/**
+ * The health check's path: its route, and the one address maintenance mode never closes.
+ */
+$healthCheck = '/up';
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'],
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         // Registered outside the web group, so a health check starts no session.
-        then: fn () => Route::get('/up', HealthController::class)->name('health'),
+        then: fn () => Route::get($healthCheck, HealthController::class)->name('health'),
     )
-    ->withMiddleware(function (Middleware $middleware): void {
+    ->withMiddleware(function (Middleware $middleware) use ($healthCheck): void {
         // The auth middleware sends guests to Sign In; the guest middleware sends
         // anyone already signed in to their home page.
         $middleware->redirectGuestsTo(fn () => route('login'));
@@ -77,7 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // While php artisan down is on, every page gets the S8 503 page and every API
         // call the 503 service_unavailable envelope, both with the correlation ID;
         // the health check keeps answering.
-        $middleware->preventRequestsDuringMaintenance(except: ['/up']);
+        $middleware->preventRequestsDuringMaintenance(except: [$healthCheck]);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($rejectionContext): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => ApiErrorResponse::wanted($request));

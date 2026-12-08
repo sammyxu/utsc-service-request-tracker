@@ -19,8 +19,9 @@ updates:
       github-actions-minor-and-patch:
         update-types: [minor, patch]
 
-  # New digests for php:8.3-cli-bookworm and composer:2. The image stays on
-  # PHP 8.3, the version composer.json pins, so no newer PHP version is offered.
+  # New digests for the Dockerfile's php:8.3-cli-bookworm and composer:2. The
+  # image stays on PHP 8.3, the version composer.json's platform setting pins,
+  # and on Composer 2, so neither a newer PHP nor Composer 3 is offered.
   - package-ecosystem: docker
     directory: /
     schedule:
@@ -33,3 +34,6 @@ updates:
         update-types:
           - 'version-update:semver-major'
           - 'version-update:semver-minor'
+      - dependency-name: composer
+        update-types:
+          - 'version-update:semver-major'

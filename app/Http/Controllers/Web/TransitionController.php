@@ -13,6 +13,7 @@ use App\Lifecycle\Lifecycle;
 use App\Lifecycle\TransitionRule;
 use App\Models\ServiceRequest;
 use App\Support\AvailableActions;
+use App\Support\ConfirmStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -73,10 +74,9 @@ final class TransitionController extends Controller
             ]));
         }
 
-        return view('service-requests.confirm-transition', [
-            'user' => $user,
+        return view('service-requests.confirm', [
             'serviceRequest' => $serviceRequest,
-            'rule' => $rule,
+            'step' => ConfirmStep::transition($serviceRequest, $rule),
         ]);
     }
 

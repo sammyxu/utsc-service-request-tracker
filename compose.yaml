@@ -16,13 +16,14 @@ services:
         # reach the app: the port is published on 127.0.0.1, never on 0.0.0.0.
         ports:
             - "127.0.0.1:8000:8000"
+        # The Dockerfile's DATA_DIR, where the .env and the database live.
         volumes:
             - app-data:/data
-        # A small init process stops php artisan serve promptly on Ctrl+C and
-        # on docker compose down.
+        # A small init process passes Ctrl+C and docker compose down on to
+        # php artisan serve, which would ignore them as process 1.
         init: true
-        # The app needs no Linux capabilities and never gains privileges: it
-        # runs as uid 10001 and listens on a port above 1024.
+        # The app needs no Linux capabilities and never gains privileges: it runs
+        # as the image's unprivileged user and listens on a port above 1024.
         cap_drop:
             - ALL
         security_opt:

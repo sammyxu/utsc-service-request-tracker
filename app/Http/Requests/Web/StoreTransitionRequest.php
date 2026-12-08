@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Web;
 
-use App\Enums\ServiceRequestState;
 use App\Http\Requests\StoreTransitionRequest as SharedStoreTransitionRequest;
 use App\Models\ServiceRequest;
+use App\Support\ConfirmStep;
 
 /**
  * POST /requests/{serviceRequest}/transitions, from the S6 shared form
@@ -19,22 +19,16 @@ final class StoreTransitionRequest extends SharedStoreTransitionRequest
 {
     /**
      * Validation errors from a confirm step (form_id "confirm-closed") go back to that
-     * confirm step; every other form's go back to the detail page (04 API Design,
-     * Where Messages Appear). The input, form_id included, travels with them.
+     * confirm step, as App\Support\ConfirmStep, the one source of its form_id, says;
+     * every other form's go back to the detail page (04 API Design, Where Messages
+     * Appear). The input, form_id included, travels with them.
      */
     protected function getRedirectUrl(): string
     {
         $serviceRequest = $this->serviceRequest();
-        $formId = $this->input('form_id');
-        $state = is_string($formId) && str_starts_with($formId, 'confirm-')
-            ? ServiceRequestState::tryFrom(substr($formId, strlen('confirm-')))
-            : null;
 
-        if ($state !== null && $state->isFinal()) {
-            return route('requests.transitions.confirm', [$serviceRequest, $state]);
-        }
-
-        return route('requests.show', $serviceRequest);
+        return ConfirmStep::transitionPageFor($serviceRequest, $this->input('form_id'))
+            ?? route('requests.show', $serviceRequest);
     }
 
     private function serviceRequest(): ServiceRequest

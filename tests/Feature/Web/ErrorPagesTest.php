@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Illuminate\Contracts\Foundation\MaintenanceMode;
-use Illuminate\Foundation\ArrayMaintenanceMode;
-use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
+use App\Support\LimiterKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\LayoutPages;
+use Tests\Support\RequestGuards;
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
 // The error views in resources/views/errors render through Laravel's own
@@ -137,20 +137,7 @@ test('T-152 the other error pages show their own copy', function (string $uri, i
 // page is not sent to Sign In. The health check keeps answering.
 test('T-152 in maintenance mode every page gets the 503 page with the reference and no link', function () {
     $this->travelTo('2026-12-07 03:15:00');
-
-    // php artisan down with no options, kept in memory rather than in
-    // storage/framework/down, which every other test process would also see.
-    $maintenance = new ArrayMaintenanceMode;
-    $this->app->instance(MaintenanceMode::class, $maintenance);
-    $maintenance->activate([
-        'except' => app(PreventRequestsDuringMaintenance::class)->getExcludedPaths(),
-        'redirect' => null,
-        'retry' => null,
-        'refresh' => null,
-        'secret' => null,
-        'status' => 503,
-        'template' => null,
-    ]);
+    $maintenance = RequestGuards::downForMaintenance($this->app);
 
     foreach (['/sign-in', '/requests', '/no-such-page'] as $uri) {
         $response = $this->get($uri)->assertStatus(503)->assertCookieMissing((string) config('session.cookie'));
@@ -167,7 +154,7 @@ test('T-152 in maintenance mode every page gets the 503 page with the reference 
 
     $this->get('/up')->assertOk()->assertExactJson(['status' => 'up']);
 
-    // Positive control: once the tracker is back up, the same addresses answer as usual.
+    // Positive control: once the tracker is back up (php artisan up), the same addresses answer as usual.
     $maintenance->deactivate();
 
     $this->get('/sign-in')->assertOk();
@@ -177,16 +164,15 @@ test('T-152 in maintenance mode every page gets the 503 page with the reference 
 
 // T-152 | Should | M4 | RC.5, RC.6
 // A form post larger than the server accepts (PHP's post_max_size) gets the 4xx
-// fallback with its own status, 413, before anything reads the body.
+// fallback with its own status, 413, before anything reads the body: no session
+// starts and the sign-in limiter counts nothing.
 test('T-152 a form post larger than the server accepts gets the fallback page with its 413', function () {
-    $limit = ini_parse_quantity((string) ini_get('post_max_size'));
     $fields = ['email' => 'riley.requester@example.com', 'password' => 'not-the-password'];
+    $attempts = fn (): int => RateLimiter::attempts('sign-in:email-ip:'.LimiterKey::digest($fields['email'].'|127.0.0.1'));
 
-    expect($limit)->toBeGreaterThan(0);
+    $response = $this->call('POST', '/sign-in', $fields, server: ['CONTENT_LENGTH' => RequestGuards::contentLengthOverLimit()]);
 
-    $response = $this->call('POST', '/sign-in', $fields, server: ['CONTENT_LENGTH' => (string) ($limit + 1)]);
-
-    $response->assertStatus(413);
+    $response->assertStatus(413)->assertCookieMissing((string) config('session.cookie'));
 
     $page = html($response);
 
@@ -195,13 +181,17 @@ test('T-152 a form post larger than the server accepts gets the fallback page wi
         ->and($page->filter('h1')->text())->toBe('We Could Not Complete That Action')
         ->and($page->filter('main > p')->eq(1)->text())->toBe('Go back and try again. If it keeps happening, contact IT support and quote the reference below.')
         ->and($page->filter('main .reference code')->text())->toBe($response->headers->get('X-Correlation-ID'))
-        ->and($page->filter('main a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Go to Sign In']);
+        ->and($page->filter('main a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Go to Sign In'])
+        ->and($attempts())->toBe(0);
 
     $response->assertDontSee('The POST data is too large.')
         ->assertDontSee('PostTooLargeException');
 
-    // Positive control: the same post within the limit gets Sign In's own answer.
+    // Positive control: the same post within the limit gets Sign In's own answer,
+    // and the limiter counts it.
     $this->from('/sign-in')->post('/sign-in', $fields)->assertRedirect('/sign-in')->assertSessionHasErrors('email');
+
+    expect($attempts())->toBe(1);
 })->group('f7');
 
 // T-152 | Should | M4 | RC.5, R1.4

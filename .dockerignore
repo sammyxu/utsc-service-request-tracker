@@ -1,65 +1,101 @@
 # What docker compose up --build leaves out of the local demo image. The image
-# holds the repository as a clone has it, tests included, so that
-# docker compose run --rm app php artisan test runs the whole suite. It never
-# holds a key, a database, installed dependencies or generated files.
+# holds what a clone holds, tests included, so that
+# docker compose run --rm app php artisan test runs the whole suite in it. It
+# never holds a .env file, a database, installed dependencies, logs or caches.
+#
+# Docker cannot read .gitignore, so the block between the gitignore markers is
+# every .gitignore in the repository in Docker's syntax: a pattern with no slash
+# (or only a trailing one) gets a leading **/ because git matches it at any depth,
+# any other is anchored to its file's folder, and a trailing slash goes. T-177
+# rebuilds the block from the .gitignore files and fails when the two differ, so
+# change a .gitignore first, then copy the block the failing test expects.
 
-# Environment files: the container keeps its own .env, and so its app key, on
-# the app-data volume (docker/entrypoint.sh). T-177 checks the .env line.
-.env
-.env.*
-!.env.example
-
-# SQLite databases anywhere, the Native PHP quick start's included. T-177 checks
-# the database/*.sqlite* line.
-database/*.sqlite*
-**/*.sqlite*
-
-# Dependencies: the image installs its own from composer.lock.
-vendor/
-node_modules/
-
-# Logs and caches: the storage folders are kept, and the image fills them.
-storage/logs/*
-!storage/logs/.gitignore
-storage/framework/cache/data/*
-!storage/framework/cache/data/.gitignore
-storage/framework/sessions/*
-!storage/framework/sessions/.gitignore
-storage/framework/testing/*
-!storage/framework/testing/.gitignore
-storage/framework/views/*
-!storage/framework/views/.gitignore
-storage/framework/down
-storage/framework/maintenance.php
-storage/pail/
-storage/*.key
-bootstrap/cache/*
-!bootstrap/cache/.gitignore
-public/hot
-public/build/
-public/storage
-.phpunit.cache/
-.phpunit.result.cache
-junit.xml
-coverage/
+# gitignore:start
+# From .gitignore
 **/*.log
-
-# Version control, editors, personal settings and scratch folders.
-.git
-.idea/
-.vscode/
-.zed/
-.nova/
-.cursor/
-.codex/
+**/.DS_Store
+**/.env*
+!**/.env.example
+**/.phpactor.json
+**/.phpunit.result.cache
 .claude/settings.local.json
-.phpactor.json
-_ide_helper.php
+.codex
+.cursor
+.idea
+.nova
+.phpunit.cache
+.vscode
+.zed
 auth.json
-Homestead.json
-Homestead.yaml
+node_modules
+public/build
+public/fonts-manifest.dev.json
+public/hot
+public/storage
+storage/*.key
+storage/pail
+vendor
+**/_ide_helper.php
+**/Homestead.json
+**/Homestead.yaml
+**/Thumbs.db
+# From bootstrap/cache/.gitignore
+bootstrap/cache/**/*
+!bootstrap/cache/**/.gitignore
+# From database/.gitignore
+database/**/*.sqlite*
+# From storage/app/.gitignore
+storage/app/**/*
+!storage/app/**/private
+!storage/app/**/public
+!storage/app/**/.gitignore
+# From storage/app/private/.gitignore
+storage/app/private/**/*
+!storage/app/private/**/.gitignore
+# From storage/app/public/.gitignore
+storage/app/public/**/*
+!storage/app/public/**/.gitignore
+# From storage/framework/.gitignore
+storage/framework/**/compiled.php
+storage/framework/**/config.php
+storage/framework/**/down
+storage/framework/**/events.scanned.php
+storage/framework/**/lsp-*.php
+storage/framework/**/maintenance.php
+storage/framework/**/routes.php
+storage/framework/**/routes.scanned.php
+storage/framework/**/schedule-*
+storage/framework/**/services.json
+# From storage/framework/cache/.gitignore
+storage/framework/cache/**/*
+!storage/framework/cache/**/data
+!storage/framework/cache/**/locks
+!storage/framework/cache/**/.gitignore
+# From storage/framework/cache/data/.gitignore
+storage/framework/cache/data/**/*
+!storage/framework/cache/data/**/.gitignore
+# From storage/framework/cache/locks/.gitignore
+storage/framework/cache/locks/**/*
+!storage/framework/cache/locks/**/.gitignore
+# From storage/framework/sessions/.gitignore
+storage/framework/sessions/**/*
+!storage/framework/sessions/**/.gitignore
+# From storage/framework/testing/.gitignore
+storage/framework/testing/**/*
+!storage/framework/testing/**/.gitignore
+# From storage/framework/views/.gitignore
+storage/framework/views/**/*
+!storage/framework/views/**/.gitignore
+# From storage/logs/.gitignore
+storage/logs/**/*
+!storage/logs/**/.gitignore
+# gitignore:end
+
+# Docker only, after the block because Docker applies the last line that matches:
+# the history, SQLite databases anywhere (git ignores them only in database/),
+# and scratch folders that git does not track.
+.git
+**/*.sqlite*
 scratch/
 scratchpad/
 tmp/
-**/.DS_Store
-**/Thumbs.db

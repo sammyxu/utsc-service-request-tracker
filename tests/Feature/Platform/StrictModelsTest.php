@@ -7,6 +7,12 @@ use App\Enums\Priority;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Console\Migrations\FreshCommand;
+use Illuminate\Database\Console\Migrations\RefreshCommand;
+use Illuminate\Database\Console\Migrations\ResetCommand;
+use Illuminate\Database\Console\Migrations\RollbackCommand;
+use Illuminate\Database\Console\WipeCommand;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\Eloquent\MissingAttributeException;
 use Illuminate\Database\Eloquent\Model;
@@ -44,22 +50,40 @@ test('T-178 models are strict outside production: lazy loading, missing attribut
 })->group('f2');
 
 // T-178 | Could | M1 | R2.7, SD-11, SD-27
-test('T-178 in production the models are not strict', function () {
+// The other two SD-27 guards in AppServiceProvider: in production db:wipe and the
+// migrate commands that drop or roll back tables refuse to run (read from the
+// switch DB::prohibitDestructiveCommands() sets, so no test ever runs one), and
+// now() is immutable everywhere. Positive control: outside production they run.
+test('T-178 in production the models are not strict and destructive commands are refused', function () {
     $boot = function (string $environment): void {
         app()->detectEnvironment(fn (): string => $environment);
         (new AppServiceProvider(app()))->boot();
     };
+    $prohibited = fn (): array => array_map(
+        fn (string $command): mixed => (new ReflectionProperty($command, 'prohibitedFromRunning'))->getValue(),
+        [
+            'db:wipe' => WipeCommand::class,
+            'migrate:fresh' => FreshCommand::class,
+            'migrate:refresh' => RefreshCommand::class,
+            'migrate:reset' => ResetCommand::class,
+            'migrate:rollback' => RollbackCommand::class,
+        ],
+    );
 
     try {
         $boot('production');
 
         expect(Model::preventsLazyLoading())->toBeFalse()
             ->and(Model::preventsAccessingMissingAttributes())->toBeFalse()
-            ->and(Model::preventsSilentlyDiscardingAttributes())->toBeFalse();
+            ->and(Model::preventsSilentlyDiscardingAttributes())->toBeFalse()
+            ->and($prohibited())->toBe(['db:wipe' => true, 'migrate:fresh' => true, 'migrate:refresh' => true, 'migrate:reset' => true, 'migrate:rollback' => true])
+            ->and(now())->toBeInstanceOf(CarbonImmutable::class);
     } finally {
         // These switches are static, so put them back for every later test.
         $boot('testing');
     }
 
-    expect(Model::preventsLazyLoading())->toBeTrue();
+    expect(Model::preventsLazyLoading())->toBeTrue()
+        ->and($prohibited())->toBe(['db:wipe' => false, 'migrate:fresh' => false, 'migrate:refresh' => false, 'migrate:reset' => false, 'migrate:rollback' => false])
+        ->and(now())->toBeInstanceOf(CarbonImmutable::class);
 })->group('f2');
