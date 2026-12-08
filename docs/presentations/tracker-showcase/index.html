@@ -15,7 +15,7 @@
 <a class="skip-link" href="#deck">Skip to the Presentation</a>
 
 <header class="deck-bar" aria-label="Presentation Controls">
-    <p class="deck-bar__name">Campus IT Service Request Tracker</p>
+    <h1 class="deck-bar__name">Campus IT Service Request Tracker</h1>
     <nav class="deck-bar__controls" aria-label="Slides">
         <button type="button" class="deck-button" data-deck="prev" aria-keyshortcuts="ArrowLeft">Previous</button>
         <p class="deck-bar__count" aria-live="polite"><span data-deck="count">1 / 19</span><span class="visually-hidden" data-deck="title"></span></p>
@@ -33,7 +33,7 @@
     <section class="slide slide--band" id="title" aria-labelledby="title-h">
         <div class="slide__inner">
             <p class="eyebrow eyebrow--band">UTSC IITS Brief | Built December 2026</p>
-            <h1 id="title-h" class="display">Campus IT Service Request Tracker</h1>
+            <h2 id="title-h" class="display">Campus IT Service Request Tracker</h2>
             <p class="lede lede--band">From "my laptop will not connect" to a closed, auditable request: one lifecycle, two front doors (web pages and a JSON API) and the evidence that it works.</p>
             <p class="byline">Sam Xu | Laravel 13 | PHP 8.3+ | SQLite</p>
             <p class="hint hint--band">Use the arrow keys, Space or the buttons above. Press <kbd>O</kbd> for every slide, <kbd>N</kbd> for speaker notes, <kbd>F</kbd> for full screen.</p>
@@ -206,9 +206,9 @@
             <p class="eyebrow">F7 | Errors That Help</p>
             <h2 id="errors-h">Every Refusal Says What Happened and What to Do</h2>
             <p class="lede">One envelope for every error: a sentence-case <code>message</code>, a stable <code>code</code> and a <code>correlation_id</code> that matches the <code>X-Correlation-ID</code> header and the logs. The web shows the same ID as the Reference.</p>
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" tabindex="0" aria-labelledby="errors-caption">
                 <table class="data-table">
-                    <caption>Status Codes and When They Appear</caption>
+                    <caption id="errors-caption">Status Codes and When They Appear</caption>
                     <thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead>
                     <tbody>
                         <tr><th scope="row">400</th><td><code>malformed_json</code> | <code>invalid_query_parameter</code></td><td>A broken body or an invalid filter</td></tr>
@@ -284,22 +284,22 @@
         <div class="slide__inner">
             <p class="eyebrow">Architecture</p>
             <h2 id="architecture-h">Two Thin Front Doors, One Domain Core</h2>
-            <div class="layers" role="img" aria-labelledby="architecture-h architecture-desc">
-                <div class="layers__row layers__row--two">
+            <ol class="layers" aria-describedby="architecture-desc">
+                <li class="layers__row layers__row--two">
                     <div class="layer layer--door"><h3>Browser</h3><p>Blade pages, Post/Redirect/Get, the session cookie and a CSRF token</p></div>
                     <div class="layer layer--door"><h3>API Client</h3><p>JSON under <code>/api/v1</code>, a Sanctum bearer token</p></div>
-                </div>
-                <div class="layers__row layers__row--two">
+                </li>
+                <li class="layers__row layers__row--two">
                     <div class="layer"><h3>Web Controllers</h3><p>Thin: call an action or a query, then redirect or render</p></div>
                     <div class="layer"><h3>API Controllers</h3><p>Thin: call an action or a query, return a resource</p></div>
-                </div>
-                <div class="layers__row"><div class="layer layer--shared"><h3>Shared Form Requests and Policy</h3><p>One set of rules and messages; visibility before permission</p></div></div>
-                <div class="layers__row"><div class="layer layer--shared"><h3>Actions</h3><p>Submit, Assign and Transition: one transaction and a history entry each; Assign and Transition update by compare-and-swap</p></div></div>
-                <div class="layers__row layers__row--two">
+                </li>
+                <li class="layers__row"><div class="layer layer--shared"><h3>Shared Form Requests and Policy</h3><p>One set of rules and messages; visibility before permission</p></div></li>
+                <li class="layers__row"><div class="layer layer--shared"><h3>Actions</h3><p>Submit, Assign and Transition: one transaction and a history entry each; Assign and Transition update by compare-and-swap</p></div></li>
+                <li class="layers__row layers__row--two">
                     <div class="layer layer--core"><h3>Lifecycle</h3><p>The rule table as data; no HTTP, no database</p></div>
                     <div class="layer layer--core"><h3>SQLite</h3><p>WAL, foreign keys, append-only history triggers</p></div>
-                </div>
-            </div>
+                </li>
+            </ol>
             <p id="architecture-desc" class="small">Read top to bottom: a request from either front door passes through the same rules, policy and actions before it reaches the lifecycle and the database. Controllers never query the database or decide a rule.</p>
         </div>
         <aside class="notes" aria-label="Speaker Notes"><p>Architecture tests enforce the boundaries: actions are final with one handle method, the lifecycle touches neither HTTP nor the database, and controllers never use the DB facade.</p></aside>

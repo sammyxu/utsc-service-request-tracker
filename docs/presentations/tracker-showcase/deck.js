@@ -154,19 +154,44 @@
 
     document.documentElement.classList.add('is-deck');
 
+    // Each slide's heading: an h2 (the page's one h1 is the bar's name).
+    function slideHeading(slide) {
+        return slide.querySelector('h1, h2');
+    }
+
     function slideTitle(slide) {
-        var heading = slide.querySelector('h1, h2');
+        var heading = slideHeading(slide);
         return heading ? heading.textContent.trim() : slide.id;
     }
 
-    function indexFromHash() {
-        var id = decodeURIComponent(window.location.hash.slice(1));
+    function focusHeading(slide, preventScroll) {
+        var heading = slideHeading(slide);
+        if (heading) {
+            heading.setAttribute('tabindex', '-1');
+            heading.focus({ preventScroll: Boolean(preventScroll) });
+        }
+    }
+
+    // The slide a hash names, or -1 for any other hash (such as the skip
+    // link's #deck), which leaves the current slide in place.
+    function slideFromHash() {
+        var id;
+        try {
+            id = decodeURIComponent(window.location.hash.slice(1));
+        } catch (error) {
+            return -1;
+        }
         for (var i = 0; i < slides.length; i++) {
             if (slides[i].id === id) {
                 return i;
             }
         }
-        return 0;
+        return -1;
+    }
+
+    function indexFromHash() {
+        var i = slideFromHash();
+        return i === -1 ? current : i;
     }
 
     function show(index, options) {
@@ -191,9 +216,18 @@
         controls.progress.style.width = ((current + 1) / slides.length * 100) + '%';
         controls.prev.disabled = current === 0;
         controls.next.disabled = current === slides.length - 1;
+        // A button disabled while focused would drop focus to the page.
+        if (active === controls.prev && controls.prev.disabled) {
+            controls.next.focus();
+        } else if (active === controls.next && controls.next.disabled) {
+            controls.prev.focus();
+        }
         document.title = title + ' | Campus IT Service Request Tracker';
 
-        if (window.location.hash.slice(1) !== slides[current].id) {
+        // A fresh load without a hash keeps its plain address, so the first
+        // Tab still reaches the skip link.
+        var hash = window.location.hash.slice(1);
+        if (hash !== slides[current].id && !(opts.initial && hash === '')) {
             window.history.replaceState(null, '', '#' + slides[current].id);
         }
 
@@ -201,9 +235,7 @@
         document.dispatchEvent(new CustomEvent('deck:change', { detail: { index: current, id: slides[current].id } }));
 
         if (opts.focus || focusWasInside) {
-            var heading = slides[current].querySelector('h1, h2');
-            heading.setAttribute('tabindex', '-1');
-            heading.focus({ preventScroll: true });
+            focusHeading(slides[current], true);
         }
         window.scrollTo(0, 0);
     }
@@ -220,6 +252,7 @@
                 controls.notesPanel.appendChild(child.cloneNode(true));
             });
         }
+        reserveSpace();
     }
 
     function toggleNotes() {
@@ -227,7 +260,33 @@
         controls.notesPanel.hidden = !open;
         controls.notes.setAttribute('aria-pressed', open ? 'true' : 'false');
         updateNotes();
+        reserveSpace();
     }
+
+    // The sticky bar and the fixed notes panel must never cover a focused
+    // control: their measured heights feed the scroll padding, and the deck's
+    // bottom padding while the panel is open (deck.css, Overview Dialog and
+    // Notes). CSSOM custom properties, not style attributes, as for the
+    // progress bar.
+    var pageRoot = document.documentElement;
+    var bar = document.querySelector('.deck-bar');
+
+    function reserveSpace() {
+        pageRoot.style.setProperty('--deck-bar-height', Math.ceil(bar.getBoundingClientRect().height) + 'px');
+        var panel = controls.notesPanel;
+        var fixed = !panel.hidden && window.getComputedStyle(panel).position === 'fixed';
+        if (fixed) {
+            pageRoot.style.setProperty('--deck-notes-height', Math.ceil(window.innerHeight - panel.getBoundingClientRect().top) + 'px');
+        }
+        pageRoot.classList.toggle('is-notes-open', fixed);
+    }
+
+    if ('ResizeObserver' in window) {
+        var sizes = new window.ResizeObserver(reserveSpace);
+        sizes.observe(bar);
+        sizes.observe(controls.notesPanel);
+    }
+    window.addEventListener('resize', reserveSpace);
 
     function buildOverview() {
         clear(controls.overviewList);
@@ -270,13 +329,41 @@
     controls.overview.addEventListener('click', openOverview);
     controls.notes.addEventListener('click', toggleNotes);
     controls.fullscreen.addEventListener('click', toggleFullscreen);
-    window.addEventListener('hashchange', function () { show(indexFromHash()); });
+    window.addEventListener('hashchange', function () {
+        var i = slideFromHash();
+        if (i !== -1) {
+            show(i);
+        }
+    });
+
+    // The skip link lands on the current slide's heading, so its ring takes
+    // the slide's own focus colour (yellow on the band slides).
+    document.querySelector('.skip-link').addEventListener('click', function (event) {
+        event.preventDefault();
+        focusHeading(slides[current], false);
+    });
 
     function isTyping(target) {
         if (!target || !target.closest) {
             return false;
         }
         return Boolean(target.closest('input, textarea, select, [contenteditable], [role="tab"], [role="tablist"], summary'));
+    }
+
+    // Left and right arrows belong to a sideways scroller that holds focus.
+    function inSidewaysScroller(target) {
+        if (!target || !target.closest) {
+            return false;
+        }
+        if (target.closest('pre, [role="region"], .table-wrap')) {
+            return true;
+        }
+        for (var node = target; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+            if (node.scrollWidth > node.clientWidth && /auto|scroll/.test(window.getComputedStyle(node).overflowX)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     document.addEventListener('keydown', function (event) {
@@ -287,10 +374,25 @@
             return;
         }
         var target = event.target;
-        var onPage = target === document.body || target === document.documentElement || (target && target.id === 'deck');
+        // The page itself, or the slide heading the deck focuses (where the
+        // skip link and the overview land): single-key shortcuts act only here.
+        var onPage = target === document.body || target === document.documentElement || (target && target.id === 'deck')
+            || Boolean(target && target.matches && target.matches('.slide h1[tabindex="-1"], .slide h2[tabindex="-1"]'));
         var key = event.key;
 
+        if (key === 'Escape') {
+            if (!controls.notesPanel.hidden) {
+                event.preventDefault();
+                toggleNotes();
+            }
+            return;
+        }
+
         if (isTyping(target) && key !== 'PageDown' && key !== 'PageUp') {
+            return;
+        }
+
+        if ((key === 'ArrowRight' || key === 'ArrowLeft') && inSidewaysScroller(target)) {
             return;
         }
 
@@ -306,13 +408,13 @@
         } else if (key === 'End' && onPage) {
             event.preventDefault();
             show(slides.length - 1);
-        } else if (key === 'o' || key === 'O') {
+        } else if ((key === 'o' || key === 'O') && onPage) {
             event.preventDefault();
             openOverview();
-        } else if (key === 'n' || key === 'N') {
+        } else if ((key === 'n' || key === 'N') && onPage) {
             event.preventDefault();
             toggleNotes();
-        } else if (key === 'f' || key === 'F') {
+        } else if ((key === 'f' || key === 'F') && onPage) {
             event.preventDefault();
             toggleFullscreen();
         }
@@ -396,9 +498,13 @@
                 el('td', { text: rule.note_required ? 'Required' : 'Optional' }),
             ]);
         });
+        var captionId = nextId('rules-caption');
         clear(container);
+        // A sideways scroller on small screens: a focusable region named by
+        // the caption, as the app's tables are.
+        setAttrs(container, { role: 'region', tabindex: '0', 'aria-labelledby': captionId });
         container.appendChild(el('table', { className: 'data-table' }, [
-            el('caption', { text: 'The Lifecycle Rules, from GET /api/v1/meta' }),
+            el('caption', { id: captionId, text: 'The Lifecycle Rules, from GET /api/v1/meta' }),
             el('thead', null, el('tr', null, ['Rule', 'From', 'To', 'Button', 'Who', 'Note'].map(function (h) {
                 return el('th', { scope: 'col', text: h });
             }))),
@@ -547,8 +653,10 @@
         var state = META.states[0].code;
         var viewer = VIEWERS[4];
         var log = [];
+        var outcomeHeading = null;
 
-        var diagram = el('div', { className: 'explorer__diagram' });
+        // Below 64rem the diagram keeps a readable size and scrolls sideways.
+        var diagram = el('div', { className: 'explorer__diagram', role: 'region', tabindex: '0', 'aria-label': 'Lifecycle Diagram' });
         var controlsBox = el('div', { className: 'explorer__controls panel' });
         var outcomeBox = el('div', { className: 'explorer__outcome', 'aria-live': 'polite' });
 
@@ -578,6 +686,12 @@
             });
         }
 
+        // The pressed button is redrawn away, so focus moves to the new outcome.
+        function focusOutcome() {
+            outcomeHeading.setAttribute('tabindex', '-1');
+            outcomeHeading.focus();
+        }
+
         function assign(action) {
             log = [action.log];
             viewer = VIEWERS[2];
@@ -585,6 +699,7 @@
                 input.checked = input.value === viewer.id;
             });
             draw();
+            focusOutcome();
         }
 
         function act(rule) {
@@ -601,6 +716,7 @@
             log = entries;
             syncRadios();
             draw();
+            focusOutcome();
         }
 
         function drawDiagram(available) {
@@ -691,6 +807,7 @@
                 document.createTextNode(viewer.label),
             ]);
             outcomeBox.appendChild(heading);
+            outcomeHeading = heading;
 
             if (viewer.assigned === 'none' && state !== META.states[0].code) {
                 outcomeBox.appendChild(el('p', { className: 'small', text: 'In practice a request leaves ' + stateLabel(META.states[0].code) + ' only with an agent assigned, so this pairing does not occur; the rules are shown anyway.' }));
@@ -771,8 +888,10 @@
         var timer = null;
 
         var list = el('ol', { className: 'storyboard__steps', 'aria-label': 'Steps' });
-        var figure = el('figure', { className: 'shot storyboard__figure' });
-        var playButton = el('button', { type: 'button', className: 'button button--secondary', 'aria-pressed': 'false', text: 'Play' });
+        // Each step change is announced politely, except while playing.
+        var figure = el('figure', { className: 'shot storyboard__figure', 'aria-live': 'polite' });
+        // The label says what a press does (Play or Pause), so no aria-pressed.
+        var playButton = el('button', { type: 'button', className: 'button button--secondary', text: 'Play' });
         var prevButton = el('button', { type: 'button', className: 'button button--secondary', text: 'Previous Step' });
         var nextButton = el('button', { type: 'button', className: 'button', text: 'Next Step' });
 
@@ -811,7 +930,7 @@
                 window.clearInterval(timer);
                 timer = null;
             }
-            playButton.setAttribute('aria-pressed', 'false');
+            figure.setAttribute('aria-live', 'polite');
             playButton.textContent = 'Play';
         }
 
@@ -820,7 +939,7 @@
                 stop();
                 return;
             }
-            playButton.setAttribute('aria-pressed', 'true');
+            figure.setAttribute('aria-live', 'off');
             playButton.textContent = 'Pause';
             timer = window.setInterval(function () { go(index + 1); }, 4500);
         });
@@ -877,7 +996,7 @@
     }
 
     function codeBlock(text, label) {
-        var pre = el('pre', { className: 'api-code', tabindex: '0', 'aria-label': label });
+        var pre = el('pre', { className: 'api-code', role: 'region', tabindex: '0', 'aria-label': label });
         var code = el('code');
         var trimmed = String(text || '');
         if (/^\s*[{[]/.test(trimmed)) {
@@ -1138,8 +1257,6 @@
             root.appendChild(svg('text', { x: m.left - 8, y: y(g) + 4, 'text-anchor': 'end', className: 'chart__axis-text', text: String(g) }));
         }
 
-        var tip = el('div', { className: 'chart__tip', hidden: true, role: 'status' });
-
         points.forEach(function (p, i) {
             var cx = m.left + band * i + band / 2;
             var x = cx - barW / 2;
@@ -1153,8 +1270,7 @@
                 + ' L ' + (x + barW - r) + ' ' + yTop
                 + ' Q ' + (x + barW) + ' ' + yTop + ' ' + (x + barW) + ' ' + (yTop + r)
                 + ' L ' + (x + barW) + ' ' + (m.top + plotH) + ' Z';
-            var bar = svg('path', { d: d, className: 'chart__bar' });
-            root.appendChild(bar);
+            root.appendChild(svg('path', { d: d, className: 'chart__bar' }));
 
             var words = String(p.label).split(' ');
             root.appendChild(svg('text', { x: cx, y: height - m.bottom + 18, 'text-anchor': 'middle', className: 'chart__axis-text chart__axis-text--strong' }, [
@@ -1164,27 +1280,11 @@
             if (i === points.length - 1 || i === 0) {
                 root.appendChild(svg('text', { x: cx, y: yTop - 6, 'text-anchor': 'middle', className: 'chart__value', text: String(p.tests) }));
             }
-
-            var hit = svg('rect', { x: cx - band / 2, y: m.top, width: band, height: plotH, className: 'chart__hit' });
-            hit.addEventListener('mouseenter', function () {
-                bar.classList.add('is-active');
-                tip.textContent = p.label + ': ' + p.tests + ' tests' + (p.commit ? ' (' + p.commit + ')' : '');
-                tip.hidden = false;
-                var box = container.getBoundingClientRect();
-                var rootBox = root.getBoundingClientRect();
-                var scale = rootBox.width / width;
-                tip.style.left = Math.min(box.width - 200, Math.max(8, (rootBox.left - box.left) + cx * scale - 60)) + 'px';
-                tip.style.top = ((rootBox.top - box.top) + yTop * scale - 48) + 'px';
-            });
-            hit.addEventListener('mouseleave', function () {
-                bar.classList.remove('is-active');
-                tip.hidden = true;
-            });
-            root.appendChild(hit);
         });
 
+        var tableCaptionId = nextId('chart-caption');
         var table = el('table', { className: 'data-table' }, [
-            el('caption', { text: 'Tests at Each Milestone' }),
+            el('caption', { id: tableCaptionId, text: 'Tests at Each Milestone' }),
             el('thead', null, el('tr', null, ['Milestone', 'Commit', 'Tests'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
             el('tbody', null, points.map(function (p) {
                 return el('tr', null, [
@@ -1195,13 +1295,19 @@
             })),
         ]);
 
+        // Below 64rem the chart keeps a readable size and scrolls sideways.
+        // No hover tooltip: the description and the data table carry every
+        // figure it showed.
+        var headingId = nextId('chart-heading');
         clear(container);
         append(container, [
-            el('h3', { text: 'Automated Tests at Each Milestone' }),
+            el('h3', { id: headingId, text: 'Automated Tests at Each Milestone' }),
             el('p', { className: 'chart__sub', text: 'The suite grew with every milestone; each test carries its catalogue ID from the test strategy.' }),
-            root,
-            tip,
-            el('details', null, [el('summary', { text: 'Show the Data Table' }), table]),
+            el('div', { className: 'chart__scroll', role: 'region', tabindex: '0', 'aria-labelledby': headingId }, root),
+            el('details', null, [
+                el('summary', { text: 'Show the Data Table' }),
+                el('div', { className: 'table-wrap', role: 'region', tabindex: '0', 'aria-labelledby': tableCaptionId }, table),
+            ]),
         ]);
     }
 
@@ -1257,5 +1363,5 @@
     });
     renderShots();
     renderStatTexts();
-    show(indexFromHash());
+    show(indexFromHash(), { initial: true });
 }());

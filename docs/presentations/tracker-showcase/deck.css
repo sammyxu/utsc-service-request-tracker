@@ -123,8 +123,7 @@ kbd {
    --------------------------------------------------------------------------- */
 
 .deck-bar {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 10;
     display: flex;
     flex-wrap: wrap;
@@ -136,13 +135,30 @@ kbd {
     color: var(--color-header-text);
 }
 
+/* Below 40rem wide or 30rem tall the bar scrolls away with the page, so it
+   never takes most of a small or zoomed screen. deck.js measures its height. */
+@media (min-width: 40rem) and (min-height: 30rem) {
+    html {
+        scroll-padding-top: calc(var(--deck-bar-height, 3.5rem) + var(--space-2));
+    }
+
+    .deck-bar {
+        position: sticky;
+        top: 0;
+    }
+}
+
 .deck-bar :focus-visible {
     outline-color: var(--color-focus-inverse);
 }
 
+/* The page's one h1, styled as the band's product name. */
 .deck-bar__name {
     margin: 0;
+    color: inherit;
+    font-size: inherit;
     font-weight: var(--font-weight-bold);
+    line-height: inherit;
 }
 
 .deck-bar__controls {
@@ -312,7 +328,6 @@ kbd {
     color: var(--color-header-text);
 }
 
-.slide--band h1,
 .slide--band h2 {
     color: var(--color-header-text);
 }
@@ -418,6 +433,7 @@ kbd {
 
 .card--details summary::before {
     content: "+";
+    content: "+" / "";
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -431,6 +447,7 @@ kbd {
 
 .card--details[open] summary::before {
     content: "\2212";
+    content: "\2212" / "";
 }
 
 .card--details summary h3 {
@@ -693,6 +710,7 @@ kbd {
 }
 
 .explorer__diagram {
+    overflow-x: auto;
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius);
@@ -700,13 +718,28 @@ kbd {
 }
 
 .explorer__diagram svg {
-    max-height: 33vh;
-}
-
-.explorer__diagram svg {
     display: block;
     width: 100%;
     height: auto;
+}
+
+/* Diagram and chart text must grow with zoom. Below 64rem each SVG keeps a
+   minimum width at which its smallest text is 1rem (viewBox width divided by
+   that text's size in user units), and scrolls sideways in its region. */
+@media (min-width: 64rem) {
+    .explorer__diagram svg {
+        max-height: 33vh;
+    }
+}
+
+@media (width < 64rem) {
+    .explorer__diagram svg {
+        min-width: calc(1000rem / 14);
+    }
+
+    .chart svg {
+        min-width: calc(760rem / 11);
+    }
 }
 
 .explorer fieldset {
@@ -832,7 +865,7 @@ kbd {
     width: 100%;
     min-height: 2.25rem;
     padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-input);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);
@@ -896,7 +929,7 @@ kbd {
     gap: var(--space-2);
     min-height: 2.5rem;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-input);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);
@@ -993,7 +1026,8 @@ kbd {
 
 .race__lane {
     display: grid;
-    grid-template-columns: 6.5rem 1fr 10rem;
+    /* The label column fits "500 Internal Server Error" on one line. */
+    grid-template-columns: 6.5rem 1fr 12.5rem;
     align-items: center;
     gap: var(--space-3);
 }
@@ -1039,6 +1073,11 @@ kbd {
 @media (max-width: 40rem) {
     .race__lane {
         grid-template-columns: 4.5rem 1fr 7.5rem;
+    }
+
+    /* A narrow column: the longest result wraps rather than widen the page. */
+    .race__label .pill {
+        white-space: normal;
     }
 }
 
@@ -1123,6 +1162,10 @@ kbd {
     color: var(--color-text-muted);
 }
 
+.chart__scroll {
+    overflow-x: auto;
+}
+
 .chart svg {
     display: block;
     width: 100%;
@@ -1165,38 +1208,6 @@ kbd {
     stroke-width: 2;
 }
 
-.chart__bar.is-active {
-    fill: var(--color-accent-hover);
-}
-
-.chart__hit {
-    fill: transparent;
-    cursor: default;
-}
-
-.chart__hit:focus-visible {
-    outline: none;
-    stroke: var(--color-focus);
-    stroke-width: var(--focus-width);
-}
-
-.chart__tip {
-    position: absolute;
-    z-index: 2;
-    max-width: 15rem;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border-input);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    color: var(--color-text);
-    pointer-events: none;
-}
-
-.chart__tip[hidden] {
-    display: none;
-}
-
 .chart details {
     margin-top: var(--space-3);
 }
@@ -1215,7 +1226,9 @@ kbd {
 .layers {
     display: grid;
     gap: var(--space-2);
-    margin-bottom: var(--space-4);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
 }
 
 .layers__row {
@@ -1373,7 +1386,7 @@ kbd {
     width: 100%;
     min-height: var(--control-min-height);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-input);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);
@@ -1424,13 +1437,10 @@ kbd {
 }
 
 .notes-panel {
-    position: fixed;
-    right: var(--space-4);
-    bottom: var(--space-4);
-    left: var(--space-4);
+    position: relative;
     z-index: 20;
     max-width: 48rem;
-    margin: 0 auto;
+    margin: var(--space-4);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--color-border-input);
     border-radius: var(--radius);
@@ -1441,6 +1451,27 @@ kbd {
 
 .notes-panel[hidden] {
     display: none;
+}
+
+/* Below 30rem tall the panel follows the slide in the page flow; elsewhere it
+   is fixed, and while it is open deck.js measures it so the deck's bottom
+   padding and the scroll padding keep every focused control clear of it. */
+@media (min-height: 30rem) {
+    .notes-panel {
+        position: fixed;
+        right: var(--space-4);
+        bottom: var(--space-4);
+        left: var(--space-4);
+        margin: 0 auto;
+    }
+}
+
+.is-notes-open {
+    scroll-padding-bottom: calc(var(--deck-notes-height) + var(--focus-width) + var(--focus-offset));
+}
+
+.is-notes-open .deck {
+    padding-bottom: var(--deck-notes-height);
 }
 
 .notes-panel p {
@@ -1460,9 +1491,14 @@ kbd {
         background: Highlight;
     }
 
-    .storyboard__steps button[aria-current="step"],
+    .storyboard__steps button[aria-current="step"] {
+        padding: calc(var(--space-1) - 1px) calc(var(--space-3) - 1px);
+        border-width: 2px;
+        border-color: Highlight;
+    }
+
     .api-tabs [role="tab"][aria-selected="true"] {
-        outline: 2px solid Highlight;
+        border-color: Highlight;
     }
 
     .deck-progress__fill {
@@ -1482,12 +1518,84 @@ kbd {
     .is-deck .slide[hidden] {
         display: grid;
         min-height: auto;
-        break-after: page;
         border: 0;
+        break-inside: avoid-page;
+    }
+
+    /* One slide per page, with no blank page after the last, and no block
+       padding to spill onto a page of its own. */
+    .slide + .slide {
+        break-before: page;
+    }
+
+    .deck .slide {
+        padding-block: 0;
     }
 
     .is-deck .slide .notes {
         display: block;
+        break-inside: avoid-page;
+    }
+
+    /* The band slides print on light-surface roles, legible with or without
+       background graphics. */
+    .slide--band {
+        background: var(--color-surface);
+        color: var(--color-text);
+    }
+
+    .slide--band h2 {
+        color: var(--color-heading);
+    }
+
+    .slide--band a {
+        color: var(--color-link);
+    }
+
+    .slide--band kbd {
+        border-color: var(--color-border-input);
+        color: var(--color-text);
+    }
+
+    .eyebrow--band,
+    .hint--band,
+    .byline {
+        color: var(--color-text-muted);
+    }
+
+    .lede--band {
+        color: var(--color-text);
+    }
+
+    /* Code, tall screenshots, tables and diagrams print whole. ".slide"
+       outranks the short-screen caps at the end of this file, which a printed
+       page (under 800px tall) would otherwise meet. */
+    .slide .api-code,
+    .slide .shot__scroll,
+    .slide .table-wrap,
+    .slide .explorer__diagram,
+    .slide .chart__scroll {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .slide .api-code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* A tall capture prints whole, scaled to fit one page. */
+    .slide .shot img {
+        width: auto;
+        max-width: 100%;
+        max-height: 92vh;
+        margin-inline: auto;
+    }
+
+    .explorer__diagram svg,
+    .chart svg {
+        min-width: 0;
+        max-height: none;
     }
 }
 
