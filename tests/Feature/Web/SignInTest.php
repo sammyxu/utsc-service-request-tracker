@@ -329,6 +329,17 @@ test('T-134 signing in changes the session id and the CSRF token, and a posted r
 })->group('f1');
 
 // T-134 | Should | M2 | R1.3, SD-26
+test('T-134 no request deletes sessions: the cleanup lottery is off and expired sessions are collected hourly by the scheduler', function () {
+    // A cleanup inside a request could delete the expired session that request
+    // is about to save, losing its flashed message and return URL.
+    expect(config('session.lottery'))->toBe([0, 100]);
+
+    $this->artisan('schedule:list')
+        ->expectsOutputToContain('0 * * * *  php artisan session:garbage-collect')
+        ->assertSuccessful();
+})->group('f1');
+
+// T-134 | Should | M2 | R1.3, SD-26
 test('T-134 the session lasts 60 idle minutes, is encrypted, HttpOnly and SameSite Lax, secure outside local and testing, and its cookie ends with the browser', function () {
     expect(config('session.lifetime'))->toBe(60)
         ->and(config('session.encrypt'))->toBeTrue()
