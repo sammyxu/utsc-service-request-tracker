@@ -145,20 +145,29 @@ test('T-145 another agent sees take over and no state buttons', function (string
 ])->group('f4');
 
 // T-145 | Should | M4 | R4.7, R4.8
+// A request in a final state has no Actions section for either role (DP-09):
+// an agent reads "No further changes can be made." once, in the status line.
 test('T-145 a closed request shows no actions', function () {
-    $serviceRequest = DetailPage::arrange('closed', true, $this->riley, $this->avery);
+    $serviceRequest = DetailPage::arrange('resolved', true, $this->riley, $this->avery);
 
-    // Positive control: the same request offered Close Request while it was Resolved
-    // (T-144); once Closed, the agent who held it, another agent and the requester get nothing.
+    // Positive control: while Resolved, the agent who holds it has an Actions section.
+    $resolved = html($this->actingAs($this->avery)->get(route('requests.show', $serviceRequest))->assertOk());
+
+    expect(DetailPage::offered($resolved))->toBe(['confirm:closed'])
+        ->and($resolved->filter('main section.request-actions h2')->text())->toBe('Actions');
+
+    $serviceRequest = transition($serviceRequest, $this->riley, ServiceRequestState::Closed);
+
+    // Once Closed, the agent who held it and another agent get nothing.
     foreach ([$this->avery, $this->alex] as $agent) {
         $page = html($this->actingAs($agent)->get(route('requests.show', $serviceRequest))->assertOk());
-        $actions = $page->filter('main section.request-actions');
 
         expect(DetailPage::offered($page))->toBe([])
-            ->and($actions->filter('h2')->text())->toBe('Actions')
-            ->and($actions->filter('p')->each(fn (Crawler $p): string => $p->text()))->toBe(['No further changes can be made.'])
-            ->and($actions->filter('button, form, textarea'))->toHaveCount(0)
-            ->and($page->filter('#request-status .request-status__line')->text())->toBe('This request is closed. No further changes can be made.');
+            ->and($page->filter('main section.request-actions'))->toHaveCount(0)
+            ->and($page->filter('main h2')->each(fn (Crawler $h2): string => $h2->text()))->toBe(['Details', 'Description', 'History'])
+            ->and($page->filter('main button, main textarea'))->toHaveCount(0)
+            ->and($page->filter('#request-status .request-status__line')->text())->toBe('This request is closed. No further changes can be made.')
+            ->and(substr_count($page->filter('main')->text(), 'No further changes can be made.'))->toBe(1);
     }
 
     $page = html($this->actingAs($this->riley)->get(route('requests.show', $serviceRequest))->assertOk());
@@ -440,7 +449,7 @@ test('T-151 the page shell is in place on the detail pages', function (string $e
     'S6, closed' => ['avery.agent@example.com', 4, 'SR-0004 | Request a second monitor for my workstation'],
     'S6, another agent' => ['avery.agent@example.com', 15, 'SR-0015 | Cannot print to the colour printer on the second floor'],
     'S6, title cut to 60 characters' => ['alex.agent@example.com', 18, 'SR-0018 | Conference room display shows no signal from my laptop, even'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 a rejected change keeps the page shell with an error title', function () {
@@ -451,4 +460,4 @@ test('T-151 a rejected change keeps the page shell with an error title', functio
     DetailPage::submit($this, $this->get('/requests/16'), 'Resolve Request')->assertRedirect('/requests/16');
 
     PageShell::assert($this->get('/requests/16'), 200, 'Error: SR-0016 | Need a licence for a data analysis tool', LayoutPages::AGENT);
-})->group('f1', 'f3');
+})->group('f1', 'f3', 'f10');

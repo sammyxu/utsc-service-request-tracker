@@ -12,18 +12,20 @@
     $message = is_string($message) ? $message : '';
     $current = $value ?? ($mine ? old($name) : null);
     $current = is_scalar($current) && ! is_bool($current) ? (string) $current : '';
+    $hintId = \App\Support\ElementIds::hint($id);
+    $errorId = \App\Support\ElementIds::error($id);
     $describedBy = implode(' ', array_filter([
-        filled($hint) ? $id.'-hint' : null,
-        $message !== '' ? $id.'-error' : null,
+        filled($hint) ? $hintId : null,
+        $message !== '' ? $errorId : null,
     ]));
 @endphp
 <div @class(['field', 'field--error' => $message !== ''])>
     <label class="field__label" for="{{ $id }}">{{ $label }}</label>
     @if (filled($hint))
-        <x-field.hint :id="$id.'-hint'">{{ $hint }}</x-field.hint>
+        <x-field.hint :id="$hintId">{{ $hint }}</x-field.hint>
     @endif
     @if ($message !== '')
-        <x-field.error :id="$id.'-error'" :message="$message" />
+        <x-field.error :id="$errorId" :message="$message" />
     @endif
     <textarea {{ $attributes->class('textarea') }} id="{{ $id }}" name="{{ $name }}" rows="{{ (int) $rows }}" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($message !== '') aria-invalid="true" @endif>{{ $current }}</textarea>
 </div>

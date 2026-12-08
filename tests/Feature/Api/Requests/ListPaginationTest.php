@@ -76,6 +76,47 @@ test('T-091 meta and links keep the filters', function () {
 })->group('f3');
 
 // T-091 | Should | M3 | R3.7
+// The links are built from the list as read, not copied from the address: every
+// applied filter and per_page, in that order, then the page. An unknown parameter
+// such as requester_id and an empty value are never carried into them. Requesters
+// may filter inside their own scope, so a requester's state stays in their links.
+test('T-091 links keep every applied filter and per_page and drop what the list ignored', function (string $viewer, string $query, string $kept, array $filters) {
+    $riley = User::factory()->requester()->create();
+    $robin = User::factory()->requester()->create();
+    $avery = User::factory()->agent()->create();
+
+    // Riley: seven New requests and one In Progress; Robin: one New request.
+    for ($i = 0; $i < 7; $i++) {
+        submitRequest($riley);
+    }
+
+    Arrange::requestIn(ServiceRequestState::InProgress, $riley, $avery);
+    submitRequest($robin);
+
+    $caller = ['requester' => $riley, 'agent' => $avery][$viewer];
+    $response = apiAs($caller)->getJson("/api/v1/requests?{$query}&page=2")->assertOk();
+    $url = Arrange::LIST_URL.'?'.$kept.'page=';
+
+    expect($response->json('data'))->toHaveCount(3)
+        ->and($response->json('meta.last_page'))->toBe(3)
+        ->and($response->json('meta.filters'))->toBe($filters)
+        ->and($response->json('links'))->toBe([
+            'first' => "{$url}1", 'last' => "{$url}3", 'prev' => "{$url}1", 'next' => "{$url}3",
+        ]);
+
+    // Following next gives the same list's last page, with the same links.
+    $last = apiAs($caller)->getJson((string) $response->json('links.next'))->assertOk();
+
+    expect($last->json('meta.current_page'))->toBe(3)
+        ->and($last->json('meta.filters'))->toBe($filters)
+        ->and($last->json('links.prev'))->toBe("{$url}2");
+})->with([
+    "a requester's state, with parameters the list does not read" => ['requester', 'requester_id=1&state=new&sort=title&per_page=3', 'state=new&per_page=3&', ['state' => 'new', 'assigned' => null]],
+    "an agent's filters in another order" => ['agent', 'per_page=3&assigned=unassigned&assigned_agent_id=1&state=new', 'state=new&assigned=unassigned&per_page=3&', ['state' => 'new', 'assigned' => 'unassigned']],
+    'empty values, which count as absent' => ['agent', 'state=&assigned=&per_page=3', 'per_page=3&', ['state' => null, 'assigned' => null]],
+])->group('f3');
+
+// T-091 | Should | M3 | R3.7
 test('T-091 per_page accepts 1 to 100 and refuses anything else with 400', function (string $perPage, ?int $expectedCount) {
     $riley = User::factory()->requester()->create();
     $avery = User::factory()->agent()->create();

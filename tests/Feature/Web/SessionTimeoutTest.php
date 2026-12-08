@@ -7,6 +7,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\Support\LayoutPages;
+use Tests\Support\Screens;
 
 beforeEach(function () {
     LayoutPages::register([
@@ -70,20 +71,7 @@ test('T-183 every signed-in screen renders the session time-out warning and the 
         ->and($page->filter('meta[name="csrf-token"]'))->toHaveCount(1)
         ->and($page->filter('meta[name="csrf-token"]')->attr('content'))->toBe(session()->token())
         ->and($page->filter('script[type="module"]')->each(fn (Crawler $script): string => (string) $script->attr('src')))->toContain(asset('js/session-timeout.js'));
-})->with([
-    'requester, My Requests' => ['riley.requester@example.com', '/requests', 200],
-    'requester, New Request' => ['riley.requester@example.com', '/requests/new', 200],
-    'requester, a request' => ['riley.requester@example.com', '/requests/13', 200],
-    'requester, Confirm Resolution' => ['riley.requester@example.com', '/requests/13/transitions/closed', 200],
-    'requester, the 403 page' => ['riley.requester@example.com', '/requests/15/assignee/take-over', 403],
-    'requester, the 404 page' => ['riley.requester@example.com', '/requests/2', 404],
-    'agent, Request Queue' => ['avery.agent@example.com', '/requests', 200],
-    'agent, a request' => ['avery.agent@example.com', '/requests/16', 200],
-    'agent, Close Request' => ['avery.agent@example.com', '/requests/10/transitions/closed', 200],
-    'agent, Take Over' => ['avery.agent@example.com', '/requests/15/assignee/take-over', 200],
-    'agent, the 403 page' => ['avery.agent@example.com', '/requests/new', 403],
-    'agent, the 404 page' => ['avery.agent@example.com', '/no-such-page', 404],
-])->group('f3');
+})->with(Screens::signedIn())->group('f3');
 
 // T-183 | Must | M4 | RC.11, D-32
 test('T-183 the time-out warning names the keep-alive URL only once its route exists', function () {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\Support\LayoutPages;
 use Tests\Support\PageShell;
+use Tests\Support\Screens;
 
 beforeEach(function () {
     LayoutPages::register([
@@ -16,16 +16,7 @@ beforeEach(function () {
         'form' => [LayoutPages::FORM_PAGE, ['viewer' => LayoutPages::REQUESTER]],
     ]);
 
-    Route::middleware('web')->group(function () {
-        Route::get('/test-only/denied', fn () => abort(403, 'Only agents can assign requests.'));
-        Route::get('/test-only/page-expired', fn () => abort(419));
-        Route::get('/test-only/throttled', fn () => abort(429));
-        Route::post('/test-only/post-only', fn () => 'never shown');
-        Route::get('/test-only/unavailable', fn () => abort(503));
-        Route::get('/test-only/unauthorized', fn () => abort(401));
-        Route::get('/test-only/payment-required', fn () => abort(402));
-    });
-    Route::get('/test-only/server-error', fn () => throw new RuntimeException('Not for the page'));
+    Screens::registerErrorPages();
 });
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
@@ -44,12 +35,13 @@ test('T-151 the page shell is in place on each page', function (string $uri, int
     '402' => ['/test-only/payment-required', 402, 'Request Not Completed', null],
     '500' => ['/test-only/server-error', 500, 'Something Went Wrong', null],
     '503' => ['/test-only/unavailable', 503, 'Temporarily Unavailable', null],
+    'other 5xx' => ['/test-only/bad-gateway', 502, 'Something Went Wrong', null],
     'app layout, signed out' => ['/test-only/page/guest', 200, 'Example Page', null],
     'app layout, requester' => ['/test-only/page/requester', 200, 'Example Page', LayoutPages::REQUESTER],
     'app layout, agent' => ['/test-only/page/agent', 200, 'Example Page', LayoutPages::AGENT],
     'minimal layout' => ['/test-only/page/minimal', 200, 'Example Page', null],
     'every kind of control' => ['/test-only/page/form', 200, 'Example Page', LayoutPages::REQUESTER],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 the header shows the role navigation, the current item and the user block', function (string $page, array $items, ?string $current, bool $currentIsPage, string $user) {
@@ -72,7 +64,7 @@ test('T-151 the header shows the role navigation, the current item and the user 
 })->with([
     'requester on My Requests' => ['requester', ['My Requests', 'New Request'], 'My Requests', true, 'Riley Requester | , Requester'],
     'agent below Request Queue' => ['agent', ['Request Queue'], 'Request Queue', false, 'Avery Agent | , Agent'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 signed-out pages show the product name and no navigation or user block', function (string $uri) {
@@ -85,7 +77,7 @@ test('T-151 signed-out pages show the product name and no navigation or user blo
     'app layout' => ['/test-only/page/guest'],
     'minimal layout' => ['/test-only/page/minimal'],
     'an error page' => ['/no-such-page'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4, R2.6
 // While an error summary shows, the title starts with "Error: ", the summary
@@ -140,7 +132,7 @@ test('T-151 the title, error summary and controls show the errors', function () 
         ->and($fieldset->filter('#category-error')->text())->toBe('Error: Select a category.')
         ->and($fieldset->filter('input[type="radio"]')->each(fn (Crawler $radio): string => (string) $radio->attr('id')))->toBe(['category-hardware', 'category-account-access'])
         ->and($fieldset->filter('input[checked]'))->toHaveCount(0);
-})->group('f1', 'f3');
+})->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 // The environment banner (Should): first in the header on both layouts, error
@@ -167,4 +159,4 @@ test('T-151 the environment banner shows first in the header only locally with d
     'local with the flag off' => [false, 'local', false],
     'testing with the flag on' => [true, 'testing', false],
     'production with the flag on' => [true, 'production', false],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');

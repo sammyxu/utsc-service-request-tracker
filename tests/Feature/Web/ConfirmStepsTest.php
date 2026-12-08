@@ -582,7 +582,7 @@ test('T-151 the page shell is in place on the confirm steps', function (string $
     'confirm resolution' => ['riley.requester@example.com', '/requests/13/transitions/closed', 'Confirm Resolution of SR-0013?', LayoutPages::REQUESTER],
     'close request' => ['avery.agent@example.com', '/requests/10/transitions/closed', 'Close SR-0010?', LayoutPages::AGENT],
     'take over' => ['avery.agent@example.com', '/requests/15/assignee/take-over', 'Take Over SR-0015?', LayoutPages::AGENT],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 a confirm step that came back with an error keeps the page shell', function () {
@@ -593,4 +593,4 @@ test('T-151 a confirm step that came back with an error keeps the page shell', f
         ->assertRedirect('/requests/13/transitions/closed');
 
     PageShell::assert($this->get('/requests/13/transitions/closed'), 200, 'Error: Confirm Resolution of SR-0013?', LayoutPages::REQUESTER);
-})->group('f1', 'f3');
+})->group('f1', 'f3', 'f10');

@@ -6,12 +6,40 @@ use App\Models\User;
 use App\Support\LimiterKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\LogRecord;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\LayoutPages;
 use Tests\Support\RequestGuards;
+
+beforeEach(function () {
+    // Every log record of the test, so a test can read what the exception
+    // handler reported (06, PHPUnit Configuration).
+    config([
+        'logging.channels.error-pages-test' => ['driver' => 'monolog', 'handler' => TestHandler::class, 'level' => 'debug'],
+        'logging.default' => 'error-pages-test',
+    ]);
+});
+
+/**
+ * What the exception handler reported during this test: the records above
+ * warning (Laravel reports at error; the pages' own lines, such as
+ * authz.denied, are at info).
+ *
+ * @return list<LogRecord>
+ */
+function errorPagesReported(): array
+{
+    $handler = Log::channel('error-pages-test')->getLogger()->getHandlers()[0];
+
+    return array_values(array_filter($handler->getRecords(), fn (LogRecord $record): bool => $record->level->isHigherThan(Level::Warning)));
+}
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
 // The error views in resources/views/errors render through Laravel's own
@@ -33,6 +61,9 @@ test('T-152 the 404 page is generic', function () {
     $response->assertDontSee('could not be found')
         ->assertDontSee('No query results')
         ->assertDontSee('NotFoundHttpException');
+
+    // An expected answer, so nothing is reported (a 5xx is: see below).
+    expect(errorPagesReported())->toBe([]);
 })->group('f7');
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
@@ -69,6 +100,52 @@ test('T-152 the 500 page shows the reference and never the exception message', f
 })->group('f7');
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
+// Any other 5xx raised as an HTTP exception, such as a 502 or 504, keeps its
+// status and gets the generic 500 page on the minimal layout (errors/5xx), with
+// the Reference the X-Correlation-ID header carries, whatever APP_DEBUG says;
+// only the eyebrow names its own code. Without that view Laravel would render
+// Symfony's plain "An Error Occurred" page, with an inline style the CSP blocks
+// and no Reference. Like any unexpected failure it is reported under the same
+// ID, so the Reference finds the log line the page says was written.
+test('T-152 any other 5xx gets the generic 500 page with the reference', function (int $status, bool $debug) {
+    config(['app.debug' => $debug]);
+    $this->travelTo('2026-12-07 03:15:00');
+    Route::get('/test-only/upstream-failed', fn () => abort($status, 'Secret detail from the upstream'));
+
+    $response = $this->get('/test-only/upstream-failed');
+
+    $response->assertStatus($status);
+
+    $page = html($response);
+
+    expect($page->filter('title')->text())->toBe('Something Went Wrong | Campus IT Service Request Tracker')
+        ->and($page->filter('main .eyebrow')->text())->toBe("Error {$status}")
+        ->and($page->filter('h1')->text())->toBe('Something Went Wrong')
+        ->and($page->filter('main > p')->eq(1)->text())->toBe('An unexpected problem stopped this page from loading. It has been logged. Try again in a few minutes. If it keeps happening, contact IT support and quote the reference below.')
+        ->and(visibleText($page->filter('main .reference')))->toBe('Reference: '.$response->headers->get('X-Correlation-ID').' | 6 Dec 2026, 10:15 p.m.')
+        ->and($page->filter('main .reference code')->text())->toMatch('/^[0-9A-HJKMNP-TV-Z]{26}$/')
+        ->and($page->filter('main a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Go to the Home Page'])
+        ->and($page->filter('header .site-header__who, header nav'))->toHaveCount(0)
+        ->and($page->filter('style, [style]'))->toHaveCount(0);
+
+    $response->assertDontSee('Secret detail from the upstream')
+        ->assertDontSee('An Error Occurred')
+        ->assertDontSee('HttpException');
+
+    $reported = errorPagesReported();
+
+    expect($reported)->toHaveCount(1)
+        ->and($reported[0]->level)->toBe(Level::Error)
+        ->and($reported[0]->context['exception'] ?? null)->toBeInstanceOf(HttpException::class)
+        ->and($reported[0]->context['exception']->getStatusCode())->toBe($status)
+        ->and($reported[0]->extra['correlation_id'] ?? null)->toBe($response->headers->get('X-Correlation-ID'));
+})->with([
+    'a 502' => [502, false],
+    'a 504' => [504, false],
+    'a 502 with APP_DEBUG on' => [502, true],
+])->group('f7');
+
+// T-152 | Should | M4 | RC.5, RC.6, SD-20
 test('T-152 the 419 page renders', function () {
     Route::get('/test-only/page-expired', fn () => abort(419));
 
@@ -81,7 +158,8 @@ test('T-152 the 419 page renders', function () {
     expect($page->filter('title')->text())->toBe('Page Expired | Campus IT Service Request Tracker')
         ->and($page->filter('main .eyebrow')->text())->toBe('Error 419')
         ->and($page->filter('h1')->text())->toBe('This Page Has Expired')
-        ->and($page->filter('main')->text())->toContain('Your last action was not saved because this page was out of date, for example after a long time without activity or after signing in or out in another tab. Go back, reload the page and try again.');
+        ->and($page->filter('main')->text())->toContain('Your last action was not saved because this page was out of date, for example after a long time without activity or after signing in or out in another tab. Go back, reload the page and try again.')
+        ->and(errorPagesReported())->toBe([]);
 })->group('f7');
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20
@@ -90,6 +168,7 @@ test('T-152 the 419 page renders', function () {
 // reason), and the 429 page says how long to wait. Every other 4xx gets the
 // fallback, 401 and 402 included, which Laravel would otherwise render with
 // its own views (inline styles the CSP blocks, and none of the S8 copy).
+// Each is an expected answer, 503 included, so none is reported.
 test('T-152 the other error pages show their own copy', function (string $uri, int $status, string $title, string $eyebrow, string $heading, string $body, ?string $link) {
     Route::get('/test-only/denied', fn () => abort(403, 'Only requesters can submit requests.'));
     Route::get('/test-only/denied-by-default', fn () => abort(403, 'This action is unauthorized.'));
@@ -117,6 +196,8 @@ test('T-152 the other error pages show their own copy', function (string $uri, i
     $response->assertDontSee('Down for maintenance details')
         ->assertDontSee('Unauthorized details')
         ->assertDontSee('HttpException');
+
+    expect(errorPagesReported())->toBe([]);
 })->with([
     'policy denial' => ['/test-only/denied', 403, 'Access Denied', 'Error 403', 'You Do Not Have Access to This Page', 'Only requesters can submit requests. If you think this is a mistake, contact IT support and quote the reference below.', 'Go to Sign In'],
     "Laravel's default denial" => ['/test-only/denied-by-default', 403, 'Access Denied', 'Error 403', 'You Do Not Have Access to This Page', 'Your account does not have permission to do this. If you think this is a mistake, contact IT support and quote the reference below.', 'Go to Sign In'],
@@ -154,6 +235,9 @@ test('T-152 in maintenance mode every page gets the 503 page with the reference 
 
     $this->get('/up')->assertOk()->assertExactJson(['status' => 'up']);
 
+    // Maintenance is an expected answer, so nothing is reported.
+    expect(errorPagesReported())->toBe([]);
+
     // Positive control: once the tracker is back up (php artisan up), the same addresses answer as usual.
     $maintenance->deactivate();
 
@@ -182,7 +266,8 @@ test('T-152 a form post larger than the server accepts gets the fallback page wi
         ->and($page->filter('main > p')->eq(1)->text())->toBe('Go back and try again. If it keeps happening, contact IT support and quote the reference below.')
         ->and($page->filter('main .reference code')->text())->toBe($response->headers->get('X-Correlation-ID'))
         ->and($page->filter('main a')->each(fn (Crawler $a): string => $a->text()))->toBe(['Go to Sign In'])
-        ->and($attempts())->toBe(0);
+        ->and($attempts())->toBe(0)
+        ->and(errorPagesReported())->toBe([]);
 
     $response->assertDontSee('The POST data is too large.')
         ->assertDontSee('PostTooLargeException');
@@ -210,6 +295,26 @@ test('T-152 the error pages link to the right place for each viewer', function (
     'requester' => [LayoutPages::REQUESTER, 'Riley Requester | , Requester', 'Go to My Requests', 'requests.index'],
     'agent' => [LayoutPages::AGENT, 'Avery Agent | , Agent', 'Go to Request Queue', 'requests.index'],
     'signed out' => [null, '', 'Go to Sign In', 'login'],
+])->group('f7');
+
+// T-152 | Should | M4 | RC.5, RC.6
+// The two fallbacks read their eyebrow's code the same way (ErrorStatus::of):
+// the $statusCode a renderer passes in wins (S8), then the HTTP exception's own
+// status code, then the page's default, 400 on the 4xx fallback and 500 on the
+// generic 500 page that errors/5xx renders.
+test('T-152 the 4xx and 5xx fallbacks name the passed status code, else the exception\'s, else their default', function (string $view, array $data, string $eyebrow) {
+    Route::middleware('web')->get('/test-only/fallback', fn () => response()->view($view, $data, 500));
+
+    $page = html($this->get('/test-only/fallback'));
+
+    expect($page->filter('main .eyebrow')->text())->toBe($eyebrow);
+})->with([
+    '4xx, passed in' => ['errors.4xx', ['statusCode' => 405, 'exception' => new HttpException(413)], 'Error 405'],
+    "4xx, the exception's" => ['errors.4xx', ['exception' => new HttpException(413)], 'Error 413'],
+    '4xx, the default' => ['errors.4xx', [], 'Error 400'],
+    '5xx, passed in' => ['errors.5xx', ['statusCode' => 504, 'exception' => new HttpException(502)], 'Error 504'],
+    "5xx, the exception's" => ['errors.5xx', ['exception' => new HttpException(502)], 'Error 502'],
+    '500, the default' => ['errors.500', [], 'Error 500'],
 ])->group('f7');
 
 // T-152 | Should | M4 | RC.5, RC.6, SD-20

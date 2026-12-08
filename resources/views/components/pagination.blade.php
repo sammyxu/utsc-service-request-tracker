@@ -2,8 +2,10 @@
     Pagination (S2, S5): shown only when there is more than one page.
     "Previous" is plain text on page 1 and "Next" on the last page; the
     current page reads "Page :current of :last" with aria-current="page".
-    :paginator is a LengthAwarePaginator; call ->withQueryString() on it so
-    the links keep the filters. Copy: requests.list.* (lang/en/requests.php),
+    :paginator is a LengthAwarePaginator whose links already carry the list
+    as read (App\Queries\ListServiceRequests appends
+    ServiceRequestFilters::query()), so they keep the applied filters and
+    nothing the list ignored. Copy: requests.list.* (lang/en/requests.php),
     shared with the list page titles ("My Requests | Page 2 of 3").
 --}}
 @props(['paginator'])

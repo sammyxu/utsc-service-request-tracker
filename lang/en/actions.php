@@ -17,8 +17,10 @@ return [
     'nothing_to_take_over' => ':number is no longer assigned to another agent, so there is nothing to take over.',
 
     /*
-    | The S6 Actions section (Assign to Me, Take Over, their hints, the
-    | other-agent and final-state notices) and the S7 Take Over step copy.
+    | The S6 Actions section (Assign to Me, Take Over, their hints and the
+    | other-agent notice) and the S7 Take Over step copy. A request in a final
+    | state has no Actions section: its status line (lang/en/requests.php,
+    | status) says that no further changes can be made (DP-09).
     */
 
     'assign_to_me' => 'Assign to Me',
@@ -26,8 +28,6 @@ return [
     'take_over' => 'Take Over',
     // Beside Take Over, when another agent holds the request.
     'other_agent_notice' => 'Only the assigned agent can change the state of this request.',
-    // An agent's Actions section on a request in a final state.
-    'final_notice' => 'No further changes can be made.',
 
     // The Take Over confirm step (S7, App\Support\ConfirmStep::takeOver(), for its
     // page and its dialog).

@@ -14,7 +14,9 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  * Request Queue for an agent (D-29). Visibility comes first (requesters see only
  * their own), then the filters narrow it. The order is fixed, most recent
  * activity first with the id as the tie-break, so pages are stable. The web and
- * the API share it.
+ * the API share it. Its pagination links carry the list as read
+ * (ServiceRequestFilters::query()), never the raw query string, so a value the
+ * list ignored is never carried into Next or Previous.
  */
 final class ListServiceRequests
 {
@@ -41,6 +43,6 @@ final class ListServiceRequests
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->paginate($filters->perPage, ['*'], 'page', $filters->page)
-            ->withQueryString();
+            ->appends($filters->query());
     }
 }

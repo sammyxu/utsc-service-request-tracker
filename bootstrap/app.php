@@ -15,6 +15,7 @@ use App\Http\Responses\ServerErrorPage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\CorrelationId;
+use App\Support\ErrorStatus;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * The ids a rejection log line may carry: who asked, on which route and request.
@@ -86,6 +89,17 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) use ($rejectionContext): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => ApiErrorResponse::wanted($request));
+
+        // Reporting. An HTTP exception is an expected answer (403, 404, 419, 429,
+        // maintenance's 503 and the rest) and is not reported, unless it is a failure
+        // on the server's side (any 5xx but 503, such as abort(502)): that is reported
+        // like any unexpected exception, with its stack trace and the correlation ID,
+        // so the Reference on its page or in its envelope finds a log line (S8, SD-20).
+        $exceptions->stopIgnoring(HttpException::class);
+        $exceptions->dontReportWhen(
+            fn (Throwable $exception): bool => $exception instanceof HttpExceptionInterface
+                && ! ErrorStatus::isServerFailure($exception->getStatusCode()),
+        );
 
         // Logging first, for the web and the API alike; each returns null, so rendering
         // carries on below. A broken domain rule is an expected outcome, never reported

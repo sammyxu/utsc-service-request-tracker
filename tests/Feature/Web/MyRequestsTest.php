@@ -158,6 +158,31 @@ test('T-136 my requests ignores the queue filters in the address', function () {
         ->and(RequestLists::linkTargets($page, 'Clear Filters'))->toBe([]);
 })->group('f3');
 
+// T-136 | Must | M4 | R3.1, R3.5, RG.5
+// My Requests reads only the page, so Next and Previous carry only the page:
+// the queue's filters, per_page and any other parameter in the address are
+// never carried into them.
+test('T-136 my requests keeps the values it ignores out of its pagination links', function () {
+    $riley = User::factory()->requester()->create(['name' => 'Riley Requester']);
+
+    foreach (range(1, 16) as $count) {
+        submitRequest($riley, "Riley's request number {$count}");
+    }
+
+    $ignored = ['state' => 'new', 'assigned' => 'unassigned', 'per_page' => '5', 'requester_id' => '999'];
+    $links = fn (Crawler $page): array => $page->filter('nav[aria-label="Pagination"] a')->each(fn (Crawler $link): array => [$link->text(), $link->attr('href')]);
+
+    $first = html($this->actingAs($riley)->get(route('requests.index', $ignored))->assertOk());
+
+    expect(RequestLists::numbers($first))->toHaveCount(15)
+        ->and($links($first))->toBe([['Next', route('requests.index', ['page' => 2])]]);
+
+    $second = html($this->actingAs($riley)->get(route('requests.index', [...$ignored, 'page' => 2]))->assertOk());
+
+    expect(RequestLists::numbers($second))->toHaveCount(1)
+        ->and($links($second))->toBe([['Previous', route('requests.index', ['page' => 1])]]);
+})->group('f3');
+
 // T-137 | Could | M4 | R3.8
 test('T-137 my requests shows the empty state to a requester with no requests', function () {
     $riley = User::factory()->requester()->create(['name' => 'Riley Requester']);
@@ -208,6 +233,11 @@ test('T-137 a page past the end of my requests says where the list ends and link
         ->and($page->filter('main .page-header a')->text())->toBe('New Request')
         ->and($page->filter('main')->text())->not->toContain('No Requests Yet');
 
+    // The link carries only the page: values My Requests ignores stay out of it.
+    $ignoring = html($this->actingAs($riley)->get('/requests?state=new&per_page=5&requester_id=999&page=3')->assertOk());
+
+    expect($ignoring->filter('main .empty-state a')->each(fn (Crawler $link): array => [$link->text(), $link->attr('href')]))->toBe([['Go to Page 1', route('requests.index', ['page' => 1])]]);
+
     // Positive control: the last page itself lists the requests.
     expect(RequestLists::numbers(html($this->actingAs($riley)->get('/requests?page=1')->assertOk())))->toBe(['SR-0002', 'SR-0001']);
 })->group('f3');
@@ -226,4 +256,4 @@ test('T-151 the page shell is in place on my requests', function (int $requests,
     'on page 2' => [16, '?page=2', 'My Requests | Page 2 of 2'],
     'with no requests' => [0, '', 'My Requests'],
     'past the end' => [1, '?page=2', 'My Requests | Page 2 of 1'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');

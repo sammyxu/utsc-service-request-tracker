@@ -5,7 +5,7 @@
     optional), or a map of value => label. Each radio's id is
     "{name}-{value}" with underscores as hyphens (category-hardware,
     category-account-access), so the error summary links to the first
-    option. Nothing is preselected unless :value or old(:name) names an
+    option; every id here comes from App\Support\ElementIds. Nothing is preselected unless :value or old(:name) names an
     option. :form-id works as in <x-field.text>; pass required to mark every
     radio required. The group's error sits on the fieldset (its message and
     aria-describedby), never as aria-invalid on the radios, which ARIA does
@@ -24,31 +24,34 @@
         $choice = is_array($option)
             ? ['value' => (string) ($option['value'] ?? $key), 'label' => (string) ($option['label'] ?? ''), 'hint' => $option['hint'] ?? null]
             : ['value' => (string) $key, 'label' => (string) $option, 'hint' => null];
-        $choice['id'] = $name.'-'.str_replace('_', '-', $choice['value']);
+        $choice['id'] = \App\Support\ElementIds::option($name, $choice['value']);
+        $choice['hintId'] = \App\Support\ElementIds::hint($choice['id']);
         $choices[] = $choice;
     }
 
+    $hintId = \App\Support\ElementIds::hint($name);
+    $errorId = \App\Support\ElementIds::error($name);
     $describedBy = implode(' ', array_filter([
-        filled($hint) ? $name.'-hint' : null,
-        $message !== '' ? $name.'-error' : null,
+        filled($hint) ? $hintId : null,
+        $message !== '' ? $errorId : null,
     ]));
     $required = $attributes->has('required') && $attributes->get('required') !== false;
 @endphp
 <fieldset {{ $attributes->except('required')->class(['field', 'radios', 'field--error' => $message !== '']) }} @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
     <legend class="field__legend">{{ $legend }}</legend>
     @if (filled($hint))
-        <x-field.hint :id="$name.'-hint'">{{ $hint }}</x-field.hint>
+        <x-field.hint :id="$hintId">{{ $hint }}</x-field.hint>
     @endif
     @if ($message !== '')
-        <x-field.error :id="$name.'-error'" :message="$message" />
+        <x-field.error :id="$errorId" :message="$message" />
     @endif
     @foreach ($choices as $choice)
         <div class="radio">
-            <input class="radio__input" type="radio" id="{{ $choice['id'] }}" name="{{ $name }}" value="{{ $choice['value'] }}" @checked($current === $choice['value']) @required($required) @if (filled($choice['hint'])) aria-describedby="{{ $choice['id'] }}-hint" @endif>
+            <input class="radio__input" type="radio" id="{{ $choice['id'] }}" name="{{ $name }}" value="{{ $choice['value'] }}" @checked($current === $choice['value']) @required($required) @if (filled($choice['hint'])) aria-describedby="{{ $choice['hintId'] }}" @endif>
             <div class="radio__text">
                 <label class="radio__label" for="{{ $choice['id'] }}">{{ $choice['label'] }}</label>
                 @if (filled($choice['hint']))
-                    <p class="radio__hint" id="{{ $choice['id'] }}-hint">{{ $choice['hint'] }}</p>
+                    <p class="radio__hint" id="{{ $choice['hintId'] }}">{{ $choice['hint'] }}</p>
                 @endif
             </div>
         </div>

@@ -291,6 +291,54 @@ test('T-143 the applied filters are kept across pages', function () {
 })->group('f3');
 
 // T-143 | Must | M4 | R3.4
+// The pagination links and Go to Page carry the filters the queue applied, and
+// nothing it ignored: an invalid value, per_page (the web keeps 15 a page) and
+// any other parameter in the address are dropped, while every valid filter
+// stays. They are written as Back to Request Queue writes the queue, so Next
+// from page 1 is the address the back link returns to from page 2.
+test('T-143 the pagination links carry only the applied filters', function (string $query, array $applied) {
+    $riley = User::factory()->requester()->create(['name' => 'Riley Requester']);
+    $avery = User::factory()->agent()->create(['name' => 'Avery Agent']);
+    $this->travelTo('2026-12-01 14:00:00');
+
+    // Sixteen requests, all In Progress and Avery's, so every case lists the same two pages.
+    $serviceRequests = [];
+
+    foreach (range(1, 16) as $count) {
+        $serviceRequests[] = transition(submitRequest($riley, "Avery's request number {$count}"), $avery, ServiceRequestState::InProgress);
+        $this->travel(1)->minutes();
+    }
+
+    $links = fn (Crawler $page): array => $page->filter('nav[aria-label="Pagination"] a')->each(fn (Crawler $link): array => [$link->text(), $link->attr('href')]);
+    $pageTwo = route('requests.index', [...$applied, 'page' => 2]);
+
+    $first = html($this->actingAs($avery)->get('/requests?'.$query)->assertOk());
+
+    expect(RequestLists::numbers($first))->toHaveCount(15)
+        ->and($links($first))->toBe([['Next', $pageTwo]]);
+
+    $second = html($this->actingAs($avery)->get('/requests?'.$query.'&page=2')->assertOk());
+
+    expect(RequestLists::numbers($second))->toHaveCount(1)
+        ->and($links($second))->toBe([['Previous', route('requests.index', [...$applied, 'page' => 1])]]);
+
+    $detail = html($this->actingAs($avery)->get(route('requests.show', $serviceRequests[0]))->assertOk());
+
+    expect(RequestLists::linkTargets($detail, 'Back to Request Queue'))->toBe([$pageTwo]);
+
+    $past = html($this->actingAs($avery)->get('/requests?'.$query.'&page=5')->assertOk());
+
+    expect($past->filter('main .empty-state a')->each(fn (Crawler $link): array => [$link->text(), $link->attr('href')]))->toBe([['Go to Page 2', $pageTwo]]);
+})->with([
+    'an invalid state beside a valid assignment filter' => ['state=done&assigned=me', ['assigned' => 'me']],
+    'a state sent as an array' => ['state[]=new&assigned=me', ['assigned' => 'me']],
+    'an invalid assignment filter beside a valid state' => ['state=in_progress&assigned=everyone', ['state' => 'in_progress']],
+    'an unknown parameter' => ['requester_id=1&state=in_progress&sort=title', ['state' => 'in_progress']],
+    'per_page, which the web does not read' => ['per_page=5&assigned=me&state=in_progress', ['state' => 'in_progress', 'assigned' => 'me']],
+    'empty values' => ['state=&assigned=', []],
+])->group('f3');
+
+// T-143 | Must | M4 | R3.4
 // The seeded filters as S5 describes them (Guided Tour step 4 runs the first).
 test('T-143 the seeded queue filters as the wireframe shows, and filters that match nothing say so', function () {
     $this->travelTo('2026-12-06 21:30:00');
@@ -370,11 +418,11 @@ test('T-151 the page shell is in place on the request queue', function (string $
     'filtered, on page 2' => ['?state=in_progress&assigned=me&page=2', 'Request Queue | In Progress | Assigned to Me | Page 2 of 2'],
     'filters that match nothing' => ['?state=closed&assigned=unassigned', 'Request Queue | Closed | Unassigned'],
     'past the end' => ['?page=4', 'Request Queue | Page 4 of 2'],
-])->group('f1', 'f3');
+])->group('f1', 'f3', 'f10');
 
 // T-151 | Should | M4 | RC.11, RG.10, R1.4
 test('T-151 the page shell is in place on an empty request queue', function () {
     $avery = User::factory()->agent()->create(['name' => 'Avery Agent']);
 
     PageShell::assert($this->actingAs($avery)->get('/requests'), 200, 'Request Queue', LayoutPages::AGENT);
-})->group('f1', 'f3');
+})->group('f1', 'f3', 'f10');

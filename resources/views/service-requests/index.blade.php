@@ -4,11 +4,12 @@
 
     $user      App\Models\User: the signed-in user
     $requests  LengthAwarePaginator<int, App\Models\ServiceRequest>, 15 a page,
-               newest activity first, withQueryString(); requester and
-               assignedAgent are loaded
+               newest activity first, its links carrying $filters->query()
+               (the applied filters only, never a value the list ignored);
+               requester and assignedAgent are loaded
     $filters   App\Queries\ServiceRequestFilters: the applied state (?enum),
                assigned (?App\Enums\AssignedFilter) and page; always empty for
-               requesters. isFiltered() and query() help with Clear Filters.
+               requesters. isFiltered() helps with Clear Filters.
     The layout's viewer and showEnvironmentBanner come from the view composer.
 
     The page title carries the applied filters and, from page 2, the page:

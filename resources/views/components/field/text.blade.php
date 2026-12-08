@@ -1,6 +1,7 @@
 {{--
     A labelled text input: label, hint, error, then the input. The id
-    defaults to the name; hint and error ids are "{id}-hint" and "{id}-error".
+    defaults to the name; hint and error ids are "{id}-hint" and "{id}-error"
+    (App\Support\ElementIds).
     The error comes from :error, else from $errors for :name; the value from
     :value, else old(:name) when it is a string. With :form-id, old input and
     errors show only when old('form_id') matches, so several forms on one page
@@ -16,18 +17,20 @@
     $message = is_string($message) ? $message : '';
     $current = $value ?? ($mine && $type !== 'password' ? old($name) : null);
     $current = is_scalar($current) && ! is_bool($current) ? (string) $current : '';
+    $hintId = \App\Support\ElementIds::hint($id);
+    $errorId = \App\Support\ElementIds::error($id);
     $describedBy = implode(' ', array_filter([
-        filled($hint) ? $id.'-hint' : null,
-        $message !== '' ? $id.'-error' : null,
+        filled($hint) ? $hintId : null,
+        $message !== '' ? $errorId : null,
     ]));
 @endphp
 <div @class(['field', 'field--error' => $message !== ''])>
     <label class="field__label" for="{{ $id }}">{{ $label }}</label>
     @if (filled($hint))
-        <x-field.hint :id="$id.'-hint'">{{ $hint }}</x-field.hint>
+        <x-field.hint :id="$hintId">{{ $hint }}</x-field.hint>
     @endif
     @if ($message !== '')
-        <x-field.error :id="$id.'-error'" :message="$message" />
+        <x-field.error :id="$errorId" :message="$message" />
     @endif
     <input {{ $attributes->class('input') }} type="{{ $type }}" id="{{ $id }}" name="{{ $name }}" @if ($type !== 'password') value="{{ $current }}" @endif @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($message !== '') aria-invalid="true" @endif>
 </div>

@@ -24,11 +24,17 @@
         'label' => $priority->label(),
         'hint' => __('requests.create.priority_hints.'.$priority->value),
     ], \App\Enums\Priority::cases());
+
+    // The error summary links each radio group to its first option.
+    $anchors = [
+        'category' => \App\Support\ElementIds::option('category', $categories[0]['value']),
+        'priority' => \App\Support\ElementIds::option('priority', $priorities[0]['value']),
+    ];
 @endphp
 @extends('layouts.app', ['title' => __('requests.create.heading')])
 
 @section('messages')
-    <x-messages :anchors="['category' => 'category-hardware', 'priority' => 'priority-low']" :order="['title', 'description', 'category', 'priority']" />
+    <x-messages :anchors="$anchors" :order="['title', 'description', 'category', 'priority']" />
 @endsection
 
 @section('content')

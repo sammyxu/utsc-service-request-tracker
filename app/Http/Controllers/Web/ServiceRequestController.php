@@ -55,9 +55,11 @@ final class ServiceRequestController extends Controller
             $user->role === Role::Agent ? ['state', 'assigned', 'page'] : ['page'],
         ));
 
-        // The list as read: the applied filters in the filter form's order, then the
-        // page, as the pagination links write them (fullUrl() would sort the keys, so
-        // one view would have two URLs), and never a value the list ignored.
+        // The list as read (ServiceRequestFilters::query(), which the pagination links
+        // also carry): the applied filters in the filter form's order, never a value
+        // the list ignored, then the page from page 2 on. fullUrl() would sort the
+        // keys. Page 1 is written as Apply Filters writes it, with no page, though the
+        // paginator's own link back to page 1 says page=1.
         $request->session()->put(self::LIST_URL_SESSION_KEY, route('requests.index', [
             ...$filters->query(),
             ...($filters->page > 1 ? ['page' => $filters->page] : []),
