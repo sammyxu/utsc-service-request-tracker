@@ -280,6 +280,7 @@ utsc-service-request-tracker/
 │   ├── Actions/       SubmitServiceRequest (creates the request in the initial state plus the `created` entry)
 │   │                  | AssignServiceRequest (Assign to Me and Take Over; compare-and-swap; `assignee_changed` entry)
 │   │                  | TransitionServiceRequest (the only writer of `state`; compare-and-swap; `state_changed` entry, after an `assignee_changed` entry when Start Work assigns)
+│   ├── Database/      SQLiteConnection (takes the write lock when a transaction begins on PHP 8.3, as IMMEDIATE does on 8.4+)
 │   ├── Enums/         AssignedFilter (the list's Assigned To filter) | Category | ErrorCode | HistoryEvent | Priority | Role
 │   │                  | ServiceRequestState (the five states)
 │   ├── Exceptions/    DomainRuleException (abstract) and seven subclasses, one per broken rule (403, 409 or 422)
@@ -290,7 +291,7 @@ utsc-service-request-tracker/
 │   │                  Middleware: AssignCorrelationId | SecurityHeaders | ForceJsonResponse | RejectMalformedJson
 │   │                  | RejectApiOptions (a plain OPTIONS on an API URL is the JSON 405)
 │   │                  Requests: StoreServiceRequestRequest | StoreTransitionRequest | UpdateAssigneeRequest (the API's)
-│   │                  | Web/ the same three for the web (04's rules and messages, plus form_id error routing)
+│   │                  | Web/ the same three for the web (each extends the shared one and adds only its redirect)
 │   │                  | Auth/SignInRequest | Api/IssueTokenRequest | Concerns/NormalizesLineBreaks (CRLF to LF before validation)
 │   │                  Resources: ServiceRequest (and ServiceRequestCollection) | HistoryEntry | UserSummary | CurrentUser | Token | Meta
 │   │                  Responses: ApiErrorResponse (the error envelope; VALIDATION_STATUS = 422)

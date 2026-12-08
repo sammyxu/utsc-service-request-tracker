@@ -71,7 +71,7 @@ The README's headings and content are planned in the [Project Plan](02-project-p
 8. [x] Rewrite `.env.example`, `.gitignore`, `phpunit.xml`, `pint.json`, `phpstan.neon` and the Composer scripts; add `.github/guards/weak-crypto.txt` and `tls-off.txt`; replace the skeleton's `AGENTS.md` and `CLAUDE.md` with project conventions (`CLAUDE.md` points to `AGENTS.md`, and `AGENTS.md` sends styling work to the uoft-brand skill, `.claude/skills/uoft-brand/SKILL.md`, and its contrast checker).
 9. [x] CI `quality` job and the 8.3 `tests` leg (`vendor/bin/pest --ci --parallel --coverage --log-junit=junit.xml`, called directly because `php artisan test --ci` silently drops the `--coverage` and `--min` options that follow `--ci`); Dependabot; check whether the GitHub plan offers secret scanning and push protection (private repositories on personal accounts usually cannot; the gitleaks step in CI is the control that always runs). **Done 2026-12-07**, except that the secret-scanning check is not recorded yet.
 10. [x] Build on these framework behaviours. They were verified during the design review, so no spike is needed:
-    - (a) `SQLiteConnection` runs `BEGIN {transaction_mode} TRANSACTION` only on PHP 8.4.0 or later, with the value interpolated unvalidated, so use `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`; PHP 8.3 uses `PDO::beginTransaction()` (deferred).
+    - (a) `SQLiteConnection` runs `BEGIN {transaction_mode} TRANSACTION` only on PHP 8.4.0 or later, with the value interpolated unvalidated, so use `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`; PHP 8.3 uses `PDO::beginTransaction()` (deferred). **Corrected 2026-12-07:** deferred is not harmless on 8.3 under real concurrency, so `App\Database\SQLiteConnection` now takes the write lock at begin on 8.3 too ([Concurrency Handling](03-domain-and-data-design.md#concurrency-handling)).
     - (b) PHPUnit applies `<env>` only when `getenv()` returns false, and Laravel's env repository reads `$_SERVER` before `$_ENV`, so even `force="true"` cannot beat a container variable; keep test variables out of the container environment.
     - (c) `beforeRefreshingDatabase()` exists, but `RefreshDatabase` declares it too and shadows a TestCase override, so the guard lives in `createApplication()`.
     - (d) `install:api` publishes both `sanctum-config` and `sanctum-migrations`.
@@ -333,7 +333,7 @@ Probes 6 and 8 depend on the lifecycle (probe 8 on D-07). The expected codes fol
 14. [ ] Six wrong passwords in a minute: throttled with the wait time.
 15. [ ] A form submitted after the session expired: Sign In with "Your session ended, so your last change was not saved. Sign in, then try again.", nothing saved, and back to the page after signing in; a curl POST with a stale token and no `Sec-Fetch-Site` header gets the 419 page.
 16. [ ] A forced server error in a test: generic message with a reference, no stack trace.
-17. [ ] `php artisan migrate:fresh --seed` twice: same data; `APP_ENV=production php artisan db:seed --force`: refuses.
+17. [ ] `php artisan migrate:fresh --seed` twice: same data, apart from the times of SR-0019 and SR-0020 and their entries, which the [Seed Data](03-domain-and-data-design.md#seed-data) sets relative to now; `APP_ENV=production php artisan db:seed --force` writes nothing (the demo seeder is skipped outside `local` and `testing`, SD-24), and `--class=DemoSeeder` refuses with SD-24's message.
 18. [ ] Keyboard only: every action reachable, focus visible, errors announced.
 19. [ ] A JSON body sent without the `Content-Type` header: 400 naming the header.
 

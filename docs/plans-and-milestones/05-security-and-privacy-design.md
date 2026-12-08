@@ -252,7 +252,7 @@ Every change from the Laravel 13 skeleton, in one place.
 | `config/cors.php` (published): `allowed_origins` | `['*']` | `[]` | SD-19 |
 | `config/database.php` (sqlite): `busy_timeout` | null | 5000 | [Concurrency](03-domain-and-data-design.md#concurrency-handling) |
 | `config/database.php` (sqlite): `journal_mode` | null | `'wal'` | Concurrency |
-| `config/database.php` (sqlite): `transaction_mode` | `'DEFERRED'` | `'IMMEDIATE'` | Concurrency (PHP 8.4+) |
+| `config/database.php` (sqlite): `transaction_mode` | `'DEFERRED'` | `'IMMEDIATE'` | Concurrency (Laravel applies it on PHP 8.4+; `App\Database\SQLiteConnection`, registered in `AppServiceProvider::register()`, on 8.3) |
 | `config/database.php` (every connection: sqlite, mysql, mariadb, pgsql, sqlsrv): `mask_bindings_in_exception_messages` (new key) | absent in the skeleton (false) | `true` (literal) | SD-21 |
 | `config/database.php` (mysql, mariadb): `isolation_level` (new key) | absent (the server default, REPEATABLE READ on InnoDB) | `'READ COMMITTED'` | The reload after a lost compare-and-swap sees the current row ([Concurrency](03-domain-and-data-design.md#concurrency-handling)); PostgreSQL defaults to READ COMMITTED |
 | `config/demo.php` (new): `show_accounts` | n/a | `(bool) env('DEMO_SHOW_ACCOUNTS', false)` | D-24 |
