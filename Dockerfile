@@ -5,7 +5,7 @@
 # own FROM line, so that Dependabot can move the digests. The stages have names
 # that no image has, so that FROM php-base is never read as an image.
 
-FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer-binary
+FROM composer:2@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer-binary
 
 FROM php:8.3-cli-bookworm@sha256:ab657f49471efd8ec265ce14ee20a855e19aee3f3ed3c55910528dab9fa3ffd8 AS php-base
 
