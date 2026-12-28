@@ -7,7 +7,7 @@
 
 FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer-binary
 
-FROM php:8.3-cli-bookworm@sha256:ab657f49471efd8ec265ce14ee20a855e19aee3f3ed3c55910528dab9fa3ffd8 AS php-base
+FROM php:8.3-cli-bookworm@sha256:ce9d5d5e168cd2cc8348ae9d784e075bfe2a106f1755f0bb91064a22dd98db0a AS php-base
 
 # PHP's production settings (display_errors off), plus the two that 05 Security
 # and Privacy Design names: expose_php = Off, so PHP never sends X-Powered-By
